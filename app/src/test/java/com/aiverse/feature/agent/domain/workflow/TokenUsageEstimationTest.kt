@@ -34,11 +34,16 @@ class TokenUsageEstimationTest {
 
     @Test
     fun chineseIsDenserThanAsciiForAggregatedWords() {
-        // 中文逐字加权、英文按词加权：同样字数下中文 token 明显更多。
+        // 中文逐字加权（GEMINI 0.93/字）：100 字 = 93，进位不变。
         val chinese = TokenTextEstimator.estimate("汉".repeat(100), TokenModelFamily.GEMINI)
-        val ascii = TokenTextEstimator.estimate("a".repeat(100), TokenModelFamily.GEMINI)
         assertEquals(93, chinese)
-        assertEquals(89, ascii)
+
+        // 连续字母整段只按一个词加权（0.89），这里钉住该口径，避免以后再按字符数误判。
+        assertEquals(1, TokenTextEstimator.estimate("a".repeat(100), TokenModelFamily.GEMINI))
+
+        // 20 组 "hello world " = 40 个词 × 0.89 = 35.6，空格在 GEMINI 权重为 0，进位 36。
+        val ascii = TokenTextEstimator.estimate("hello world ".repeat(20), TokenModelFamily.GEMINI)
+        assertEquals(36, ascii)
         assertTrue(chinese > ascii)
     }
 
