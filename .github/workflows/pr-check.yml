@@ -138,6 +138,17 @@ jobs:
         with:
           name: app-universal-debug
           path: app/build/outputs/apk/universal/debug/app-universal-debug.apk
+
+      # 临时取件：上传 KSP 导出的 Room schema json（含当前版本），
+      # 用于把新版本的 schema 补进入库。取到后此步骤移除。
+      - name: Upload Room schemas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: room-schemas
+          path: app/schemas
+          if-no-files-found: ignore
+          retention-days: 3
           if-no-files-found: error
           retention-days: 7
 

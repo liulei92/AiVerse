@@ -76,7 +76,11 @@ success / error / cancelled
 
 Input / output / cache read / cache write
 
-The token counts of each kind
+The token counts of each kind; when the upstream returns no usage, the app fills in a local estimate weighted by model family and the row is labeled **Local estimate**
+
+Token source
+
+Upstream / Local estimate / No usage, so measured numbers and estimates are never mixed up
 
 Cache hit rate
 

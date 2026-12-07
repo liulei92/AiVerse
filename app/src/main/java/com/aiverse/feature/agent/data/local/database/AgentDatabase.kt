@@ -46,7 +46,7 @@ abstract class AgentDatabase : RoomDatabase() {
     abstract fun taskExecutionLogDao(): TaskExecutionLogDao
 
     companion object {
-        const val SCHEMA_VERSION = 70
+        const val SCHEMA_VERSION = 71
 
         /** 数据库文件名（落在 `databases/` 下，另有 Room 默认 WAL 模式产生的 `-wal`/`-shm`）。 */
         const val DATABASE_NAME = "aiverse_agent_db"

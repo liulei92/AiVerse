@@ -1,7 +1,11 @@
 package com.aiverse.feature.agent.domain.workflow
 
 import com.aiverse.feature.agent.domain.model.AgentMessage
+import com.aiverse.feature.agent.domain.provider.AIResponse
+import com.aiverse.feature.agent.domain.token.TokenModelFamily
+import com.aiverse.feature.agent.domain.token.TokenTextEstimator
 import com.aiverse.feature.agent.domain.tool.AgentTool
+import com.aiverse.feature.agent.domain.tool.ToolCall
 import com.aiverse.feature.agent.domain.tool.modelToolResultText
 import com.aiverse.feature.settings.domain.model.ModelContextPolicy
 import com.google.gson.Gson
@@ -53,4 +57,115 @@ object ContextTokenEstimator {
             (baselineUsage.toLong() + (estimated.toLong() - baselineEstimate).coerceAtLeast(0))
                 .coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
         } else estimated
+
+    /**
+     * 请求级估算：按模型家族权重把 systemPrompt、消息文本与工具定义合并后一次加权估算。
+     * 仅 OpenAI 家族叠加固定开销（工具 8 / 消息 3 / 请求 3），图片每张按 4096 计。
+     *
+     * 只用于上游未返回 usage 时的统计兜底；请求前的预算判断仍走保守的 [estimate]。
+     */
+    fun estimateRequest(
+        systemPrompt: String,
+        messages: List<AgentMessage>,
+        tools: List<AgentTool>,
+        model: String?
+    ): Int {
+        val family = TokenTextEstimator.familyOf(model)
+        val text = buildList {
+            if (systemPrompt.isNotEmpty()) add(systemPrompt)
+            messages.forEach { message -> add(messageText(message)) }
+            tools.forEach { tool ->
+                add(tool.name)
+                if (tool.description.isNotEmpty()) add(tool.description)
+                add(gson.toJson(tool.toJsonSchema()))
+            }
+        }.joinToString("\n")
+        val messageCount = messages.size + if (systemPrompt.isNotEmpty()) 1 else 0
+        val overhead = if (family == TokenModelFamily.OPENAI) {
+            tools.size.toLong() * 8 + messageCount.toLong() * 3 + 3
+        } else {
+            0L
+        }
+        val imageTokens = messages.sumOf { imageCount(it).toLong() } * 4_096L
+        return (TokenTextEstimator.estimate(text, family).toLong() + overhead + imageTokens)
+            .coerceAtMost(Int.MAX_VALUE.toLong())
+            .toInt()
+    }
+
+    /** 单条消息的模型家族加权估算（与 [estimate] 的区别：这里按模型实际分词器家族加权，不与保守预算口径混用）。 */
+    fun estimateTokens(message: AgentMessage, model: String?): Int =
+        (TokenTextEstimator.estimate(messageText(message), model).toLong() + imageCount(message).toLong() * 4_096L)
+            .coerceAtMost(Int.MAX_VALUE.toLong())
+            .toInt()
+
+    /** 按助手消息的正文、思考与工具调用参数做模型家族加权估算。 */
+    fun estimateAssistantOutput(
+        content: String,
+        reasoning: String,
+        toolCalls: List<ToolCall>,
+        model: String? = null
+    ): Int {
+        val text = buildString {
+            append(content)
+            if (reasoning.isNotEmpty()) append('\n').append(reasoning)
+            toolCalls.forEach { call -> append('\n').append(call.name).append(' ').append(gson.toJson(call.arguments)) }
+        }
+        return TokenTextEstimator.estimate(text, model)
+    }
+
+    /** 一次调用的 token 用量解析结果；[estimated] 表示输入/输出至少一项来自本地估算。 */
+    data class TokenUsageResolution(
+        val inputTokens: Int,
+        val outputTokens: Int,
+        val estimated: Boolean
+    )
+
+    /**
+     * 解析本次调用的输入/输出用量：上游给出完整实测时直接采用；调用失败且没有任何输出内容时
+     * 原样保留上报值（不凭空估算）；其余情况只对缺失的那一项做本地估算。
+     */
+    fun resolveUsage(
+        reported: AIResponse?,
+        status: String,
+        hasOutputContent: Boolean,
+        estimateInput: () -> Int,
+        estimateOutput: () -> Int
+    ): TokenUsageResolution {
+        val reportedInput = reported?.inputTokens ?: 0
+        val reportedOutput = reported?.outputTokens ?: 0
+        if (reportedInput > 0 && reportedOutput > 0) {
+            return TokenUsageResolution(reportedInput, reportedOutput, estimated = false)
+        }
+        if (status == "error" && !hasOutputContent) {
+            return TokenUsageResolution(reportedInput, reportedOutput, estimated = false)
+        }
+        val inputMissing = reportedInput <= 0
+        val outputMissing = reportedOutput <= 0
+        return TokenUsageResolution(
+            inputTokens = if (inputMissing) estimateInput() else reportedInput,
+            outputTokens = if (outputMissing && hasOutputContent) estimateOutput() else reportedOutput,
+            estimated = inputMissing || (outputMissing && hasOutputContent)
+        )
+    }
+
+    private fun imageCount(message: AgentMessage): Int = when (message) {
+        is AgentMessage.UserMessage -> message.images.size
+        is AgentMessage.AssistantMessage -> message.images.size
+        is AgentMessage.ToolResultMessage -> message.images.size
+    }
+
+    private fun messageText(message: AgentMessage): String = when (message) {
+        is AgentMessage.UserMessage -> "user\n${message.content}"
+        is AgentMessage.AssistantMessage -> buildString {
+            append("assistant\n").append(message.content)
+            if (message.reasoning.isNotEmpty()) append('\n').append(message.reasoning)
+            message.toolCalls.forEach { call ->
+                append('\n').append(call.name).append(' ').append(gson.toJson(call.arguments))
+            }
+        }
+        is AgentMessage.ToolResultMessage -> buildString {
+            append("tool\n").append(message.toolName).append('\n')
+            append(message.modelResult ?: modelToolResultText(message.toolName, message.result) ?: message.result)
+        }
+    }
 }
