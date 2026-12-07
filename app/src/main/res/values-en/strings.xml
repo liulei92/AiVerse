@@ -3579,7 +3579,7 @@ Use `/goal pause`, `/goal resume`, or `/goal clear` anytime.</string>
 <string name="settings_token_stats_status_success">Success</string>
 <string name="settings_token_stats_status_error">Error</string>
 <string name="settings_token_stats_status_cancelled">Cancelled</string>
-<string name="settings_token_stats_source_upstream">Upstream</string>
+<string name="settings_token_stats_source_upstream">From server</string>
 <string name="settings_token_stats_source_estimated">Local estimate</string>
 <string name="settings_token_stats_source_none">No usage</string>
 <string name="settings_token_stats_recent_activity">Recent usage</string>
