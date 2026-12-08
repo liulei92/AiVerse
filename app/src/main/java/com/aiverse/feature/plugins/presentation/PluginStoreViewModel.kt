@@ -140,6 +140,8 @@ class PluginStoreViewModel @Inject constructor(
 
     /** 活动来源（开启状态）变化时才重新拉取；markFetched 等只改时间戳的写入不会触发加载。 */
     private var loadedKey: List<String>? = null
+    /** 本次进程/页面生命周期内是否已经自动刷过一次索引；手动刷新不受它限制。 */
+    private var autoRefreshedOnce = false
     private var loadToken = 0
     /** 正在进行的安装/下载协程；取消时连同下载 Call 一起断掉。 */
     private var installJob: Job? = null
@@ -214,9 +216,17 @@ class PluginStoreViewModel @Inject constructor(
         loadAll(force = true)
     }
 
-    /** 每次进入商店页都顺手刷一次；首次加载尚未结束时不重复发起。 */
+    /**
+     * 本次进入插件页只自动刷一次索引。
+     *
+     * 返回插件详情、在已安装/商店之间来回切 tab 都会重新触发进入事件，
+     * 每次都联网会让列表反复闪、也浪费流量；这里用一次性开关兜住，
+     * 之后要更新交给下拉刷新（[refresh]）。
+     */
     fun onStoreOpened() {
         if (_state.value.loading) return
+        if (autoRefreshedOnce) return
+        autoRefreshedOnce = true
         refresh()
     }
 

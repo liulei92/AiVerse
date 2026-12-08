@@ -278,7 +278,8 @@ internal fun PluginsSection(
             ) { pageCount }
             // 当前 tab 回写宿主，作为下次返回的恢复目标。
             LaunchedEffect(pagerState.currentPage) { onTabPageChange(pagerState.currentPage) }
-            // 切到商店 tab 就顺手刷一次索引：缓存已在首帧铺好，这一步只做静默更新。
+            // 进入插件页后第一次看到商店 tab 才静默刷一次索引；之后返回详情、切 tab 不再自动联网，
+            // 需要更新时下拉刷新或点重试（onStoreOpened 内部也做了防重复）。
             LaunchedEffect(pagerState.currentPage) {
                 if (pagerState.currentPage == pageCount - 1) storeViewModel.onStoreOpened()
             }
