@@ -61,6 +61,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -200,6 +201,7 @@ fun GitScreen(
             loading = state.pullDetailLoading,
             checks = state.pullDetailChecks,
             checksLoading = state.pullDetailChecksLoading,
+            showChecks = state.isGitHub,
             comments = state.pullComments,
             commentsLoading = state.pullCommentsLoading,
             commits = state.pullCommits,
@@ -448,8 +450,9 @@ fun GitScreen(
                             loading = state.pullsLoading,
                             loaded = state.pullsLoaded,
                             filter = state.pullsFilter,
-                            isGitHub = state.isGitHub,
+                            platformSupported = state.isPullPlatform,
                             hasToken = state.hasGitHubToken,
+                            showChecks = state.isGitHub,
                             error = state.pullsError,
                             remoteUrl = state.remoteUrl,
                             listState = pullsListState,
@@ -674,8 +677,19 @@ internal fun StatusChip(text: String) {
 
 @Composable
 internal fun EmptyState(text: String) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Box(
+        Modifier
+            .fillMaxSize()
+            .padding(horizontal = Spacing.lg),
+        contentAlignment = Alignment.Center
+    ) {
+        // 文案折行时按行居中：Text 默认 textAlign=Start，两行以上会看起来整体偏左。
+        Text(
+            text = text,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 

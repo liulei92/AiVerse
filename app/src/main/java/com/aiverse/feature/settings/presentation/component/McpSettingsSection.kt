@@ -134,7 +134,8 @@ internal fun McpSection(
             modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxHeight(),
-            contentPadding = PaddingValues(start = Spacing.md, end = Spacing.md, bottom = selectionListBottomContentPadding(selection.isActive))
+            contentPadding = PaddingValues(start = Spacing.md, end = Spacing.md, bottom = selectionListBottomContentPadding(selection.isActive)),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
         ) {
             if (entries.size >= 3) {
                 item(key = "search", contentType = "search") {

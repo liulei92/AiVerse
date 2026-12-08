@@ -48,6 +48,7 @@ import com.aiverse.feature.git.domain.tool.CreateGitHubPullRequestTool
 import com.aiverse.feature.git.domain.tool.GetGitHubIssueTool
 import com.aiverse.feature.git.domain.tool.GetGitHubPullRequestTool
 import com.aiverse.feature.git.domain.tool.GetFailedCheckLogsTool
+import com.aiverse.feature.git.domain.tool.GitRepoTool
 import com.aiverse.feature.git.domain.tool.ListGitHubIssuesTool
 import com.aiverse.feature.git.domain.tool.ListGitHubPullRequestsTool
 import com.aiverse.feature.git.domain.tool.UpdateGitHubIssueTool
@@ -457,7 +458,8 @@ object AgentModule {
         getGitHubPullRequestTool: GetGitHubPullRequestTool,
         createGitHubPullRequestTool: CreateGitHubPullRequestTool,
         updateGitHubPullRequestTool: UpdateGitHubPullRequestTool,
-        getFailedCheckLogsTool: GetFailedCheckLogsTool
+        getFailedCheckLogsTool: GetFailedCheckLogsTool,
+        gitRepoTool: GitRepoTool
     ): ToolRegistry {
         return ToolRegistry().apply {
             register("readFile", readFileTool)
@@ -510,6 +512,7 @@ object AgentModule {
             register("createPullRequest", createGitHubPullRequestTool)
             register("updatePullRequest", updateGitHubPullRequestTool)
             register("getFailedCheckLogs", getFailedCheckLogsTool)
+            register("gitRepo", gitRepoTool)
         }
     }
 

@@ -3,6 +3,7 @@ package com.aiverse.feature.plugins.presentation
 import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -50,8 +52,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -64,6 +69,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.aiverse.core.ui.AppDropdownMenu
 import com.aiverse.core.ui.Motion
 import com.aiverse.core.ui.motionTween
 import com.aiverse.R
@@ -97,6 +103,7 @@ import com.aiverse.feature.plugins.domain.newmodel.PluginPage
 // PluginWebBridge/PluginWebViewFactory/PluginWebViewCache/PluginWebBridgeInstaller/PluginWebPanelScreen）
 // 与 DevPluginsPage 均已由并行子代理落地到本包，同包直接引用，无需 import。
 import com.aiverse.feature.settings.presentation.component.CollapsibleGroupHeader
+import com.aiverse.feature.plugins.runtime.PluginRuntimeStatus
 import com.aiverse.feature.settings.presentation.component.LazyGroupItem
 import com.aiverse.feature.settings.presentation.component.McpPill
 import com.aiverse.feature.settings.presentation.component.ModelSearchField
@@ -112,6 +119,7 @@ import compose.icons.feathericons.Activity
 import compose.icons.feathericons.Book
 import compose.icons.feathericons.BookOpen
 import compose.icons.feathericons.ChevronRight
+import compose.icons.feathericons.ChevronDown
 import compose.icons.feathericons.Cloud
 import compose.icons.feathericons.Code
 import compose.icons.feathericons.Download
@@ -270,6 +278,11 @@ internal fun PluginsSection(
             ) { pageCount }
             // 当前 tab 回写宿主，作为下次返回的恢复目标。
             LaunchedEffect(pagerState.currentPage) { onTabPageChange(pagerState.currentPage) }
+            // 进入插件页后第一次看到商店 tab 才静默刷一次索引；之后返回详情、切 tab 不再自动联网，
+            // 需要更新时下拉刷新或点重试（onStoreOpened 内部也做了防重复）。
+            LaunchedEffect(pagerState.currentPage) {
+                if (pagerState.currentPage == pageCount - 1) storeViewModel.onStoreOpened()
+            }
             val listScrolling by remember {
                 derivedStateOf {
                     when {
@@ -462,9 +475,9 @@ private fun InstalledPluginsPage(
                 end = Spacing.md,
                 top = t.xs,
                 bottom = if (selection.isActive) selectionListBottomContentPadding(true) else t.pluginTabBarReserve
-            )
-            // 不设 spacedBy：LazyGroupItem 只在首尾行做圆角，行间必须无缝拼成一张卡；
-            // 组与组之间、卡片之外的间距由下面各项自己 padding 控制。
+            ),
+            // 每行是独立的四角圆角卡片，行距统一由 spacedBy 提供；组与组之间的间距由各项自己 padding 控制。
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
         ) {
             // 一键更新全部：仅当存在可升级插件时显示；更新中禁用防重复点击。
             if (updates.isNotEmpty()) {
@@ -1693,3 +1706,165 @@ private const val PLUGIN_DOCS_URL = "https://www.aivapp.cn/guide/scripts"
 
 /** 插件开发规则（官方文档站「开发插件」页）。 */
 private const val PLUGIN_DEV_DOCS_URL = "https://www.aivapp.cn/advanced/plugin"
+
+/**
+ * 插件页顶栏的运行时状态入口：胶囊显示当前容器状态，点开查看支持的运行时与状态说明。
+ * 插件进程跑在本地容器里，因此状态按运行容器的 rootfs 与初始化标记判定。
+ */
+@Composable
+internal fun PluginRuntimeStatusAction(status: PluginRuntimeStatus?, onRefresh: () -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    val accent = pluginRuntimeStatusColor(status)
+
+    Box {
+        Row(
+            modifier = Modifier
+                .padding(end = Spacing.xs)
+                .clip(RoundedCornerShape(Radius.pill))
+                .background(accent.copy(alpha = 0.12f))
+                .clickable {
+                    onRefresh()
+                    expanded = true
+                }
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = FeatherIcons.Terminal,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(13.dp)
+            )
+            Spacer(modifier = Modifier.width(5.dp))
+            Text(
+                text = pluginRuntimeStatusLabel(status),
+                style = MaterialTheme.typography.labelMedium,
+                color = accent,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 132.dp)
+            )
+            Spacer(modifier = Modifier.width(2.dp))
+            Icon(
+                imageVector = FeatherIcons.ChevronDown,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(14.dp)
+            )
+        }
+
+        AppDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            PluginRuntimeStatusMenu(status)
+        }
+    }
+}
+
+@Composable
+private fun PluginRuntimeStatusMenu(status: PluginRuntimeStatus?) {
+    val accent = pluginRuntimeStatusColor(status)
+    Column(
+        modifier = Modifier
+            .width(244.dp)
+            .padding(vertical = Spacing.xs)
+    ) {
+        PluginRuntimeMenuLabel(stringResource(R.string.plugins_runtime_support_title))
+        PluginRuntimeSupportRow(FeatherIcons.Code, stringResource(R.string.plugins_runtime_support_node))
+        PluginRuntimeSupportRow(FeatherIcons.Terminal, stringResource(R.string.plugins_runtime_support_python))
+        SettingsDivider()
+        Spacer(modifier = Modifier.height(Spacing.xs))
+        PluginRuntimeMenuLabel(stringResource(R.string.plugins_runtime_current_title))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Spacing.md, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .background(accent, CircleShape)
+            )
+            Spacer(modifier = Modifier.width(Spacing.sm))
+            Text(
+                text = pluginRuntimeStatusLabel(status),
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                color = accent
+            )
+        }
+        Text(
+            text = pluginRuntimeStatusHint(status),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = Spacing.md)
+        )
+    }
+}
+
+@Composable
+private fun PluginRuntimeMenuLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.semanticColors.subtleText,
+        modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs)
+    )
+}
+
+@Composable
+private fun PluginRuntimeSupportRow(icon: ImageVector, name: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.md, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(24.dp)
+                .background(
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    shape = RoundedCornerShape(Radius.sm)
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(14.dp)
+            )
+        }
+        Spacer(modifier = Modifier.width(Spacing.sm))
+        Text(
+            text = name,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
+@Composable
+private fun pluginRuntimeStatusLabel(status: PluginRuntimeStatus?): String = when (status) {
+    PluginRuntimeStatus.READY -> stringResource(R.string.plugins_runtime_status_ready)
+    PluginRuntimeStatus.NOT_INITIALIZED -> stringResource(R.string.plugins_runtime_status_uninitialized)
+    PluginRuntimeStatus.NOT_INSTALLED -> stringResource(R.string.plugins_runtime_status_not_installed)
+    null -> stringResource(R.string.plugins_runtime_status_checking)
+}
+
+@Composable
+private fun pluginRuntimeStatusHint(status: PluginRuntimeStatus?): String = when (status) {
+    PluginRuntimeStatus.READY -> stringResource(R.string.plugins_runtime_hint_ready)
+    PluginRuntimeStatus.NOT_INITIALIZED -> stringResource(R.string.plugins_runtime_hint_uninitialized)
+    PluginRuntimeStatus.NOT_INSTALLED -> stringResource(R.string.plugins_runtime_hint_not_installed)
+    null -> stringResource(R.string.plugins_runtime_hint_checking)
+}
+
+@Composable
+private fun pluginRuntimeStatusColor(status: PluginRuntimeStatus?): Color = when (status) {
+    PluginRuntimeStatus.READY -> MaterialTheme.semanticColors.success
+    PluginRuntimeStatus.NOT_INITIALIZED -> MaterialTheme.semanticColors.warning
+    PluginRuntimeStatus.NOT_INSTALLED, null -> MaterialTheme.colorScheme.onSurfaceVariant
+}

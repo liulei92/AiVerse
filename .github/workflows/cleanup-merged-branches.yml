@@ -1,12 +1,11 @@
 name: 清理已关闭 PR 的分支
 
 on:
-  # PR 关闭后立即触发
-  pull_request:
-    types: [closed]
-  # 每天中国时间早上 7:00 兜底（= UTC 23:00，处理 PR 关闭时未及时删的情况）
+  # 只在每天中国时间 0:00 统一清理（= UTC 16:00）。
+  # 不在 PR 合并/关闭时立即删除：合并那一刻分支就消失，回溯提交、重开 PR、
+  # 拉下来继续改都很别扭；留到零点批量处理，白天这些分支都还在。
   schedule:
-    - cron: '0 23 * * *'
+    - cron: '0 16 * * *'
   # 支持手动触发
   workflow_dispatch:
 
@@ -28,8 +27,6 @@ jobs:
       - name: 删除已关闭 PR 对应的分支
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_MERGED: ${{ github.event.pull_request.merged }}
-          PR_HEAD: ${{ github.event.pull_request.head.ref }}
           REPO: ${{ github.repository }}
         run: |
           # 删除某个分支关联的全部 pr-check.yml 检查日志。
@@ -51,22 +48,7 @@ jobs:
             done
           }
 
-          # ── PR 触发时：PR 已关闭（含合并）──
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-
-            # 1) 删除该 PR 产生的全部 pr-check.yml 检查日志（构建冒烟 + 单测 + 各项对账）
-            echo "清理 PR 的 pr-check 检查日志（分支: $PR_HEAD）..."
-            delete_pr_checks "$PR_HEAD"
-
-            # 2) 删除该 PR 的源分支
-            echo "删除源分支: $PR_HEAD"
-            git push origin --delete "$PR_HEAD" 2>/dev/null \
-              && echo "已删除: $PR_HEAD" \
-              || echo "分支不存在或已删除: $PR_HEAD"
-            exit 0
-          fi
-
-          # ── schedule / workflow_dispatch：定时兜底扫描 ──
+          # ── 每天零点扫描：只删「有关联已关闭 PR」的分支 ──
           # 永久白名单：永不删除
           PERMANENT="main data"
 

@@ -1,6 +1,7 @@
 package com.aiverse.core.ui.overlay
 
 import android.app.Service
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Intent
@@ -19,6 +20,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.app.NotificationCompat
 import com.aiverse.R
+import com.aiverse.core.util.FileLogger
 import com.aiverse.feature.agent.domain.permission.PermissionChoice
 import com.aiverse.feature.agent.domain.permission.ToolPermissionPolicyEngine
 import com.aiverse.feature.agent.domain.tool.PendingToolPermission
@@ -38,9 +40,9 @@ import kotlinx.coroutines.launch
  * PhoneControl——无论应用在前台还是用户停留在其他页面，都以系统悬浮窗的形式弹出
  * 「拒绝 / 允许」确认，避免高风险指令在无人看管时被静默放行。
  *
- * 常驻于应用进程（应用启动时由 AIEditorApp 拉起），仅在有 PhoneControl 待决请求时
- * 展示窗口，其余时间不占用任何屏幕资源。依赖悬浮窗权限；未授予时直接停止（权限引擎
- * 会先于请求评估拒绝该调用并提示原因）。
+ * 仅手机控制开启时由 AIEditorApp 拉起（总开关关闭时停掉，避免没开手机控制也常驻一条保活通知），
+ * 有 PhoneControl 待决请求时才展示窗口，其余时间不占用屏幕资源。依赖悬浮窗权限；未授予时直接停止
+ * （权限引擎会先于请求评估拒绝该调用并提示原因）；关闭总开关后该权限自然不再被用到。
  */
 @AndroidEntryPoint
 class OverlayApprovalService : Service() {
@@ -65,11 +67,10 @@ class OverlayApprovalService : Service() {
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         scope.launch {
             toolPermissionManager.pendingRequest.collect { request ->
-                if (request?.toolName == ToolPermissionPolicyEngine.PHONE_CONTROL_TOOL) {
-                    showWindow(request)
-                } else {
-                    hideWindow()
-                }
+                val isPhoneControl = request?.toolName == ToolPermissionPolicyEngine.PHONE_CONTROL_TOOL
+                // 保活通知的文案跟随待决状态：没有请求时只是服务在运行，不应显示「待确认」（#535）
+                updateNotification(isPhoneControl)
+                if (isPhoneControl && request != null) showWindow(request) else hideWindow()
             }
         }
     }
@@ -79,6 +80,8 @@ class OverlayApprovalService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        // 总开关关闭会 stopService：挂着的确认请求跟着拒绝，避免悬浮窗消失后请求仍挂着、事后被放行
+        currentRequest?.let { toolPermissionManager.resolve(it.id, PermissionChoice.REJECT) }
         hideWindow()
         scope.cancel()
         super.onDestroy()
@@ -187,19 +190,36 @@ class OverlayApprovalService : Service() {
                 NotificationChannel(CHANNEL_ID, getString(R.string.app_name), NotificationManager.IMPORTANCE_LOW)
             )
         }
-        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+        runCatching { startForeground(NOTIFICATION_ID, buildNotification(pending = false)) }
+            .onFailure {
+                FileLogger.w(TAG, "startForeground 失败", it)
+                // 失败必须自己停，否则 5 秒内未成功 startForeground 会被系统杀进程并视为异常
+                stopSelf()
+            }
+    }
+
+    /** 前台服务的保活通知：待决时说明有待确认操作，否则只说明服务在运行。 */
+    private fun buildNotification(pending: Boolean): Notification =
+        NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_menu_info_details)
             .setContentTitle(getString(R.string.app_name))
-            .setContentText(getString(R.string.overlay_approval_notification))
+            .setContentText(
+                getString(if (pending) R.string.overlay_approval_notification else R.string.overlay_service_running)
+            )
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
-        runCatching { startForeground(NOTIFICATION_ID, notification) }
+
+    private fun updateNotification(pending: Boolean) {
+        runCatching {
+            getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, buildNotification(pending))
+        }
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     companion object {
+        private const val TAG = "OverlayApprovalService"
         private const val CHANNEL_ID = "approval_overlay"
         private const val NOTIFICATION_ID = 11
     }

@@ -28,6 +28,7 @@ import com.aiverse.feature.agent.domain.permission.PermissionChoice
 import com.aiverse.feature.agent.domain.permission.PermissionScope
 import com.aiverse.feature.agent.domain.permission.ToolPermissionPolicyEngine
 import com.aiverse.feature.agent.domain.prompt.SystemPromptProvider
+import com.aiverse.feature.agent.domain.provider.AgentHttpRequestContext
 import com.aiverse.feature.agent.domain.provider.AIProvider
 import com.aiverse.feature.agent.domain.provider.AIResponse
 import com.aiverse.feature.agent.domain.provider.AIStreamChunk
@@ -710,12 +711,24 @@ class StatefulAgentWorkflow @Inject constructor(
                                 providerInUse.maxOutputTokens =
                                     outputLimit.coerceAtMost(remainingForOutput)
                             }
+                            // 让 agent.http.before 能拿到会话身份：与 agent.request.started 用同一个 requestId。
+                            val httpContext = hookSessionId?.let { session ->
+                                AgentHttpRequestContext(
+                                    runId = hookRunId,
+                                    sessionId = session,
+                                    scope = hookScope,
+                                    agentName = hookAgentName,
+                                    mode = currentContext.mode.name,
+                                    requestId = hookRequestId
+                                )
+                            }
                             try {
                                 providerInUse.completeStream(
                                     systemPrompt,
                                     messagesToSend,
                                     currentTools,
-                                    currentContext.reasoningEffort
+                                    currentContext.reasoningEffort,
+                                    httpContext
                                 ).collect { stream.onChunk(it) }
                             } finally {
                                 if (providerInUse is AnthropicAdapter) {

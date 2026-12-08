@@ -324,13 +324,14 @@ class OpenAIAdapter @Inject constructor(
         systemPrompt: String,
         messages: List<AgentMessage>,
         tools: List<AgentTool>,
-        reasoningEffort: String?
+        reasoningEffort: String?,
+        httpContext: AgentHttpRequestContext?
     ): Flow<AIStreamChunk> = channelFlow {
         withRequestPermit(
             onQueued = { send(AIStreamChunk.RequestQueued(it)) },
             onAdmitted = { send(AIStreamChunk.RequestStarted) }
         ) {
-            completeStreamRequest(systemPrompt, messages, tools, reasoningEffort).collect { send(it) }
+            completeStreamRequest(systemPrompt, messages, tools, reasoningEffort, httpContext).collect { send(it) }
         }
     }
 
@@ -338,10 +339,11 @@ class OpenAIAdapter @Inject constructor(
         systemPrompt: String,
         messages: List<AgentMessage>,
         tools: List<AgentTool>,
-        reasoningEffort: String?
+        reasoningEffort: String?,
+        httpContext: AgentHttpRequestContext?
     ): Flow<AIStreamChunk> = channelFlow {
         if (useResponseApi) {
-            streamViaResponses(systemPrompt, messages, tools, reasoningEffort)
+            streamViaResponses(systemPrompt, messages, tools, reasoningEffort, httpContext)
             return@channelFlow
         }
 
@@ -412,7 +414,8 @@ class OpenAIAdapter @Inject constructor(
                 url = url,
                 authorization = "Bearer $apiKey",
                 extraHeaders = extraHeaders(),
-                request = request
+                request = request,
+                httpContext = httpContext
             ))
 
             body.use { rb ->
@@ -576,7 +579,8 @@ class OpenAIAdapter @Inject constructor(
         systemPrompt: String,
         messages: List<AgentMessage>,
         tools: List<AgentTool>,
-        reasoningEffort: String?
+        reasoningEffort: String?,
+        httpContext: AgentHttpRequestContext?
     ) {
         val url = resolveApiUrl()
         val request = buildResponsesRequest(systemPrompt, messages, tools, reasoningEffort, stream = true)
@@ -602,7 +606,8 @@ class OpenAIAdapter @Inject constructor(
                         url = url,
                         authorization = "Bearer $apiKey",
                         extraHeaders = extraHeaders(),
-                        request = request
+                        request = request,
+                        httpContext = httpContext
                     ))
 
                     body.use { rb ->

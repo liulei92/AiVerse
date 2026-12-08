@@ -27,6 +27,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -139,7 +140,13 @@ class PluginStoreViewModel @Inject constructor(
 
     /** 活动来源（开启状态）变化时才重新拉取；markFetched 等只改时间戳的写入不会触发加载。 */
     private var loadedKey: List<String>? = null
+    /** 本次进程/页面生命周期内是否已经自动刷过一次索引；手动刷新不受它限制。 */
+    private var autoRefreshedOnce = false
     private var loadToken = 0
+    /** 正在进行的安装/下载协程；取消时连同下载 Call 一起断掉。 */
+    private var installJob: Job? = null
+    /** 用户取消后，各分支的异常不再转成错误提示。 */
+    @Volatile private var installCancelled = false
 
     init {
         viewModelScope.launch {
@@ -209,7 +216,21 @@ class PluginStoreViewModel @Inject constructor(
         loadAll(force = true)
     }
 
-    /** 按来源顺序依次拉取，条目也按来源顺序叠加；单个来源失败时保留它上次的条目。 */
+    /**
+     * 本次进入插件页只自动刷一次索引。
+     *
+     * 返回插件详情、在已安装/商店之间来回切 tab 都会重新触发进入事件，
+     * 每次都联网会让列表反复闪、也浪费流量；这里用一次性开关兜住，
+     * 之后要更新交给下拉刷新（[refresh]）。
+     */
+    fun onStoreOpened() {
+        if (_state.value.loading) return
+        if (autoRefreshedOnce) return
+        autoRefreshedOnce = true
+        refresh()
+    }
+
+    /** 按来源顺序先铺磁盘缓存（不联网），再依次拉取网络索引并叠加结果。 */
     private fun loadAll(force: Boolean) {
         val sources = _state.value.sources.filter { it.enabled }
         if (sources.isEmpty()) return
@@ -218,6 +239,28 @@ class PluginStoreViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             val installed = manager.plugins.value.associate { it.id to it.record.version }
             val previous = _state.value.items.groupBy { it.source.id }
+            // 第一段：磁盘缓存（含上次成功结果的兜底），立刻可见，此时仍标 refreshing。
+            val cachedItems = mutableListOf<PluginStoreItem>()
+            sources.forEach { source ->
+                if (token != loadToken) return@launch
+                val cached = runCatching { client.readCachedIndex(source) }.getOrNull()
+                cachedItems += if (cached != null) {
+                    storeItems(source, cached.index.plugins, installed)
+                } else {
+                    previous[source.id].orEmpty()
+                }
+            }
+            if (token != loadToken) return@launch
+            _state.update {
+                it.copy(
+                    items = cachedItems,
+                    updatesByPluginId = updatesOf(cachedItems),
+                    refreshing = cachedItems.isNotEmpty()
+                )
+            }
+            val cachedBySource = cachedItems.groupBy { it.source.id }
+
+            // 第二段：网络索引，成功则替换该来源条目，失败沿用缓存。
             val items = mutableListOf<PluginStoreItem>()
             var firstError: PluginStoreError? = null
             var failureCount = 0
@@ -225,17 +268,7 @@ class PluginStoreViewModel @Inject constructor(
                 val result = runCatching { client.fetchIndex(source, forceRefresh = force) }
                 if (token != loadToken) return@launch
                 result.onSuccess { snapshot ->
-                    items += snapshot.index.plugins.map { plugin ->
-                        val installedVersion = installed[plugin.id]
-                        PluginStoreItem(
-                            plugin = plugin,
-                            source = source,
-                            installedVersion = installedVersion,
-                            updateAvailable = isNewer(plugin.version, installedVersion),
-                            compatible = client.isCompatible(plugin),
-                            official = PluginOfficialRepositories.isOfficialAuthor(plugin.author)
-                        )
-                    }
+                    items += storeItems(source, snapshot.index.plugins, installed)
                     if (!snapshot.stale) {
                         sourceRepository.markFetched(source.id, snapshot.fetchedAt)
                     }
@@ -252,7 +285,7 @@ class PluginStoreViewModel @Inject constructor(
                             detail = e.message
                         )
                     }
-                    items += previous[source.id].orEmpty()
+                    items += cachedBySource[source.id].orEmpty()
                 }
             }
             _state.update {
@@ -270,6 +303,32 @@ class PluginStoreViewModel @Inject constructor(
         }
     }
 
+    private fun storeItems(
+        source: PluginIndexSource,
+        plugins: List<PluginIndexPlugin>,
+        installed: Map<String, String>
+    ): List<PluginStoreItem> = plugins.map { plugin ->
+        val installedVersion = installed[plugin.id]
+        PluginStoreItem(
+            plugin = plugin,
+            source = source,
+            installedVersion = installedVersion,
+            updateAvailable = isNewer(plugin.version, installedVersion),
+            compatible = client.isCompatible(plugin),
+            official = PluginOfficialRepositories.isOfficialAuthor(plugin.author)
+        )
+    }
+
+    /** 取消正在进行的安装/下载：先断 OkHttp 连接，再收掉协程与状态。 */
+    fun cancelInstall() {
+        if (_state.value.installingPluginId == null) return
+        installCancelled = true
+        client.cancelActiveDownload()
+        installJob?.cancel()
+        installJob = null
+        _state.update { it.copy(installingPluginId = null, installProgress = 0) }
+    }
+
     /**
      * 下载指定条目的资产并只做预览，不落地安装；确认由界面层（预览弹层）触发。
      *
@@ -278,8 +337,9 @@ class PluginStoreViewModel @Inject constructor(
     fun install(item: PluginStoreItem) {
         if (!item.compatible) return
         if (_state.value.installingPluginId != null) return
+        installCancelled = false
         _state.update { it.copy(installingPluginId = item.plugin.id, installProgress = 0, error = null) }
-        viewModelScope.launch(Dispatchers.IO) {
+        installJob = viewModelScope.launch(Dispatchers.IO) {
             try {
                 val asset = client.resolveRelease(item.plugin)
                 val packageFile = client.download(asset) { downloaded, total ->
@@ -345,6 +405,7 @@ class PluginStoreViewModel @Inject constructor(
                     }
                 }
             } catch (e: NoMatchingReleaseException) {
+                if (installCancelled) return@launch
                 FileLogger.w(TAG, "解析插件版本失败: ${item.plugin.id}", e)
                 _state.update {
                     it.copy(
@@ -358,6 +419,7 @@ class PluginStoreViewModel @Inject constructor(
                     )
                 }
             } catch (e: Exception) {
+                if (installCancelled) return@launch
                 FileLogger.w(TAG, "下载插件失败: ${item.plugin.id}", e)
                 _state.update {
                     it.copy(

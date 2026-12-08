@@ -447,7 +447,20 @@
     <string name="plugins_tab_installed">已安装</string>
     <string name="plugins_tab_dev">开发中</string>
     <string name="plugins_tab_store">插件商店</string>
+<string name="plugins_install_cancel">取消安装</string>
     <string name="plugins_settings_title">插件设置</string>
+    <string name="plugins_runtime_status_ready">已就绪</string>
+    <string name="plugins_runtime_status_uninitialized">未初始化</string>
+    <string name="plugins_runtime_status_not_installed">未安装</string>
+    <string name="plugins_runtime_status_checking">检测中</string>
+    <string name="plugins_runtime_support_title">运行时支持</string>
+    <string name="plugins_runtime_support_node">Node.js</string>
+    <string name="plugins_runtime_support_python">Python</string>
+    <string name="plugins_runtime_current_title">当前状态</string>
+    <string name="plugins_runtime_hint_ready">插件运行时环境已就绪，需要时会在容器内启动插件进程。</string>
+    <string name="plugins_runtime_hint_uninitialized">容器已安装，但基础环境尚未就绪。请进入终端完成初始化，或安装插件所需的 Node.js / Python 运行时。</string>
+    <string name="plugins_runtime_hint_not_installed">容器尚未安装，请先进入终端完成安装与初始化。</string>
+    <string name="plugins_runtime_hint_checking">正在检测插件运行时环境…</string>
     <string name="plugins_store_sources_label">第三方插件源</string>
     <string name="plugins_source_count">共 %1$d 个来源，点击管理</string>
     <string name="plugins_source_manage_title">第三方插件源</string>
@@ -577,6 +590,20 @@
     <string name="plugins_group_builtin">内置插件</string>
     <string name="plugins_group_custom">自定义插件</string>
     <string name="plugins_store_badge_unofficial">非官方</string>
+
+    <!-- 非官方插件安装确认（对齐 AiCode 三步提示，第三步改为阅读 3 秒） -->
+    <string name="plugins_unofficial_install_title">安装 %1$s</string>
+    <string name="plugins_unofficial_install_step">第 %1$d 步，共 %2$d 步</string>
+    <string name="plugins_unofficial_continue">继续</string>
+    <string name="plugins_unofficial_risk_notice">如果你不阅读以下内容，可能会发生意料之外的危险后果。</string>
+    <string name="plugins_unofficial_risk_execution">此插件将在你的设备环境中运行第三方代码。AiVerse 无法对其行为进行隔离或安全审计，请仅在完全信任作者与来源时继续。</string>
+    <string name="plugins_unofficial_risk_source">该插件并非官方团队发布或审核。官方不对其稳定性、安全性、合规性及后续版本行为承担担保责任。</string>
+    <string name="plugins_unofficial_risk_files">插件声明的运行时、工具和页面可能访问它获准使用的宿主能力，并处理文件、网络请求或会话数据。</string>
+    <string name="plugins_unofficial_risk_footer">该插件并非官方团队发布。请仅在你完全信任其作者与来源时继续。</string>
+    <string name="plugins_unofficial_acknowledge">我已阅读并理解上述风险</string>
+    <string name="plugins_unofficial_read_wait">请阅读 %1$d 秒</string>
+    <string name="plugins_unofficial_read_done">已读完</string>
+    <string name="plugins_unofficial_cancel">取消</string>
     <string name="plugins_store_retry">重试</string>
     <string name="plugins_store_refresh_done">索引刷新完成</string>
     <string name="plugins_store_refresh_done_failed">索引刷新完成，失败 %1$d 个</string>
@@ -1954,8 +1981,8 @@
     <string name="git_no_pulls">暂无 Pull Request</string>
     <string name="git_pulls_loading">正在加载 Pull Request…</string>
     <string name="git_pulls_load_failed">Pull Request 加载失败</string>
-    <string name="git_pulls_not_github">此功能仅支持 GitHub 仓库</string>
-    <string name="git_pulls_need_token">请打开 Git 页右上角钥匙 → 凭据 → +，添加 github.com 的 token</string>
+    <string name="git_pulls_not_github">当前仓库不支持 PR（支持 GitHub / Gitee / GitCode）</string>
+    <string name="git_pulls_need_token">请打开 Git 页右上角钥匙 → 凭据 → +，添加对应平台（github.com / gitee.com / gitcode.com）的 token</string>
     <string name="git_pr_detail">Pull Request 详情</string>
     <string name="git_pr_state_open">打开</string>
     <string name="git_pr_state_merged">已合并</string>
@@ -2529,6 +2556,8 @@
     <string name="settings_permission_overlay">显示在其他应用上层</string>
     <string name="settings_permission_overlay_desc">允许在其他应用上方显示内容（插件悬浮窗、手机控制悬浮条需要）</string>
     <string name="overlay_approval_notification">手机控制操作待确认</string>
+    <string name="overlay_service_running">手机控制确认服务运行中</string>
+    <string name="phone_control_disabled_reason">手机控制未开启：请先在「设置 → 手机控制」打开总开关</string>
     <string name="perm_global_auto_confirm_title">确认一键允许所有工具？</string>
     <string name="perm_global_auto_confirm_message">开启后，AI 调用工具（终端、服务器、MCP、文件等）不再逐次向你确认，直接执行。仅灾难性删除与 Shizuku 宿主系统操作仍会拦截。请谨慎操作。</string>
 
@@ -2981,6 +3010,16 @@
     <string name="provider_multi_key_item">密钥 #%1$d</string>
     <string name="provider_multi_key_empty">点此添加第一个 Key</string>
     <string name="provider_multi_key_add">添加 Key</string>
+    <string name="provider_multi_key_import">批量导入 Key</string>
+    <string name="provider_multi_key_import_title">批量导入 Key</string>
+    <string name="provider_multi_key_import_hint">直接粘贴，每行一个 Key 就行；名称留空会显示成「密钥 #N」，权重默认 1（多个 Key 平均分流量），重复的自动跳过。要倾斜流量才写 key,名称,权重，0 表示停用</string>
+    <string name="provider_multi_key_import_action">导入</string>
+    <string name="provider_multi_key_import_empty">没有新的 Key 可导入，都与列表重复了</string>
+    <string name="provider_multi_key_import_error_line">第 %1$d 行：%2$s</string>
+    <string name="provider_multi_key_import_error_empty_key">Key 不能为空</string>
+    <string name="provider_multi_key_import_error_invalid_key">Key 只能包含字母、数字和 - _ .</string>
+    <string name="provider_multi_key_import_error_invalid_weight">权重需为 0–%1$d 的整数</string>
+    <string name="provider_multi_key_import_error_too_many_columns">最多三列：key,名称,权重</string>
     <string name="provider_multi_key_name">名称</string>
     <string name="provider_multi_key_weight">调度权重</string>
     <string name="provider_multi_key_weight_hint">默认 1 · ≤ 0 时不参与 · 最大 1,000,000</string>

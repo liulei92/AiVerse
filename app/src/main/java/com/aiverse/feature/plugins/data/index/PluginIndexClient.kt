@@ -6,6 +6,8 @@ import com.aiverse.feature.plugins.domain.SemVer
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicBoolean
+import okhttp3.Call
 import java.net.URI
 import java.security.MessageDigest
 import javax.inject.Inject
@@ -19,6 +21,9 @@ import kotlinx.serialization.Serializable
 import okhttp3.CacheControl
 import okhttp3.OkHttpClient
 import okhttp3.Request
+
+/** 用户主动取消下载：属于预期流程，不当作失败展示，也不触发换镜像重试。 */
+class PluginDownloadCancelledException : IOException("插件下载已取消")
 
 data class PluginIndexSnapshot(
     val index: PluginIndexDocument,
@@ -66,11 +71,22 @@ class PluginIndexClient @Inject constructor(
         .cache(null)
         .build()
 
+    // 下载可取消：OkHttp 的阻塞读不响应协程取消，只能由调用方显式置位并 cancel 当前 Call。
+    private val downloadCancelled = AtomicBoolean(false)
+    @Volatile private var activeDownloadCall: Call? = null
+
     private val cacheRoot = File(context.filesDir, "plugin-index-cache")
 
     private val hostAppVersion: SemVer? = runCatching {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName?.let(SemVer::parse)
     }.getOrNull()
+
+    /** 只读磁盘缓存（不联网）：商店页先铺缓存再拉网络，避免每次冷启动都空等一轮。 */
+    suspend fun readCachedIndex(source: PluginIndexSource): PluginIndexSnapshot? = withContext(Dispatchers.IO) {
+        val file = cacheFile(source)
+        val index = readCache(file) ?: return@withContext null
+        PluginIndexSnapshot(index, stale = true, fetchedAt = file.lastModified())
+    }
 
     suspend fun fetchIndex(source: PluginIndexSource, forceRefresh: Boolean = false): PluginIndexSnapshot =
         withContext(Dispatchers.IO) {
@@ -224,11 +240,18 @@ class PluginIndexClient @Inject constructor(
         )
     }
 
+    /** 取消正在进行的包下载；没有下载时是空操作（下次 download 会自动复位）。 */
+    fun cancelActiveDownload() {
+        downloadCancelled.set(true)
+        activeDownloadCall?.cancel()
+    }
+
     /** [onProgress] 默认 no-op，保证 share / updateAll 等既有调用点零改动。 */
     suspend fun download(
         asset: PluginReleaseAsset,
         onProgress: (downloaded: Long, total: Long) -> Unit = { _, _ -> }
     ): DownloadedPluginPackage = withContext(Dispatchers.IO) {
+        downloadCancelled.set(false)
         if (asset.size > MAX_ARCHIVE_BYTES) {
             throw PluginIndexException("资产超过上限: ${asset.size}")
         }
@@ -323,6 +346,8 @@ class PluginIndexClient @Inject constructor(
         for (url in urls) {
             try {
                 return getBytesSingle(url, maxBytes, noCache, expectedSize, expectZip, onProgress)
+            } catch (e: PluginDownloadCancelledException) {
+                throw e
             } catch (e: IOException) {
                 lastError = e
             }
@@ -340,7 +365,23 @@ class PluginIndexClient @Inject constructor(
     ): ByteArray {
         val builder = Request.Builder().url(url).header("User-Agent", "aiverse-plugin-index")
         if (noCache) builder.cacheControl(CacheControl.Builder().noCache().build())
-        http.newCall(builder.build()).execute().use { response ->
+        val call = http.newCall(builder.build())
+        activeDownloadCall = call
+        try {
+            return readResponse(call, url, maxBytes, expectedSize, expectZip, onProgress)
+        } finally {
+            activeDownloadCall = null
+        }
+    }
+
+    private fun readResponse(
+        call: Call,
+        url: String,
+        maxBytes: Long,
+        expectedSize: Long?,
+        expectZip: Boolean,
+        onProgress: (downloaded: Long, total: Long) -> Unit
+    ): ByteArray = call.execute().use { response ->
             if (!response.isSuccessful) throw IOException("HTTP ${response.code}: $url")
             val body = response.body ?: throw IOException("空响应: $url")
             val declared = body.contentLength()
@@ -363,6 +404,7 @@ class PluginIndexClient @Inject constructor(
             var lastNotify = 0L
             notifyProgress(downloaded)
             while (true) {
+                if (downloadCancelled.get()) throw PluginDownloadCancelledException()
                 val read = stream.read(buffer)
                 if (read < 0) break
                 downloaded += read
@@ -389,7 +431,6 @@ class PluginIndexClient @Inject constructor(
             onProgress(downloaded, downloaded)
             return bytes
         }
-    }
 
     /** 识别普通归档 / 空归档(EOCD) / 分卷压缩三种 ZIP 头魔数（`PK\x03\x04`、`PK\x05\x06`、`PK\x07\x08`）。 */
     private fun isZipMagic(bytes: ByteArray): Boolean {
@@ -461,6 +502,7 @@ class PluginIndexClient @Inject constructor(
         /** Release 回退时一次拉取的 release 数量上限；100 是 GitHub 单页最大允许值。 */
         const val MAX_RELEASES = 100
         const val MAX_INDEX_BYTES = 2L * 1024 * 1024
-        const val MAX_ARCHIVE_BYTES = 16L * 1024 * 1024
+        /** 与 [com.aiverse.feature.plugins.data.PluginPackageReader.Limits.maxArchiveBytes] 保持一致。 */
+        const val MAX_ARCHIVE_BYTES = 64L * 1024 * 1024
     }
 }

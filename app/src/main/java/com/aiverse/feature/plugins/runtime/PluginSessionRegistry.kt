@@ -83,6 +83,13 @@ class PluginSessionRegistry @Inject constructor() {
         }
     }
 
+    /** 插件主动移除若干会话（上游 `host.sessions.remove` 语义）。 */
+    fun removeSessions(pluginId: String, sourceId: String, sessionIds: Set<String>) {
+        updateSource(pluginId, sourceId) {
+            it.copy(sessions = it.sessions.filterNot { session -> session.sessionId in sessionIds })
+        }
+    }
+
     fun setLoading(pluginId: String, sourceId: String, loading: Boolean) {
         updateSource(pluginId, sourceId) { it.copy(loading = loading) }
     }

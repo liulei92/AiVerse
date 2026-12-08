@@ -10,6 +10,7 @@ The Git page automatically detects Git repositories in the current workspace roo
 -   The repository selection list only shows detected Git repositories, and the currently selected repository is highlighted in the primary color.
 -   If the workspace root is not a Git repository but a subdirectory is, the subdirectory repository is selected automatically, showing its status, branches, and commits.
 -   When neither the workspace root nor any subdirectory contains a Git repository, a "Not a Git repository" message appears. You can "Initialize a new repository" (runs `git init` at the current workspace root) or tap "Select an existing repository".
+-   The AI can also list and switch the current repository (the `gitRepo` tool), so you do not have to pick one on the Git page before creating Issues or PRs. The switch only lasts within the current process; after a restart the default selection returns.
 
 ## Credentials and Signing
 

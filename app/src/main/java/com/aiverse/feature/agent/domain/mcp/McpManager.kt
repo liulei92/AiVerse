@@ -179,6 +179,15 @@ class McpManager @Inject constructor(
                     // stdio 首次启动可能要 npx 拉包，至少保留 120 秒；0 仍表示不限制。
                     requestTimeoutMs = if (timeoutMs <= 0) 0L else maxOf(timeoutMs, 120_000L)
                 )
+            } else if (cfg.isLegacySse) {
+                // 旧版「HTTP + SSE」server：先建 SSE 长连接，再从 `event: endpoint` 拿到投递地址。
+                HttpSseTransport(
+                    endpoint = cfg.url.orEmpty(),
+                    client = okHttpClient,
+                    extraHeaders = cfg.headers,
+                    authorizationProvider = { oauthManager.cachedToken(cfg.name) },
+                    timeoutMs = timeoutMs
+                )
             } else {
                 StreamableHttpTransport(
                     endpoint = cfg.url.orEmpty(),

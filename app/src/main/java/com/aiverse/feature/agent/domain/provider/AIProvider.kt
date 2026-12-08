@@ -7,6 +7,22 @@ import com.aiverse.feature.agent.domain.tool.AgentTool
 import com.aiverse.feature.agent.domain.tool.ToolCall
 import kotlinx.coroutines.flow.Flow
 
+/**
+ * 一次内置对话生成请求的不可变身份，随 Retrofit `@Tag` 挂到共享 OkHttpClient 的请求上，
+ * 供 `agent.http.before` 关联会话：runId / sessionId / scope / agentName / mode / requestId。
+ *
+ * 只在工作流实际发起生成时创建，不写入 HTTP 头或进程级状态；同一逻辑请求的重试复用同一实例，
+ * 因此 requestId 保持不变。标题、压缩、模型测试、图片等辅助请求没有可信上下文，传 null。
+ */
+data class AgentHttpRequestContext(
+    val runId: String,
+    val sessionId: String,
+    val scope: String,
+    val agentName: String?,
+    val mode: String,
+    val requestId: String
+)
+
 data class AIResponse(
     val content: String,
     val toolCalls: List<ToolCall> = emptyList(),
@@ -238,7 +254,8 @@ interface AIProvider {
         systemPrompt: String,
         messages: List<AgentMessage>,
         tools: List<AgentTool> = emptyList(),
-        reasoningEffort: String? = null
+        reasoningEffort: String? = null,
+        httpContext: AgentHttpRequestContext? = null
     ): Flow<AIStreamChunk>
 }
 

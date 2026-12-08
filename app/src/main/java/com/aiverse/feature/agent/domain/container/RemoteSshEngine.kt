@@ -8,6 +8,7 @@ import com.aiverse.feature.agent.domain.tool.explorer.shellQuote
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.InternalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -25,9 +26,24 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import net.schmizz.sshj.connection.channel.direct.Session.Command
 import java.io.InputStreamReader
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
+
+/**
+ * 取消时立即关闭 exec session：`onCancelling = true` 让回调在「开始取消」就触发，
+ * 而不是等协程体自然结束才在 `invokeOnCompletion` 里补刀——后者会让点停止后命令仍跑完。
+ * 关闭动作切到独立 IO 协程，避免 sshj 的 close 等读管道、反过来占住发起取消的线程。
+ */
+@OptIn(InternalCoroutinesApi::class)
+internal fun Job.terminateSessionOnCancellation(session: Command, tag: String, command: String) =
+    invokeOnCompletion(onCancelling = true, invokeImmediately = true) { cause ->
+        if (cause is CancellationException && session.isOpen) {
+            FileLogger.i(tag, "命令被取消，关闭 session: $command")
+            CoroutineScope(Dispatchers.IO).launch { runCatching { session.close() } }
+        }
+    }
 
 private const val TAG = "RemoteSshEngine"
 
@@ -79,12 +95,8 @@ class RemoteSshEngine @Inject constructor(
                 runCatching { session.close() }
             }
         }
-        val cancellationHook = currentCoroutineContext()[Job]?.invokeOnCompletion { cause ->
-            if (cause is CancellationException && session.isOpen) {
-                FileLogger.i(TAG, "命令被取消，关闭 session: ${sanitizeCommandForLog(command)}")
-                runCatching { session.close() }
-            }
-        }
+        val cancellationHook = currentCoroutineContext()[Job]
+            ?.terminateSessionOnCancellation(session, TAG, sanitizeCommandForLog(command))
         val reader = BoundedLineReader(InputStreamReader(session.inputStream))
         try {
             while (true) {
@@ -171,6 +183,8 @@ class RemoteSshEngine @Inject constructor(
         val effectiveTimeout = timeoutMs.coerceIn(1L, CommandEngine.MAX_TIMEOUT_MS)
         FileLogger.d(TAG, "执行命令(远程同步) cwd=$projectPath timeout=${effectiveTimeout}ms: ${sanitizeCommandForLog(command)}")
         val session = connection.startExecSession(buildCdCommand(command, projectPath))
+        val cancellationHook = currentCoroutineContext()[Job]
+            ?.terminateSessionOnCancellation(session, TAG, sanitizeCommandForLog(command))
         val output = if (unbounded) BoundedOutput.hardCapped(MAX_UNBOUNDED_CHARS) else BoundedOutput()
         var exitCode: Int? = null
         try {
@@ -213,6 +227,7 @@ class RemoteSshEngine @Inject constructor(
                 exitCode = session.exitStatus
             }
         } finally {
+            cancellationHook?.dispose()
             runCatching { session.close() }
         }
         FileLogger.v(TAG, "命令完成(远程, 退出码 $exitCode，输出 ${output.totalChars} 字符): ${sanitizeCommandForLog(command)}")

@@ -50,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import compose.icons.FeatherIcons
 import compose.icons.feathericons.Plus
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.aiverse.R
 import com.aiverse.core.theme.Radius
@@ -74,7 +75,8 @@ internal val CiPendingColor = Color(0xFFBF8700)
 /**
  * Pull Request 列表 tab：顶部 open/closed/all 过滤 + 排序，下方 PR 列表。
  * 列表只为前若干条拉 CI 汇总（见 GitViewModel.PR_CHECKS_ON_LIST），未拉到的行不显示徽章。
- * 非 GitHub 仓库或无 token 时展示对应提示态。
+ * GitHub / Gitee / GitCode 均可浏览与操作 PR；CI 徽章只有 GitHub 有数据，[showChecks] 为 false 时整块不渲染。
+ * 非受支持平台或无 token 时展示对应提示态。
  */
 @Composable
 internal fun PullRequestsTab(
@@ -83,8 +85,9 @@ internal fun PullRequestsTab(
     loading: Boolean,
     loaded: Boolean,
     filter: String,
-    isGitHub: Boolean,
+    platformSupported: Boolean,
     hasToken: Boolean,
+    showChecks: Boolean = true,
     error: String?,
     remoteUrl: String,
     listState: LazyListState,
@@ -96,11 +99,11 @@ internal fun PullRequestsTab(
     onCreatePull: () -> Unit = {}
 ) {
     LaunchedEffect(remoteUrl) {
-        if (isGitHub && hasToken && !loaded && !loading) onLoad()
+        if (platformSupported && hasToken && !loaded && !loading) onLoad()
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        if (isGitHub && hasToken) {
+        if (platformSupported && hasToken) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -136,7 +139,7 @@ internal fun PullRequestsTab(
         }
 
         when {
-            !isGitHub -> PrEmptyState(stringResource(R.string.git_pulls_not_github))
+            !platformSupported -> PrEmptyState(stringResource(R.string.git_pulls_not_github))
             !hasToken -> PrEmptyState(stringResource(R.string.git_pulls_need_token))
             loading -> PrLoading()
             error != null -> PrError(onRetry = onLoad)
@@ -157,6 +160,7 @@ internal fun PullRequestsTab(
                         PullRequestRow(
                             pr = pr,
                             checks = checks[pr.number],
+                            showChecks = showChecks,
                             onOpen = { onOpenPull(pr.number) }
                         )
                     }
@@ -262,11 +266,18 @@ private fun PrError(onRetry: () -> Unit) {
 
 @Composable
 private fun PrEmptyState(text: String) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .padding(horizontal = Spacing.lg),
+        contentAlignment = Alignment.Center
+    ) {
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }
@@ -275,6 +286,7 @@ private fun PrEmptyState(text: String) {
 private fun PullRequestRow(
     pr: GitHubPullRequest,
     checks: GitHubCheckSummary?,
+    showChecks: Boolean = true,
     onOpen: () -> Unit
 ) {
     Surface(
@@ -328,7 +340,7 @@ private fun PullRequestRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            if (pr.draft || (checks != null && checks.state != "none")) {
+            if (pr.draft || (showChecks && checks != null && checks.state != "none")) {
                 Spacer(Modifier.height(Spacing.xs))
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -340,7 +352,7 @@ private fun PullRequestRow(
                             color = PullDraftColor
                         )
                     }
-                    ChecksBadge(summary = checks)
+                    if (showChecks) ChecksBadge(summary = checks)
                 }
             }
             if (pr.labels.isNotEmpty()) {

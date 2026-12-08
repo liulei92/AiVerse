@@ -33,6 +33,9 @@ object McpConfigParser {
 
             val command = (obj["command"] as? JsonPrimitive)?.contentOrNull
             val url = (obj["url"] as? JsonPrimitive)?.contentOrNull
+            // 远程传输形态：显式 type 优先，未写时按 url 后缀猜（旧版 server 普遍用 `.../sse`）。
+            val transport = (obj["type"] as? JsonPrimitive)?.contentOrNull?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+                ?: url?.trim()?.takeIf { it.endsWith("/sse") }?.let { McpServerConfig.TRANSPORT_SSE }
 
             val disabledTools = (obj["disabledTools"] as? JsonArray)?.mapNotNull {
                 (it as? JsonPrimitive)?.contentOrNull
@@ -72,6 +75,7 @@ object McpConfigParser {
                     McpServerConfig(
                         name = name,
                         url = url,
+                        transport = transport,
                         headers = headers,
                         enabled = enabled,
                         disabledTools = disabledTools,

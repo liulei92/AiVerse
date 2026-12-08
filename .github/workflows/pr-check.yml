@@ -1,51 +1,30 @@
 name: PR 检查
 
-# PR 合入前的兜底门禁：快检查（迁移/插件/镜像脚本）→ universal debug 编译冒烟 → 单元测试。
-# 目的是在合入阶段就拦住编译错误与回归，而不是推迟到打 tag 发版当天才暴露。
+# 合入前的门禁：快检查（迁移/插件/镜像脚本）→ universal debug 编译冒烟 → 单元测试 → 重签 debug 包。
+# 提 PR / 推新提交会自动跑；也能在 Actions 页手动触发指定分支重跑。
+# 本仓库分支的 run 能拿到仓库 Secrets，签名因此直接放在同一 workflow 的 sign job；fork PR 自动跳过签名。
 # 打 v* tag 的发版构建走 android-release.yml，不在这里。
 #
-# 结构：build（编译 + 出包）与 unit-test（单元测试）两个 job 并行独立跑，互不等待、
-# 互不阻断；gate 汇总两者结果，只有两个都成功（或被跳过）才放行，任一失败则拦截合入。
+# 结构：build（编译 + 出包）/ unit-test（单元测试）/ sign（用正式版密钥重签）三个 job，
+# sign 依赖 build，unit-test 与 build 并行；gate 汇总三者结果，全绿才放行。
 on:
+  # 跟随 PR 自动跑：新建、推新提交、重开都会触发。
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-    paths-ignore:
-      # 纯文档 / 前端 / 静态资源改动不影响 Android 构建产物，跳过 CI 省时间。
-      # 注意：只要本次 push 含任一非忽略路径的改动，CI 仍会触发。
-      - '**.md'
-      - '**.mdx'
-      - '.gitignore'
-      - 'docs/**'
-      - 'docs-site/**'
-      - '.github/ISSUE_TEMPLATE/**'
-      - 'LICENSE'
-      # 前端 / 静态资源类后缀（web-ui、docs-site 等以文件类型兜底，防新增目录漏配）。
-      - '**.html'
-      - '**.css'
-      - '**.js'
-      - '**.mjs'
-      - '**.ts'
-      - '**.json'
-      - '**.png'
-      - '**.jpg'
-      - '**.jpeg'
-      - '**.svg'
-      - '**.webp'
-      - '**.gif'
+    branches: [main]
+    types: [opened, synchronize, reopened]
+  # 也支持在 Actions 页选“PR 检查”→“Run workflow”手动重跑指定分支。
   workflow_dispatch:
 
-# 同 PR 新提交到来时取消正在跑的旧 run，省 CI 额度。
+# 同一分支重复触发时取消旧 run，省 CI 额度。
 concurrency:
-  group: pr-check-${{ github.event.pull_request.number || github.run_id }}
+  group: pr-check-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-  # 手动触发一律跑；PR 仅在非草稿时跑，草稿不白烧一轮构建。
   build:
-    if: ${{ github.event_name == 'workflow_dispatch' || ! github.event.pull_request.draft }}
     name: Build universal debug
     runs-on: ubuntu-latest
     steps:
@@ -136,13 +115,12 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: app-universal-debug
+          name: app-universal-debug-raw
           path: app/build/outputs/apk/universal/debug/app-universal-debug.apk
           if-no-files-found: error
           retention-days: 7
 
   unit-test:
-    if: ${{ github.event_name == 'workflow_dispatch' || ! github.event.pull_request.draft }}
     name: Unit tests
     runs-on: ubuntu-latest
     steps:
@@ -198,11 +176,76 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # 汇总门禁：等 build 与 unit-test 都结束后判定。两者并行、互不阻断；
-  # 仅当两个 job 都成功（或被跳过）时放行，任一失败或被取消则拦截合入。
+  # 用正式版同一套密钥把 debug 包重签一遍（v1 + v2 + v3）。
+  # AGP 在 minSdk 26 起默认不写 v1，只读 v1 的签名工具会显示“未签名”，
+  # 这里显式开 v1，保证覆盖安装与签名检测都正常。
+  # 原独立 workflow sign-debug.yml 的职责全部并到这里：手动触发即同一 run，Secrets 直接可用。
+  sign:
+    name: Sign universal debug
+    needs: build
+    # fork PR 拿不到仓库 Secrets，签名必失败，直接跳过；gate 把 skipped 当通过。
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download unsigned debug APK
+        uses: actions/download-artifact@v4
+        with:
+          name: app-universal-debug-raw
+          path: in
+
+      - name: 还原正式版签名密钥
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::签名 Secrets 不可用，无法用正式版密钥重签"
+            exit 1
+          fi
+          mkdir -p signing
+          echo "$KEYSTORE_B64" | base64 -d > signing/AiVerse.jks
+          printf 'storePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > signing/keystore.env
+
+      # zipalign 必须在签名前：v2/v3 签名覆盖整份文件，签完再对齐会直接破坏签名。
+      - name: 用正式版密钥重签（v1 + v2 + v3）
+        run: |
+          set -e
+          . signing/keystore.env
+          BT=$(ls -d "${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"/build-tools/* 2>/dev/null | sort -V | tail -1)
+          echo "build-tools: $BT"
+          mkdir -p out
+          "$BT/zipalign" -p -f 4 in/app-universal-debug.apk out/app-universal-debug.apk
+          "$BT/apksigner" sign \
+            --ks signing/AiVerse.jks --ks-key-alias "$keyAlias" \
+            --ks-pass "pass:$storePassword" --key-pass "pass:$keyPassword" \
+            --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+            out/app-universal-debug.apk
+          "$BT/apksigner" verify --verbose --print-certs out/app-universal-debug.apk | tee verify.txt
+          rm -f signing/AiVerse.jks signing/keystore.env
+
+      - name: Upload signed debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-universal-debug
+          path: out/app-universal-debug.apk
+          retention-days: 7
+
+      - name: Upload signature report
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-signature-info
+          path: verify.txt
+          retention-days: 7
+
+  # 汇总门禁：等 build / unit-test / sign 都结束后判定。
+  # 仅当三者都成功（或被跳过）时放行，任一失败或被取消则拦截。
   gate:
-    name: Gate (build + tests)
-    needs: [build, unit-test]
+    name: Gate (build + tests + sign)
+    needs: [build, unit-test, sign]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -210,9 +253,10 @@ jobs:
         run: |
           BUILD="${{ needs.build.result }}"
           TEST="${{ needs.unit-test.result }}"
+          SIGN="${{ needs.sign.result }}"
           is_ok() { [ "$1" = "success" ] || [ "$1" = "skipped" ]; }
-          if ! is_ok "$BUILD" || ! is_ok "$TEST"; then
-            echo "::error::构建或单测未通过（build=$BUILD, unit-test=$TEST）"
+          if ! is_ok "$BUILD" || ! is_ok "$TEST" || ! is_ok "$SIGN"; then
+            echo "::error::构建/单测/重签未通过（build=$BUILD, unit-test=$TEST, sign=$SIGN）"
             exit 1
           fi
-          echo "构建与单测均通过（build=$BUILD, unit-test=$TEST）"
+          echo "构建、单测与重签均通过（build=$BUILD, unit-test=$TEST, sign=$SIGN）"

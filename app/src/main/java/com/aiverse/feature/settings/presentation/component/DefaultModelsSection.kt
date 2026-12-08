@@ -29,6 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import com.aiverse.core.ui.AdaptiveModalBottomSheet
+import com.aiverse.core.ui.listBottomContentPadding
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -652,7 +653,7 @@ internal fun ModelSelectionSheet(
                         .fillMaxWidth()
                         .heightIn(min = 360.dp, max = 420.dp),
                     verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-                    contentPadding = PaddingValues(top = Spacing.xs, bottom = Spacing.sm)
+                    contentPadding = PaddingValues(top = Spacing.xs, bottom = listBottomContentPadding())
                 ) {
                     items(
                         items = entries,

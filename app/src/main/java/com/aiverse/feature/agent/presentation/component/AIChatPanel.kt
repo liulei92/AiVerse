@@ -1088,6 +1088,15 @@ fun AIChatPanel(
     var pendingPaste by remember { mutableStateOf<List<UploadedWorkspaceFile>>(emptyList()) }
     var showPasteSheet by remember { mutableStateOf(false) }
     val keyboardController = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    // 页面首次出现时焦点会被下发给第一个可聚焦节点，聊天页里就是输入框，表现为光标常亮、
+    // 输入法却不弹（#510）。这里主动释放一次，光标留给用户点击输入框时再出现。
+    // force 绕过焦点捕获与自定义 Exit 重定向，确保真正释放到 root，不被重定向回原节点。
+    LaunchedEffect(Unit) {
+        // 焦点下发发生在窗口获焦之后、与首次组合同属一帧，等一帧再清，避免被随后的下发覆盖。
+        androidx.compose.runtime.withFrameNanos { }
+        focusManager.clearFocus(force = true)
+    }
 
     // 聊天页插件槽位：顶栏「···」菜单与空态建议区；提示条在输入框上方单独挂载。
     val pluginsViewModel: PluginsViewModel = androidx.hilt.navigation.compose.hiltViewModel()
@@ -2349,7 +2358,21 @@ fun AIChatPanel(
                         }
                     }
             ) {
-            Box(modifier = Modifier.weight(1f)) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    // 点消息区空白处收起光标与输入法（#510）：Compose 不像原生 View 体系那样
+                    // 因点击非可聚焦区域自动清焦点，需要手动补。子元素的 clickable 先消费 down，
+                    // 消息内按钮、复制与长按选词不受影响。
+                    .pointerInput(Unit) {
+                        detectTapGestures(
+                            onTap = {
+                                focusManager.clearFocus(force = true)
+                                keyboardController?.hide()
+                            }
+                        )
+                    }
+            ) {
                 if (!messagesReady) {
                     // 远程模式连接未就绪时显示连接状态占位，避免空白或旧工作区记录闪烁
                     if (isRemote && connectionState != null && connectionState != com.aiverse.feature.agent.domain.container.ConnectionState.CONNECTED) {
@@ -2673,7 +2696,15 @@ fun AIChatPanel(
                     .fillMaxWidth()
                     // 顶栏空白处只消费点击、不消费拖动：避免点击穿透到下层被遮住的消息按钮（#339）；
                     // detectTapGestures 不拦截竖滑，列表仍可在顶栏区域上下滚动（#194 观感不变）。
-                    .pointerInput(Unit) { detectTapGestures(onTap = { }) }
+                    // 点击同时收起光标与输入法，与点消息区空白处一致（#510）。
+                    .pointerInput(Unit) {
+                        detectTapGestures(
+                            onTap = {
+                                focusManager.clearFocus(force = true)
+                                keyboardController?.hide()
+                            }
+                        )
+                    }
                     .onSizeChanged { headerHeightPx = it.height.toFloat() }
             ) {
             Column(modifier = Modifier.fillMaxWidth()) {

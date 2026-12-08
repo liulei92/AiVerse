@@ -352,6 +352,93 @@ export interface PickerOption {
 export type PickerAnswer =
   | { selected: string }
   | { canceled: true }
+
+/** 工作流附件分块（上游形状；AiVerse 暂不支持，调用会抛 `UNSUPPORTED`）。 */
+export interface WorkflowAttachmentChunk {
+  data: string;
+  offset: number;
+  size: number;
+  eof: boolean;
+  name?: string;
+  mimeType?: string;
+}
+
+/** 插件提供的工作区条目（上游形状；AiVerse 暂不支持后端工作区）。 */
+export interface WorkspaceItem {
+  id: string;
+  name: string;
+  path: string;
+  group?: string;
+  available?: boolean;
+  capabilities?: {
+    createChild?: boolean;
+    delete?: boolean;
+    git?: boolean;
+  };
+}
+
+/** 问答卡选项：label 在同一题内唯一，description 可选。 */
+export interface PluginQuestionOption {
+  label: string;
+  description?: string;
+}
+
+/** 单个问题：每题 2-4 个选项，宿主会再追加一个「其他」自由输入。 */
+export interface PluginQuestionItem {
+  question: string;
+  header?: string;
+  options: PluginQuestionOption[];
+  multiSelect?: boolean;
+}
+
+export interface PluginQuestionAnswer {
+  question: string;
+  selected: string[];
+  customText?: string;
+}
+
+export type PluginQuestionStatus = 'answered' | 'dismissed' | 'cancelled' | 'timeout';
+
+export interface PluginQuestionRequestParams {
+  sessionId: string;
+  /** 幂等键：同一请求 id 在途时宿主返回 `REQUEST_EXISTS`。 */
+  requestId: string;
+  /** 1-4 个问题，每题 2-4 个选项。 */
+  questions: PluginQuestionItem[];
+  /** 等待上限，宿主收紧到 5s-10min，默认 5min。 */
+  timeoutMs?: number;
+}
+
+export interface PluginQuestionResult {
+  requestId: string;
+  sessionId: string;
+  status: PluginQuestionStatus;
+  /** 仅 `status === 'answered'` 时返回。 */
+  answers?: PluginQuestionAnswer[];
+  /** 仅 `status === 'cancelled'` 时返回，例如 `request_cancelled`。 */
+  reason?: string;
+}
+
+/** 同一 `requestId` 已完成后的幂等回执：不重发答案，也不再弹卡。 */
+export interface PluginQuestionReplayResult {
+  requestId: string;
+  sessionId: string;
+  status: 'already_resolved';
+  previousStatus: PluginQuestionStatus;
+  reason?: string;
+}
+
+export interface PluginQuestionCancelParams {
+  sessionId: string;
+  requestId: string;
+}
+
+export interface PluginQuestionCancelResult {
+  requestId: string;
+  sessionId: string;
+  status: PluginQuestionStatus | 'not_found';
+  cancelled: boolean;
+}
   | { status: 'UNSUPPORTED' };
 
 export interface UserQuestionItem {
@@ -936,6 +1023,60 @@ export interface HostMethodMap {
   'host.askUser.pick': {
     params: { sessionId: string; title?: string; options: PickerOption[]; version?: number };
     result: PickerAnswer;
+  };
+  /**
+   * 上游存在、AiVerse 尚未移植对应子系统的方法：名字保留，调用时抛 `UNSUPPORTED`，
+   * 让插件能编译并走自己的降级分支，而不是撞上「方法不存在」。
+   */
+  'host.workflows.readAttachment': {
+    params: { attachmentId: string; turnId: string; offset?: number; maxBytes?: number };
+    result: WorkflowAttachmentChunk;
+  };
+  'host.workspaces.set': {
+    params: { backendId: string; workspaces: WorkspaceItem[] };
+    result: OkResult;
+  };
+  'host.workspaces.upsert': {
+    params: { backendId: string; workspaces: WorkspaceItem[] };
+    result: OkResult;
+  };
+  'host.workspaces.remove': {
+    params: { backendId: string; workspaceIds: string[] };
+    result: OkResult;
+  };
+  /** 上游外部会话方法名，与 `host.sessionSource.*` 同义（保留别名以兼容按上游文档写的插件）。 */
+  'host.sessions.upsert': {
+    params: { sourceId: string; sessions: SessionSourceSession[] };
+    result: OkResult;
+  };
+  'host.sessions.replaceAll': {
+    params: { sourceId: string; sessions: SessionSourceSession[] };
+    result: OkResult;
+  };
+  'host.sessions.remove': {
+    params: { sourceId: string; sessionIds: string[] };
+    result: OkResult;
+  };
+  'host.sessions.setLoading': {
+    params: { sourceId: string; loading: boolean };
+    result: OkResult;
+  };
+  'host.sessions.setError': {
+    params: { sourceId: string; error?: string | null };
+    result: OkResult;
+  };
+  'host.sessions.setThinking': {
+    params: { sourceId: string; sessionId: string; visible: boolean; text?: string };
+    result: OkResult;
+  };
+  /** 在会话里插问答卡（与模型侧同一套 UI）；超时/忽略/撤回都按 status 返回，不 reject。 */
+  'host.sessions.requestQuestion': {
+    params: PluginQuestionRequestParams;
+    result: PluginQuestionResult | PluginQuestionReplayResult;
+  };
+  'host.sessions.cancelQuestion': {
+    params: PluginQuestionCancelParams;
+    result: PluginQuestionCancelResult;
   };
 
   // 插件会话源（需清单声明 contributes.sessionSources）

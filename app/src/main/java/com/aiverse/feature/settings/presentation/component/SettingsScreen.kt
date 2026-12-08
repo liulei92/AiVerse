@@ -65,6 +65,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aiverse.core.theme.AppThemePreset
 import com.aiverse.core.theme.ChatBubbleStyle
@@ -73,6 +77,7 @@ import com.aiverse.core.theme.Spacing
 import com.aiverse.feature.plugins.domain.PluginUiSlots
 import com.aiverse.feature.plugins.domain.newmodel.PluginPage
 import com.aiverse.feature.plugins.presentation.PluginPageHost
+import com.aiverse.feature.plugins.presentation.PluginRuntimeStatusAction
 import com.aiverse.feature.plugins.presentation.PluginSettingsSection
 import com.aiverse.feature.plugins.presentation.PluginsViewModel
 import com.aiverse.feature.plugins.presentation.currentLanguageTag
@@ -491,6 +496,16 @@ fun SettingsScreen(
     // 直接从插件快照算入口，不走 PluginManager.ensureLoaded：组合期间不能同步读盘。
     val pluginsViewModel: PluginsViewModel = androidx.hilt.navigation.compose.hiltViewModel()
     val plugins by pluginsViewModel.plugins.collectAsStateWithLifecycle()
+    val pluginRuntimeStatus by pluginsViewModel.runtimeStatus.collectAsStateWithLifecycle()
+    // 运行时状态取决于容器 rootfs 与初始化标记：从终端返回或切回前台后重检，避免顶栏停在旧值。
+    val runtimeLifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(runtimeLifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) pluginsViewModel.refreshRuntimeStatus()
+        }
+        runtimeLifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { runtimeLifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val pluginLanguageTag = currentLanguageTag()
     val pluginPages = remember(plugins, pluginLanguageTag) {
         plugins.filter { it.isActive }
@@ -1364,7 +1379,11 @@ fun SettingsScreen(
                         }
                         SettingsSection.Plugins,
                         SettingsSection.PluginRepo -> {
-                            // 插件分区单条顶栏：共享「＋」导入与「⚙」设置（触发逻辑由 PluginSettingsSection 上报）。
+                            // 插件分区单条顶栏：运行时状态 + 「＋」导入 + 「⚙」设置（触发逻辑由 PluginSettingsSection 上报）。
+                            PluginRuntimeStatusAction(
+                                status = pluginRuntimeStatus,
+                                onRefresh = pluginsViewModel::refreshRuntimeStatus
+                            )
                             IconButton(onClick = { pluginImportTrigger?.invoke() }) {
                                 Icon(
                                     FeatherIcons.Plus,
@@ -2836,7 +2855,6 @@ internal fun SettingsMenu(
             SettingsRow(
                 icon = FeatherIcons.Zap,
                 title = stringResource(R.string.phone_control_title),
-                subtitle = stringResource(R.string.phone_control_enabled_desc),
                 onClick = { onOpen(SettingsSection.PhoneControl) }
             )
             PluginSettingsRows(pluginPages, PluginUiSlots.SETTINGS_PERMISSIONS, pluginLanguageTag, onOpenPluginPage)

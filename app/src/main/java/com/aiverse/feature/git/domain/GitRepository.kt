@@ -778,6 +778,19 @@ class GitRepository @Inject constructor(
         runCatching { git("config", "--get", "remote.origin.url").trim() }.getOrDefault("").removeSuffix("\r")
 
     /**
+     * 读取指定仓库路径的 remote.origin.url，供「列出仓库」场景逐个回显。
+     * [getRepoUrl] 固定读 [repoCwd]，无法查看未选中的仓库；此方法以 [path] 为 cwd，非仓库或未配置时返回空串。
+     */
+    suspend fun remoteUrlAt(path: String): String =
+        runCatching {
+            val result = engine.runCommandSyncUnbounded(
+                buildGitCommand(arrayOf("config", "--get", "remote.origin.url")), path
+            )
+            // 非仓库或未配置时 git 输出 fatal 文本到输出流，靠退出码区分，不能只看内容
+            if (result.exitCode == 0) result.output.trim().removeSuffix("\r") else ""
+        }.getOrDefault("")
+
+    /**
      * 读取指定 ref（提交/分支/标签）下某文件的完整内容（`git show <ref>:<path>`）。
      * 用于提交文件 diff：取 `<hash>^:<path>`（改动前）与 `<hash>:<path>`（改动后）对比。
      * 文件在指定 ref 不存在时（如新增文件的首个提交）git 报错输出 `fatal:`，此处检测到即返回空串，

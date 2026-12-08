@@ -152,6 +152,7 @@ import compose.icons.feathericons.AlertCircle
 import compose.icons.feathericons.ArrowLeft
 import compose.icons.feathericons.Check
 import compose.icons.feathericons.CheckSquare
+import compose.icons.feathericons.Clipboard
 import compose.icons.feathericons.ChevronDown
 import compose.icons.feathericons.ChevronRight
 import compose.icons.feathericons.ChevronUp
@@ -2397,6 +2398,17 @@ private fun ProviderKeysPage(
         nextRowId = rowId + 1
     }
 
+    var showImportDialog by remember { mutableStateOf(false) }
+
+    fun appendImported(imported: List<ProviderKey>) {
+        imported.forEach { key ->
+            val rowId = nextRowId
+            keys.add(key)
+            rowIds.add(rowId)
+            nextRowId = rowId + 1
+        }
+    }
+
     val lazyListState = rememberLazyListState()
     val reorderableState = rememberReorderableLazyListState(lazyListState) { from, to ->
         // onMove 下标按整个 LazyColumn 算，减去前置小标题项才是 Key 下标；落在策略/失败切换区则忽略。
@@ -2424,6 +2436,12 @@ private fun ProviderKeysPage(
                     }
                 },
                 actions = {
+                    IconButton(onClick = { showImportDialog = true }) {
+                        Icon(
+                            FeatherIcons.Clipboard,
+                            contentDescription = stringResource(R.string.provider_multi_key_import)
+                        )
+                    }
                     IconButton(onClick = { addKey() }) {
                         Icon(FeatherIcons.Plus, contentDescription = stringResource(R.string.provider_multi_key_add))
                     }
@@ -2565,6 +2583,17 @@ private fun ProviderKeysPage(
                 }
             }
         }
+    }
+
+    if (showImportDialog) {
+        ProviderKeyImportDialog(
+            existingKeys = keys.toList(),
+            onDismiss = { showImportDialog = false },
+            onImport = { imported ->
+                appendImported(imported)
+                showImportDialog = false
+            }
+        )
     }
 }
 

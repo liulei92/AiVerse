@@ -253,6 +253,10 @@ Messages from an overlay page come back to the process as the `overlay.message` 
 | `host.permissions.request` | `title` (≤ 200), `operation` (object, ≤ 8000 chars; `kind` labels the card), `timeoutMs` (1 s – 10 min, default 2 min) | `{ decision }`: `allow` / `deny` / `cancel`; on timeout `reason: "timeout"` |
 | `host.permissions.cancel` | `requestId` | cancels |
 | `host.askUser.pick` | `sessionId`, `title?`, `options: [{ id, label, description? }]`, `version?` | host-rendered single-select picker; returns `{ selected }` (option id) or `{ canceled: true }`; `{ status: "UNSUPPORTED" }` when the protocol version is unsupported |
+| `host.sessions.upsert` / `replaceAll` / `remove` / `setLoading` / `setError` / `setThinking` | same fields as `host.sessionSource.set*` | upstream naming, kept as aliases of `host.sessionSource.*` so plugins written against the upstream docs run unchanged |
+| `host.workflows.readAttachment` / `host.workspaces.set` / `upsert` / `remove` | same fields as upstream | declared upstream but not yet backed by a subsystem in AiVerse: the names resolve and throw `METHOD_UNSUPPORTED`, so plugins can take their fallback path |
+| `host.sessions.requestQuestion` | `sessionId`, `requestId`, `questions: [{ question, header?, options: [{ label, description? }], multiSelect? }]`, `timeoutMs?` | shows question cards in the session (same UI the model uses); each question takes 2–4 options and the host appends an "Other" free-text choice. Returns `{ requestId, sessionId, status, answers?, reason? }` with `status` being `answered` / `dismissed` / `cancelled` / `timeout`; a duplicate in-flight `requestId` throws `REQUEST_EXISTS`, and at most 3 requests may wait per session |
+| `host.sessions.cancelQuestion` | `sessionId`, `requestId` | withdraws your own unanswered request; returns `{ requestId, sessionId, status, cancelled }`, with `status: "not_found"` when there is nothing to cancel |
 
 The app renders the card with the plugin's name on it; it is valid once, creates no permanent grant and cannot override DENY / PLAN for host tools; it is cancelled on workspace switch, session removal or plugin disable.
 
