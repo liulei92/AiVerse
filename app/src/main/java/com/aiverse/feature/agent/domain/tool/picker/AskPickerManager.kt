@@ -59,6 +59,24 @@ class AskPickerManager @Inject constructor() {
         }
     }
 
+    /**
+     * 撤销某插件的全部待决请求并 settle 成 canceled。
+     *
+     * 用于插件侧调用已经超时/失败、不可能再收到结果的场景：此时面板若继续挂着，
+     * 用户选了也没人接，只会挡住后续请求。
+     */
+    fun cancelForPlugin(pluginId: String) {
+        synchronized(lock) {
+            val targets = pending.values.filter { it.request.pluginId == pluginId }
+            if (targets.isEmpty()) return
+            targets.forEach {
+                pending.remove(it.request.id)
+                it.decision.complete(PickerAnswer(canceled = true))
+            }
+            publish()
+        }
+    }
+
     /** 取某会话当前的待决请求（停止单个会话时用，避免误取其它会话）。 */
     fun pendingForSession(sessionId: String): PendingPicker? =
         synchronized(lock) { pending.values.firstOrNull { it.request.sessionId == sessionId }?.request }
