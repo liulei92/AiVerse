@@ -857,6 +857,7 @@ private const val YEAR_ACTIVITY_DAYS = 365
  * 起点是第一笔用量记录当天，之后逐日向右生长；满 [YEAR_ACTIVITY_DAYS] 天后变成滚动窗口，
  * 最左边的旧格子自然掉出。起点之前不铺空白格子，新用户不会一进来就是一整年的灰块。
  * 列数超出屏宽时横向滚动并自动停在最右侧（最近的一周）。
+ * 色阶以「有调用天的日均」为基准分四档（0.5x / 1x / 2x），只有一天数据时不会直接顶到最深色。
  */
 @Composable
 private fun YearActivityCalendar(points: List<DayCallStats>) {
