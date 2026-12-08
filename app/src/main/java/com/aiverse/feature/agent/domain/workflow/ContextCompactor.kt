@@ -222,20 +222,38 @@ class ContextCompactor @Inject constructor(
         } finally {
             withContext(NonCancellable) {
                 try {
+                    val status = if (error == null) "success" else "error"
+                    val resolution = ContextTokenEstimator.resolveUsage(
+                        reported = response,
+                        status = status,
+                        hasOutputContent = !response?.content.isNullOrEmpty() ||
+                            !response?.reasoning.isNullOrEmpty() ||
+                            response?.toolCalls?.isNotEmpty() == true,
+                        estimateInput = { ContextTokenEstimator.estimateRequest(SUMMARY_SYSTEM, messages, emptyList(), provider.model) },
+                        estimateOutput = {
+                            ContextTokenEstimator.estimateAssistantOutput(
+                                response?.content.orEmpty(),
+                                response?.reasoning.orEmpty(),
+                                response?.toolCalls.orEmpty(),
+                                provider.model
+                            )
+                        }
+                    )
                     llmCallRecordDao.insert(LlmCallRecordEntity(
                         sessionId = sessionId,
                         providerId = provider.providerId.ifBlank { null },
                         model = provider.model,
                         kind = "compaction",
-                        inputTokens = response?.inputTokens ?: 0,
-                        outputTokens = response?.outputTokens ?: 0,
+                        inputTokens = resolution.inputTokens,
+                        outputTokens = resolution.outputTokens,
                         cachedInputTokens = response?.cachedInputTokens ?: 0,
                         cacheCreationTokens = response?.cacheCreationTokens ?: 0,
                         ttfbMillis = null,
                         durationMillis = (SystemClock.elapsedRealtime() - startElapsed).toInt(),
-                        status = if (error == null) "success" else "error",
+                        status = status,
                         errorMessage = error,
                         stopReason = response?.stopReason,
+                        tokensEstimated = resolution.estimated,
                         createdAt = startWall
                     ))
                 } catch (e: Exception) {

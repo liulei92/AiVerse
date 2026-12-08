@@ -79,6 +79,7 @@ import com.aiverse.feature.settings.domain.repository.AIProviderRepository
 import com.aiverse.feature.workspace.domain.FileAccessProvider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -683,6 +684,27 @@ class StatefulAgentWorkflow @Inject constructor(
                         var callCompleted = false
                         val responseMessageId = UUID.randomUUID().toString()
                         val stream = StreamAccumulator(callStartElapsed, responseMessageId) { send(it) }
+                        // 上游未回 usage 时用本地估算兜底；同一次调用只在事件与落库各算一次，
+                        // 结果缓存在 here，避免整段上下文被重复加权。
+                        var messageUsage: ContextTokenEstimator.TokenUsageResolution? = null
+                        var messageUsageStatus: String? = null
+                        fun resolveMessageUsage(
+                            reported: AIResponse?,
+                            status: String,
+                            content: String,
+                            reasoning: String,
+                            toolCalls: List<ToolCall>
+                        ): ContextTokenEstimator.TokenUsageResolution = ContextTokenEstimator.resolveUsage(
+                            reported = reported,
+                            status = status,
+                            hasOutputContent = content.isNotEmpty() || reasoning.isNotEmpty() || toolCalls.isNotEmpty(),
+                            estimateInput = {
+                                ContextTokenEstimator.estimateRequest(systemPrompt, compactedMessages, currentTools, providerInUse.model)
+                            },
+                            estimateOutput = {
+                                ContextTokenEstimator.estimateAssistantOutput(content, reasoning, toolCalls, providerInUse.model)
+                            }
+                        )
 
                         try {
                             // 发送前按实际模型的视觉能力处理图片（同 execute 路径）。
@@ -759,10 +781,19 @@ class StatefulAgentWorkflow @Inject constructor(
                                     continue
                                 }
                             }
+                            val successUsage = resolveMessageUsage(
+                                reported = aiResponse,
+                                status = "success",
+                                content = aiResponse.content,
+                                reasoning = stream.reasoning.toString(),
+                                toolCalls = aiResponse.toolCalls
+                            )
+                            messageUsage = successUsage
+                            messageUsageStatus = "success"
                             baselineEstimate = requestEstimate
                             baselineUsage = aiResponse.inputTokens
                             send(AgentEvent.ContextUsage(
-                                if (baselineUsage > 0) baselineUsage else requestEstimate, inputBudget, baselineUsage <= 0
+                                if (baselineUsage > 0) baselineUsage else successUsage.inputTokens, inputBudget, baselineUsage <= 0
                             ))
                             val responseWithReasoning = if (stream.reasoning.isNotEmpty()) {
                                 aiResponse.copy(reasoning = stream.reasoning.toString())
@@ -776,8 +807,8 @@ class StatefulAgentWorkflow @Inject constructor(
                                         aiResponse.toolCalls,
                                         stream.reasoning.toString(),
                                         aiResponse.signature ?: "",
-                                        aiResponse.inputTokens,
-                                        aiResponse.outputTokens,
+                                        successUsage.inputTokens,
+                                        successUsage.outputTokens,
                                         aiResponse.cachedInputTokens,
                                         aiResponse.thinkingBlocksJson ?: "",
                                         attachments = attachments,
@@ -830,7 +861,23 @@ class StatefulAgentWorkflow @Inject constructor(
                             // 而落库的接力消息又没产生，表现为「思考显示后凭空消失且无报错」。
                             // 有正文或有思考其一即落库；两者皆空则不写空消息。
                             if (partial.isNotEmpty() || reasoning.isNotBlank()) {
-                                send(AgentEvent.AssistantText(partial, emptyList(), reasoning, messageId = responseMessageId))
+                                val partialUsage = resolveMessageUsage(
+                                    reported = stream.finalResponse,
+                                    status = "error",
+                                    content = partial,
+                                    reasoning = reasoning,
+                                    toolCalls = emptyList()
+                                )
+                                messageUsage = partialUsage
+                                messageUsageStatus = "error"
+                                send(AgentEvent.AssistantText(
+                                    partial,
+                                    emptyList(),
+                                    reasoning,
+                                    inputTokens = partialUsage.inputTokens,
+                                    outputTokens = partialUsage.outputTokens,
+                                    messageId = responseMessageId
+                                ))
                             }
                             // 多 Key 的自动切换与重发已在 adapter 内完成（见 AIProvider.keySwitcher）；
                             // 走到这里说明不是 Key 问题、或候选 Key 已全部失败，直接上报原始错误。
@@ -840,6 +887,20 @@ class StatefulAgentWorkflow @Inject constructor(
                         } finally {
                             val durationMillis = (SystemClock.elapsedRealtime() - callStartElapsed).toInt()
                             val usage = stream.finalResponse
+                            val status = when {
+                                callCompleted -> "success"
+                                callError != null -> "error"
+                                else -> "cancelled"
+                            }
+                            // 事件里已经算过就直接复用（同一状态），否则按 finally 时刻的内容补算一次。
+                            val resolvedUsage = messageUsage?.takeIf { messageUsageStatus == status }
+                                ?: resolveMessageUsage(
+                                    reported = usage,
+                                    status = status,
+                                    content = usage?.content?.takeIf { it.isNotEmpty() } ?: stream.text.toString(),
+                                    reasoning = usage?.reasoning?.takeIf { it.isNotEmpty() } ?: stream.reasoning.toString(),
+                                    toolCalls = usage?.toolCalls.orEmpty()
+                                )
                             pluginHookDispatcher.dispatchRequestFinished(
                                 sessionId = hookSessionId,
                                 runId = hookRunId,
@@ -847,11 +908,7 @@ class StatefulAgentWorkflow @Inject constructor(
                                 mode = currentContext.mode.name,
                                 scope = hookScope,
                                 agentName = hookAgentName,
-                                status = when {
-                                    callCompleted -> "success"
-                                    callError != null -> "error"
-                                    else -> "cancelled"
-                                },
+                                status = status,
                                 inputTokens = usage?.inputTokens ?: 0,
                                 outputTokens = usage?.outputTokens ?: 0,
                                 toolCalls = usage?.toolCalls?.size ?: 0,
@@ -881,36 +938,37 @@ class StatefulAgentWorkflow @Inject constructor(
                                     }
                                 }
                             }
-                            runCatching {
-                                // 与适配器同源算一次「实际会发什么」：落库后能在统计页分辨
-                                // 「选了但没生效」「被降级」这些静默问题。
-                                val reasoningPlan = reasoningPlanFor(providerInUse, currentContext.reasoningEffort)
-                                llmCallRecordDao.insert(
-                                    LlmCallRecordEntity(
-                                        sessionId = currentContext.sessionId,
-                                        providerId = providerInUse.providerId.ifBlank { null },
-                                        model = providerInUse.model,
-                                        reasoningEffort = currentContext.reasoningEffort,
-                                        reasoningWire = reasoningPlan.wireSummary(),
-                                        reasoningClampedFrom = reasoningPlan.clampedFrom(currentContext.reasoningEffort),
-                                        kind = callKind,
-                                        inputTokens = usage?.inputTokens ?: 0,
-                                        outputTokens = usage?.outputTokens ?: 0,
-                                        cachedInputTokens = usage?.cachedInputTokens ?: 0,
-                                        cacheCreationTokens = usage?.cacheCreationTokens ?: 0,
-                                        ttfbMillis = stream.ttfbElapsed?.toInt(),
-                                        durationMillis = durationMillis,
-                                        status = when {
-                                            callCompleted -> "success"
-                                            callError != null -> "error"
-                                            else -> "cancelled"
-                                        },
-                                        errorMessage = callError,
-                                        stopReason = usage?.stopReason,
-                                        retryCount = stream.retryAttempts,
-                                        createdAt = callStartWall
+                            // 用户中途取消也要把这一条记下来：runCatching 在已取消的协程里会立刻抛
+                            // CancellationException，统计就会少一条，故切到 NonCancellable 收尾。
+                            withContext(NonCancellable) {
+                                runCatching {
+                                    // 与适配器同源算一次「实际会发什么」：落库后能在统计页分辨
+                                    // 「选了但没生效」「被降级」这些静默问题。
+                                    val reasoningPlan = reasoningPlanFor(providerInUse, currentContext.reasoningEffort)
+                                    llmCallRecordDao.insert(
+                                        LlmCallRecordEntity(
+                                            sessionId = currentContext.sessionId,
+                                            providerId = providerInUse.providerId.ifBlank { null },
+                                            model = providerInUse.model,
+                                            reasoningEffort = currentContext.reasoningEffort,
+                                            reasoningWire = reasoningPlan.wireSummary(),
+                                            reasoningClampedFrom = reasoningPlan.clampedFrom(currentContext.reasoningEffort),
+                                            kind = callKind,
+                                            inputTokens = resolvedUsage.inputTokens,
+                                            outputTokens = resolvedUsage.outputTokens,
+                                            cachedInputTokens = usage?.cachedInputTokens ?: 0,
+                                            cacheCreationTokens = usage?.cacheCreationTokens ?: 0,
+                                            ttfbMillis = stream.ttfbElapsed?.toInt(),
+                                            durationMillis = durationMillis,
+                                            status = status,
+                                            errorMessage = callError,
+                                            stopReason = usage?.stopReason,
+                                            retryCount = stream.retryAttempts,
+                                            tokensEstimated = resolvedUsage.estimated,
+                                            createdAt = callStartWall
+                                        )
                                     )
-                                )
+                                }
                             }
                         }
                     }
@@ -1498,10 +1556,11 @@ class StatefulAgentWorkflow @Inject constructor(
         var callCompleted = false
         var callError: String? = null
         var usage: AIResponse? = null
+        val titleMessages = listOf(AgentMessage.UserMessage(content = request))
         val response = try {
             val resp = provider.complete(
                 systemPrompt = prompt,
-                messages = listOf(AgentMessage.UserMessage(content = request)),
+                messages = titleMessages,
                 tools = emptyList()
             )
             usage = resp
@@ -1515,6 +1574,23 @@ class StatefulAgentWorkflow @Inject constructor(
             throw e
         } finally {
             val durationMillis = (SystemClock.elapsedRealtime() - callStartElapsed).toInt()
+            val status = if (callCompleted) "success" else "error"
+            val resolution = ContextTokenEstimator.resolveUsage(
+                reported = usage,
+                status = status,
+                hasOutputContent = !usage?.content.isNullOrEmpty() ||
+                    !usage?.reasoning.isNullOrEmpty() ||
+                    usage?.toolCalls?.isNotEmpty() == true,
+                estimateInput = { ContextTokenEstimator.estimateRequest(prompt, titleMessages, emptyList(), provider.model) },
+                estimateOutput = {
+                    ContextTokenEstimator.estimateAssistantOutput(
+                        usage?.content.orEmpty(),
+                        usage?.reasoning.orEmpty(),
+                        usage?.toolCalls.orEmpty(),
+                        provider.model
+                    )
+                }
+            )
             runCatching {
                 llmCallRecordDao.insert(
                     LlmCallRecordEntity(
@@ -1522,15 +1598,16 @@ class StatefulAgentWorkflow @Inject constructor(
                         providerId = provider.providerId.ifBlank { null },
                         model = provider.model,
                         kind = "title",
-                        inputTokens = usage?.inputTokens ?: 0,
-                        outputTokens = usage?.outputTokens ?: 0,
+                        inputTokens = resolution.inputTokens,
+                        outputTokens = resolution.outputTokens,
                         cachedInputTokens = usage?.cachedInputTokens ?: 0,
                         cacheCreationTokens = usage?.cacheCreationTokens ?: 0,
                         ttfbMillis = null,
                         durationMillis = durationMillis,
-                        status = if (callCompleted) "success" else "error",
+                        status = status,
                         errorMessage = callError,
                         stopReason = usage?.stopReason,
+                        tokensEstimated = resolution.estimated,
                         createdAt = callStartWall
                     )
                 )
@@ -1586,12 +1663,11 @@ class StatefulAgentWorkflow @Inject constructor(
         //（同 executeEvents 里 StreamAccumulator.text 的用法）。重试/换 Key 会从零重放流，必须清空本地累积，
         // 并通过 onDelta("") 通知调用方清空其累积缓冲，否则重试后新旧 delta 拼接错乱。
         val streamed = StringBuilder()
+        val messages = listOf(AgentMessage.UserMessage(content = "Draft prompt to enhance, not answer:\n$text"))
         try {
             provider.completeStream(
                 systemPrompt = prompt,
-                messages = listOf(
-                    AgentMessage.UserMessage(content = "Draft prompt to enhance, not answer:\n$text")
-                ),
+                messages = messages,
                 tools = emptyList(),
                 reasoningEffort = ReasoningEffort.NONE.apiValue
             ).collect { chunk ->
@@ -1627,6 +1703,21 @@ class StatefulAgentWorkflow @Inject constructor(
         } finally {
             val durationMillis = (SystemClock.elapsedRealtime() - callStartElapsed).toInt()
             val usage = finalResponse
+            val status = if (callCompleted) "success" else "error"
+            val resolution = ContextTokenEstimator.resolveUsage(
+                reported = usage,
+                status = status,
+                hasOutputContent = streamed.isNotEmpty() || !usage?.content.isNullOrEmpty(),
+                estimateInput = { ContextTokenEstimator.estimateRequest(prompt, messages, emptyList(), provider.model) },
+                estimateOutput = {
+                    ContextTokenEstimator.estimateAssistantOutput(
+                        usage?.content?.takeIf { it.isNotEmpty() } ?: streamed.toString(),
+                        usage?.reasoning.orEmpty(),
+                        usage?.toolCalls.orEmpty(),
+                        provider.model
+                    )
+                }
+            )
             runCatching {
                 llmCallRecordDao.insert(
                     LlmCallRecordEntity(
@@ -1634,15 +1725,16 @@ class StatefulAgentWorkflow @Inject constructor(
                         providerId = provider.providerId.ifBlank { null },
                         model = provider.model,
                         kind = "optimize_input",
-                        inputTokens = usage?.inputTokens ?: 0,
-                        outputTokens = usage?.outputTokens ?: 0,
+                        inputTokens = resolution.inputTokens,
+                        outputTokens = resolution.outputTokens,
                         cachedInputTokens = usage?.cachedInputTokens ?: 0,
                         cacheCreationTokens = usage?.cacheCreationTokens ?: 0,
                         ttfbMillis = null,
                         durationMillis = durationMillis,
-                        status = if (callCompleted) "success" else "error",
+                        status = status,
                         errorMessage = callError,
                         stopReason = usage?.stopReason,
+                        tokensEstimated = resolution.estimated,
                         createdAt = callStartWall
                     )
                 )

@@ -41,8 +41,9 @@ Tapping any channel or model row quickly applies it as a filter that drives the 
 
 ## Recent Usage and Request Health
 
-The lower half of the **Overview** tab holds two auxiliary views:
+The lower half of the **Overview** tab holds three auxiliary views:
 
+- **Usage calendar**: a contribution-graph style heatmap — one column per week, one row per day. Cells start growing from the day of the **first recorded usage** and turn into a rolling one-year window once a full year is filled (older cells drop off); nothing is drawn before the start day. Shading is relative to the daily average of active days (0.5x / 1x / 2x) in four levels, so a single day of data never lands on the darkest shade. The header shows the total and daily average inside the window; when the columns overflow the screen, swipe sideways (it opens on the most recent week).
 - **Recent usage**: usage per time slot shown as color intensity (Less / More), so you can spot at a glance when calls were dense.
 - **Request health timeline**: one dot per request, colored by success / error / cancelled, with the success / error / cancelled counts below, to see whether errors cluster in a period.
 
@@ -76,7 +77,11 @@ success / error / cancelled
 
 Input / output / cache read / cache write
 
-The token counts of each kind
+The token counts of each kind; when the server returns no usage, the app fills in a local estimate weighted by model family and the row is labeled **Local estimate**
+
+Token source
+
+From server / Local estimate / No usage, so measured numbers and estimates are never mixed up
 
 Cache hit rate
 

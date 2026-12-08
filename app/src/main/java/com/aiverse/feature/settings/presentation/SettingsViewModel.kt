@@ -274,6 +274,8 @@ data class TokenStatsUiState(
     val period: TokenStatsPeriod = TokenStatsPeriod.LAST_7_DAYS,
     val summary: com.aiverse.feature.agent.data.local.dao.CallSummary? = null,
     val trend: List<com.aiverse.feature.agent.data.local.dao.DayCallStats> = emptyList(),
+    /** 最近 365 天的按天用量，供「用量日历」使用；固定窗口，不随顶部周期切换。 */
+    val yearActivity: List<com.aiverse.feature.agent.data.local.dao.DayCallStats> = emptyList(),
     val providers: List<com.aiverse.feature.agent.data.local.dao.ProviderCallStats> = emptyList(),
     val models: List<com.aiverse.feature.agent.data.local.dao.ModelCallStats> = emptyList(),
     val recentCalls: List<RecentCallRecord> = emptyList(),
@@ -1633,6 +1635,24 @@ class SettingsViewModel @Inject constructor(
                 }
             }
 
+            // 年度用量日历：取全量按天聚合，由 UI 决定起点（第一笔记录）与一年后的滚动窗口；
+            // 与顶部周期切换无关，随渠道 / 模型筛选联动。
+            launch {
+                combine(_filterProviderId, _filterModel) { providerId, model -> providerId to model }
+                    .flatMapLatest { (providerId, model) ->
+                        val tz = java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()).toLong()
+                        llmCallRecordDao.getDayStats(
+                            0L,
+                            tz,
+                            providerId,
+                            model
+                        )
+                    }
+                    .collectLatest { days ->
+                        _tokenStats.value = _tokenStats.value.copy(yearActivity = days)
+                    }
+            }
+
             launch {
                 combine(
                     combine(_tokenStatsPeriod, _filterProviderId, _filterModel) { period, providerId, model ->
@@ -1722,6 +1742,8 @@ class SettingsViewModel @Inject constructor(
                             period = period,
                             summary = summary,
                             trend = trend,
+                            // 复用日历管线已算好的值：本管线整体覆盖状态，不带上就会被冲成空。
+                            yearActivity = _tokenStats.value.yearActivity,
                             providers = pProviders,
                             models = modelPaging.paged,
                             recentCalls = calls,
