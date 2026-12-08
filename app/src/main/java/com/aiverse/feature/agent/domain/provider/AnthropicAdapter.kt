@@ -45,6 +45,7 @@ class AnthropicAdapter @Inject constructor(
     override var baseUrl = "https://api.anthropic.com/"
     override var useFullUrl = false
     override var useResponseApi = false
+    override var useResponseWebSocket = false
     override var model = "claude-3-5-sonnet-20241022"
     override var providerId = ""
     override var requestConcurrencyLimiter: ProviderRequestConcurrencyLimiter? = null

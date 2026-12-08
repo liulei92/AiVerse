@@ -36,6 +36,7 @@ class GeminiAdapter @Inject constructor(
     override var baseUrl = "https://generativelanguage.googleapis.com/"
     override var useFullUrl = false
     override var useResponseApi = false
+    override var useResponseWebSocket = false
     override var model = "gemini-1.5-flash"
     override var providerId = ""
     override var requestConcurrencyLimiter: ProviderRequestConcurrencyLimiter? = null

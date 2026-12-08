@@ -429,6 +429,7 @@ class ViewImageTool @Inject constructor(
         provider.model = config.effectiveModel
         provider.useFullUrl = config.useFullUrl
         provider.useResponseApi = config.useResponseApi
+        provider.useResponseWebSocket = config.useResponseWebSocket
         provider.providerId = config.id
         provider.requestConcurrencyLimiter = requestConcurrencyLimiter
         provider.maxConcurrentRequests = config.maxConcurrentRequests

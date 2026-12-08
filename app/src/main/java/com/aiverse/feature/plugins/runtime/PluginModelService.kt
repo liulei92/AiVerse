@@ -1203,6 +1203,7 @@ class PluginModelService internal constructor(
         provider.model = model
         provider.useFullUrl = config.useFullUrl
         provider.useResponseApi = config.useResponseApi
+        provider.useResponseWebSocket = config.useResponseWebSocket
         provider.providerId = config.id
         provider.logSessionId = sessionId
         provider.customHeaders = config.customHeaders

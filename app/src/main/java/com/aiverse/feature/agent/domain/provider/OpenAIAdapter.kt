@@ -6,6 +6,8 @@ import com.aiverse.feature.settings.domain.model.DEFAULT_PROVIDER_MAX_CONCURRENT
 import com.aiverse.feature.settings.domain.model.ProviderType
 import com.aiverse.feature.settings.domain.model.defaultProviderApiPath
 import java.io.IOException
+import java.util.concurrent.TimeUnit
+import okhttp3.OkHttpClient
 import com.aiverse.feature.agent.data.remote.openai.ChatCompletionRequest
 import com.aiverse.feature.agent.data.remote.openai.OpenAIChatMessage
 import com.aiverse.feature.agent.domain.model.AgentImage
@@ -17,6 +19,7 @@ import com.aiverse.feature.agent.domain.model.ReasoningWire
 import com.aiverse.feature.agent.domain.tool.AgentTool
 import com.aiverse.feature.agent.domain.tool.ToolCall
 import com.aiverse.feature.agent.domain.tool.modelToolResultText
+import com.google.gson.Gson
 import com.google.gson.JsonParser
 import javax.inject.Inject
 import kotlin.coroutines.coroutineContext
@@ -38,6 +41,14 @@ import com.aiverse.feature.agent.data.remote.openai.OpenAIImagePart
 import com.aiverse.feature.agent.data.remote.openai.StreamOptions
 import com.aiverse.feature.plugins.runtime.PluginProviderIds
 
+/** WebSocket 建连超时；握手失败会回退 SSE。 */
+private const val WEBSOCKET_CONNECT_TIMEOUT_MS = 20_000L
+/** 连接保活心跳。 */
+private const val WEBSOCKET_PING_INTERVAL_MS = 30_000L
+/** 未设置流空闲超时时的兜底：单条事件最长等待。 */
+private const val WEBSOCKET_IDLE_TIMEOUT_MS = 120_000L
+
+
 class OpenAIAdapter @Inject constructor(
     private val api: OpenAIApi
 ) : AIProvider {
@@ -47,6 +58,7 @@ class OpenAIAdapter @Inject constructor(
     override var baseUrl = "https://api.openai.com/"
     override var useFullUrl = false
     override var useResponseApi = false
+    override var useResponseWebSocket = false
     override var model = "gpt-4-turbo"
     override var providerId = ""
     override var requestConcurrencyLimiter: ProviderRequestConcurrencyLimiter? = null
@@ -55,6 +67,15 @@ class OpenAIAdapter @Inject constructor(
     override var firstByteTimeoutMs: Long = FIRST_BYTE_TIMEOUT_MS
     override var streamIdleTimeoutMs: Long = 0L
     override var maxNetworkRetries: Int = MAX_NETWORK_RETRIES
+
+    /** WebSocket 通道只用于 Responses 流式，读超时交给逐事件拉取的超时控制，故这里不设读超时。 */
+    private val webSocketClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(WEBSOCKET_CONNECT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            .readTimeout(0, TimeUnit.MILLISECONDS)
+            .pingInterval(WEBSOCKET_PING_INTERVAL_MS, TimeUnit.MILLISECONDS)
+            .build()
+    }
 
     /**
      * 是否在 Chat Completion 路径发送 `prompt_cache_key`（缓存 shard 路由）。
@@ -343,7 +364,11 @@ class OpenAIAdapter @Inject constructor(
         httpContext: AgentHttpRequestContext?
     ): Flow<AIStreamChunk> = channelFlow {
         if (useResponseApi) {
-            streamViaResponses(systemPrompt, messages, tools, reasoningEffort, httpContext)
+            if (useResponseWebSocket) {
+                streamViaResponsesWebSocket(systemPrompt, messages, tools, reasoningEffort, httpContext)
+            } else {
+                streamViaResponses(systemPrompt, messages, tools, reasoningEffort, httpContext)
+            }
             return@channelFlow
         }
 
@@ -575,6 +600,93 @@ class OpenAIAdapter @Inject constructor(
      * incomplete / failed 判定。沿用旧的“没收到 [DONE] 就报断流”会把正常结束当成错误，
      * 故这里以 [ResponsesStreamAccumulator.terminated] 作为退出条件，读到流尾仍未终止才算被截断。
      */
+    /**
+     * Responses API 的 WebSocket 流式。事件流与 SSE 同构，复用 [ResponsesStreamAccumulator]，
+     * 差别只在传输层：一次建连后服务端逐条推送，不再需要 SSE 分帧。
+     *
+     * 握手失败时尚未产生任何内容，直接回退到 SSE，避免把连接问题放大成请求失败。
+     */
+    private suspend fun ProducerScope<AIStreamChunk>.streamViaResponsesWebSocket(
+        systemPrompt: String,
+        messages: List<AgentMessage>,
+        tools: List<AgentTool>,
+        reasoningEffort: String?,
+        httpContext: AgentHttpRequestContext?
+    ) {
+        val endpoint = resolveApiUrl()
+        val wsUrl = when {
+            endpoint.startsWith("https://") -> "wss://" + endpoint.removePrefix("https://")
+            endpoint.startsWith("http://") -> "ws://" + endpoint.removePrefix("http://")
+            else -> endpoint
+        }
+        val payload = buildResponsesRequest(systemPrompt, messages, tools, reasoningEffort, stream = false)
+            .toMutableMap()
+            .apply {
+                // WebSocket 下由 type 触发一次响应，事件本身就是流式的，不带 stream 字段。
+                put("type", "response.create")
+                remove("stream")
+            }
+        val body = Gson().toJson(payload)
+        val headers = buildMap {
+            put("Authorization", "Bearer $apiKey")
+            putAll(extraHeaders())
+        }
+
+        val connection = ResponsesWebSocketConnection(webSocketClient, wsUrl, headers)
+        var handshakeDone = false
+        try {
+            if (!connection.awaitOpen(WEBSOCKET_CONNECT_TIMEOUT_MS)) {
+                streamViaResponses(systemPrompt, messages, tools, reasoningEffort, httpContext)
+                return
+            }
+            handshakeDone = true
+            if (!connection.send(body)) {
+                throw IOException("Responses WebSocket 发送失败")
+            }
+            val acc = ResponsesStreamAccumulator()
+            val idleTimeoutMs = streamIdleTimeoutMs.takeIf { it > 0 } ?: WEBSOCKET_IDLE_TIMEOUT_MS
+            while (!acc.terminated) {
+                coroutineContext.ensureActive()
+                val raw = connection.nextText(idleTimeoutMs)
+                    ?: throw IOException("Responses WebSocket 空闲超时：未收到结束事件")
+                if (raw.isBlank()) continue
+                if (raw == "[DONE]") break
+                val obj = runCatching { JsonParser.parseString(raw).asJsonObject }.getOrNull() ?: continue
+                obj.get("error")?.takeIf { it.isJsonObject }?.asJsonObject?.let { errObj ->
+                    val code = errObj.get("code")?.takeIf { !it.isJsonNull }?.asString
+                    val msg = errObj.get("message")?.takeIf { !it.isJsonNull }?.asString ?: "未知错误"
+                    throw StreamApiException(code, msg)
+                }
+                val delta = try {
+                    acc.accept(obj)
+                } catch (e: StreamApiException) {
+                    throw e
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    coroutineContext.ensureActive()
+                    null
+                }
+                when (delta) {
+                    is ResponsesDelta.Text -> send(AIStreamChunk.TextDelta(delta.text))
+                    is ResponsesDelta.Reasoning -> send(AIStreamChunk.ReasoningDelta(delta.text))
+                    is ResponsesDelta.ToolCallDeclared -> send(AIStreamChunk.ToolCallDeclared(delta.name))
+                    null -> {}
+                }
+            }
+            send(AIStreamChunk.Final(acc.toResponse()))
+        } catch (e: Exception) {
+            if (!handshakeDone && e !is CancellationException) {
+                streamViaResponses(systemPrompt, messages, tools, reasoningEffort, httpContext)
+                return
+            }
+            coroutineContext.ensureActive()
+            throw e.enrichWithHttpErrorBody()
+        } finally {
+            connection.close()
+        }
+    }
+
     private suspend fun ProducerScope<AIStreamChunk>.streamViaResponses(
         systemPrompt: String,
         messages: List<AgentMessage>,
