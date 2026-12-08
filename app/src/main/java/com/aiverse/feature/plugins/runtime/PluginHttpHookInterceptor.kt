@@ -1,6 +1,7 @@
 package com.aiverse.feature.plugins.runtime
 
 import com.aiverse.core.util.FileLogger
+import com.aiverse.feature.agent.domain.provider.AgentHttpRequestContext
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.runBlocking
@@ -56,7 +57,10 @@ class PluginHttpHookInterceptor @Inject constructor(
                     url = originalUrl.toString(),
                     method = request.method,
                     headers = headers,
-                    body = bodyText
+                    body = bodyText,
+                    // 对话生成请求由工作流以 Retrofit @Tag 挂上身份；辅助请求（标题/压缩/测试/图片）
+                    // 没有可信上下文，tag 为空，payload 里对应字段为 null。
+                    context = request.tag(AgentHttpRequestContext::class.java)
                 )
             }
         } catch (e: Exception) {

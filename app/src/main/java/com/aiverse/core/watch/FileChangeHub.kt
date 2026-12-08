@@ -12,13 +12,18 @@ import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ClosedReceiveChannelException
+import kotlinx.coroutines.channels.ClosedSendChannelException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -234,6 +239,16 @@ class FileChangeHub @Inject constructor(
 
         private val myDirs = ConcurrentHashMap.newKeySet<String>()
 
+        /**
+         * 订阅内协程的兜底处理器：任何漏网的异常只落日志，不冒到 `Thread.uncaughtExceptionHandler`
+         * 去弹崩溃页。文件监听是纯后台增量能力，单次失败丢一批事件即可，不值得让整个进程陪葬。
+         */
+        private val scope = CoroutineScope(
+            SupervisorJob(ioScope.coroutineContext[Job]) + Dispatchers.IO + CoroutineExceptionHandler { _, e ->
+                FileLogger.e(TAG, "订阅协程未捕获异常: ${rootDir.absolutePath}", e)
+            }
+        )
+
         @Volatile
         private var rules: IgnoreRules = IgnoreRules.of(filter, emptyList())
         private var mergeJob: Job? = null
@@ -245,7 +260,7 @@ class FileChangeHub @Inject constructor(
                 filter,
                 if (filter.followGitignore) readGitignorePatterns(rootDir) else emptyList()
             )
-            mergeJob = ioScope.launch { mergeLoop() }
+            mergeJob = scope.launch { mergeLoop() }
             if (rootDir.isDirectory) {
                 attachTree()
             } else {
@@ -253,7 +268,14 @@ class FileChangeHub @Inject constructor(
             }
         }
 
+        /**
+         * 停止订阅。**先关通道再取消作业**：让挂在 `receive` 上的协程以
+         * `ClosedReceiveChannelException` 退出（经 [mergeLoop] 消化为正常返回），
+         * 而不是先被取消、再在恢复时撞上已关闭的通道。
+         */
         fun stop() {
+            events.close()
+            batchesChannel.close()
             mergeJob?.cancel()
             mergeJob = null
             pollJob?.cancel()
@@ -262,7 +284,7 @@ class FileChangeHub @Inject constructor(
             attachJob = null
             for (path in myDirs) dirWatches[path]?.unsubscribe(this)
             myDirs.clear()
-            batchesChannel.close()
+            scope.cancel()
         }
 
         private fun attachTree() {
@@ -272,7 +294,7 @@ class FileChangeHub @Inject constructor(
 
         /** 订阅根暂不存在：等它出现再挂 watch，出现本身算一次变更。 */
         private fun awaitRoot() {
-            attachJob = ioScope.launch {
+            attachJob = scope.launch {
                 while (isActive && !rootDir.isDirectory) delay(ROOT_WAIT_INTERVAL_MS)
                 if (!isActive) return@launch
                 events.trySend(RawEvent(rootDir.absolutePath, ChangeKind.CREATED))
@@ -304,7 +326,7 @@ class FileChangeHub @Inject constructor(
             // 补报该目录的存量直接子项来覆盖这段空洞；之后的新增仍由 inotify 汇报。初始注册不补报，
             // 否则订阅建立时会把整棵工作区当作新增全量上报。
             val onReady: (() -> Unit)? = if (reportNew) {
-                { ioScope.launch { reportExistingChildren(dir) } }
+                { scope.launch { reportExistingChildren(dir) } }
             } else null
             diag("注册目录监听: $path reportNew=$reportNew")
             dirWatches.computeIfAbsent(path) { DirWatch(dir) }.subscribe(this, onReady)
@@ -335,7 +357,7 @@ class FileChangeHub @Inject constructor(
             events.trySend(RawEvent(hostPath, kind))
             // 递归订阅：新出现的目录要补挂（回调在主线程，文件系统检查切到 IO）。
             if (recursive && kind == ChangeKind.CREATED) {
-                ioScope.launch {
+                scope.launch {
                     val child = File(hostPath)
                     if (child.isDirectory) registerTree(child, reportNew = true)
                 }
@@ -348,7 +370,7 @@ class FileChangeHub @Inject constructor(
          */
         private fun startPolling() {
             if (!fallbackPoll || pollJob != null) return
-            pollJob = ioScope.launch {
+            pollJob = scope.launch {
                 var last = snapshotOfScope()
                 while (isActive) {
                     delay(POLL_INTERVAL_MS)
@@ -401,7 +423,26 @@ class FileChangeHub @Inject constructor(
             return if (rel.isEmpty()) base else "$base/$rel"
         }
 
+        /**
+         * 合并原始事件并成批投递到 [batchesChannel]。
+         *
+         * 收尾时 [stop] 会关闭两个通道，本循环可能因此收到通道关闭异常。本循环位于
+         * `scope.launch { mergeLoop() }` 中，该类异常若逃逸会冒到 `Thread.uncaughtExceptionHandler`
+         * 弹出崩溃页，故在此按正常结束处理：丢一批事件无碍，事件由快照轮询 / 后续事件补回。
+         */
         private suspend fun mergeLoop() {
+            try {
+                mergeLoopOrThrow()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ClosedSendChannelException) {
+                FileLogger.d(TAG, "订阅收尾时批次通道已关闭，合并循环退出: ${rootDir.absolutePath}")
+            } catch (e: ClosedReceiveChannelException) {
+                FileLogger.d(TAG, "订阅收尾时事件通道已关闭，合并循环退出: ${rootDir.absolutePath}")
+            }
+        }
+
+        private suspend fun mergeLoopOrThrow() {
             while (true) {
                 val first = events.receive()
                 val merged = LinkedHashMap<String, ChangeKind>()

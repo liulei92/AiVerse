@@ -84,6 +84,7 @@ internal fun GitPullRequestDetailPage(
     loading: Boolean,
     checks: GitHubCheckSummary?,
     checksLoading: Boolean,
+    showChecks: Boolean = true,
     comments: List<GitHubComment>,
     commentsLoading: Boolean,
     commits: List<GitHubPullRequestCommit>,
@@ -168,6 +169,7 @@ internal fun GitPullRequestDetailPage(
                 pr = pr,
                 checks = checks,
                 checksLoading = checksLoading,
+                showChecks = showChecks,
                 comments = comments,
                 commentsLoading = commentsLoading,
                 commits = commits,
@@ -199,6 +201,7 @@ private fun PullRequestDetailContent(
     pr: GitHubPullRequest,
     checks: GitHubCheckSummary?,
     checksLoading: Boolean,
+    showChecks: Boolean = true,
     comments: List<GitHubComment>,
     commentsLoading: Boolean,
     commits: List<GitHubPullRequestCommit>,
@@ -295,7 +298,7 @@ private fun PullRequestDetailContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.weight(1f))
-                ChecksBadge(summary = checks)
+                if (showChecks) ChecksBadge(summary = checks)
             }
             Spacer(Modifier.height(Spacing.sm))
             Text(
@@ -367,7 +370,7 @@ private fun PullRequestDetailContent(
                 TextButton(onClick = { onAskAgent(reviewPrompt) }) {
                     Text(stringResource(R.string.git_pr_action_ai_review))
                 }
-                if (checks?.state == "failure") {
+                if (showChecks && checks?.state == "failure") {
                     TextButton(onClick = { onAskAgent(fixCiPrompt) }) {
                         Text(stringResource(R.string.git_pr_action_ai_fix_ci))
                     }
@@ -558,7 +561,7 @@ private fun PullRequestDetailContent(
             }
         }
 
-        item {
+        if (showChecks) item {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
             Text(
                 text = stringResource(R.string.git_pr_ci_section),
@@ -568,7 +571,7 @@ private fun PullRequestDetailContent(
             )
         }
 
-        when {
+        if (showChecks) when {
             checksLoading -> item {
                 Box(
                     Modifier

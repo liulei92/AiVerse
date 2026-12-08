@@ -118,6 +118,7 @@ import com.aiverse.feature.agent.presentation.run.ReasoningDurationEvent
 import com.aiverse.feature.agent.presentation.notification.AgentApprovalNotificationManager.ApprovalKind
 import com.aiverse.feature.agent.presentation.component.toolRunningLabelRes
 import com.aiverse.feature.agent.presentation.component.formatTokenCount
+import com.aiverse.feature.plugins.domain.session.PluginSessionAttachment
 import com.aiverse.feature.plugins.domain.session.PluginSessionGroup
 import com.aiverse.feature.plugins.domain.session.PluginSessionSummary
 import com.aiverse.feature.plugins.presentation.PluginSessionUiMapper
@@ -2937,7 +2938,8 @@ class AIAgentViewModel @Inject constructor(
         // 只把用户文本转交给 sessionSource.sendMessage / 远端流式。
         val pluginSession = _activePluginSession.value
         if (pluginSession != null) {
-            sendPluginMessage(pluginSession, request.ifBlank { modelRequest })
+            // 插件会话由插件自己的 Agent 循环接管：文本与附件元信息一起交给插件。
+            sendPluginMessage(pluginSession, request.ifBlank { modelRequest }, inputAttachments)
             return
         }
         if (request.trimStart().startsWith("/")) {
@@ -3180,20 +3182,28 @@ class AIAgentViewModel @Inject constructor(
      * 向当前插件会话发送文本：发送串行化，成功后延迟轮询 readSession 刷新消息。
      * 只更新内存快照，不写 Room，也不启动本地 AgentRunManager/workflow。
      */
-    private fun sendPluginMessage(session: PluginSessionSummary, rawMessage: String) {
+    private fun sendPluginMessage(
+        session: PluginSessionSummary,
+        rawMessage: String,
+        attachments: List<AgentAttachment> = emptyList()
+    ) {
         val message = rawMessage.trim()
-        if (message.isEmpty()) return
+        // 只带文本时保持原行为；带附件时允许空文本（纯附件消息）。
+        if (message.isEmpty() && attachments.isEmpty()) return
+        val pluginAttachments = attachments.toPluginSessionAttachments()
+        // 纯附件消息没有文本：气泡与远端 prompt 用文件名兜底，避免出现空气泡。
+        val displayText = message.ifBlank { pluginAttachments.joinToString(" ") { it.name } }
         if (session.executionMode == "remote") {
             if (pluginRemoteRunManager.states.value[session.id]?.running == true) return
-            appendOptimisticUserMessage(session, message)
-            pluginRemoteRunManager.start(session, message) {
+            appendOptimisticUserMessage(session, displayText)
+            pluginRemoteRunManager.start(session, displayText) {
                 if (_activePluginSession.value?.id == session.id) loadPluginPage(session, null, false)
             }
             return
         }
         viewModelScope.launch(Dispatchers.IO) {
             _pluginStreaming.value = null
-            appendOptimisticUserMessage(session, message)
+            appendOptimisticUserMessage(session, displayText)
             runCatching { pluginSessionSourceService.followSession(session.sourceKey, session.sessionId) }
             val baseline = _pluginMessagesState.value.messages.size
             val accepted = try {
@@ -3202,7 +3212,8 @@ class AIAgentViewModel @Inject constructor(
                     pluginSessionSourceService.sendMessage(
                         sourceKey = session.sourceKey,
                         sessionId = session.sessionId,
-                        message = message
+                        message = message,
+                        attachments = pluginAttachments
                     )
                     true
                 }
@@ -3223,6 +3234,23 @@ class AIAgentViewModel @Inject constructor(
             refreshPluginSessionAfterSend(session, baseline)
         }
     }
+
+    /**
+     * 输入框附件 → 插件会话附件：只留元信息与一个可读路径。
+     * 优先工作区内的 containerPath（远程工作区也能被插件侧 FileAccess 解析），
+     * 没有时退回本地缓存文件的绝对路径。
+     */
+    private fun List<AgentAttachment>.toPluginSessionAttachments(): List<PluginSessionAttachment> =
+        mapNotNull { attachment ->
+            val path = attachment.containerPath.ifBlank { attachment.localPath }
+            if (path.isBlank()) return@mapNotNull null
+            PluginSessionAttachment(
+                name = attachment.fileName,
+                mimeType = attachment.mimeType,
+                sizeBytes = attachment.sizeBytes,
+                path = path
+            )
+        }
 
     /** 发送时本地乐观插入用户气泡，避免「消息消失」；快照刷新后会被真实消息覆盖。 */
     private fun appendOptimisticUserMessage(session: PluginSessionSummary, message: String) {

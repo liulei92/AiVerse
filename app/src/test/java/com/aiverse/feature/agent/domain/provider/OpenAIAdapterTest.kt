@@ -500,7 +500,7 @@ class OpenAIAdapterTest {
             "data: [DONE]"
         )
 
-        val chunks = adapter(api).completeStream("", emptyList()).toList()
+        val chunks = adapter(api).completeStream("", emptyList(), httpContext = null).toList()
 
         val text = chunks.filterIsInstance<AIStreamChunk.TextDelta>().joinToString("") { it.text }
         assertEquals("你好", text)
@@ -522,7 +522,7 @@ class OpenAIAdapterTest {
             "data: [DONE]"
         )
 
-        val chunks = adapter(api).completeStream("", emptyList()).toList()
+        val chunks = adapter(api).completeStream("", emptyList(), httpContext = null).toList()
 
         val final = chunks.filterIsInstance<AIStreamChunk.Final>().single()
         assertEquals(1, final.response.toolCalls.size)
@@ -542,7 +542,7 @@ class OpenAIAdapterTest {
             "data: [DONE]"
         )
 
-        val chunks = adapter(api).completeStream("", emptyList()).toList()
+        val chunks = adapter(api).completeStream("", emptyList(), httpContext = null).toList()
 
         val final = chunks.filterIsInstance<AIStreamChunk.Final>().single()
         assertEquals(1, final.response.images.size)
@@ -562,7 +562,7 @@ class OpenAIAdapterTest {
         val chunks = mutableListOf<AIStreamChunk>()
         try {
             adapter(api).apply { maxNetworkRetries = 0 }
-                .completeStream("", emptyList()).toList(chunks)
+                .completeStream("", emptyList(), httpContext = null).toList(chunks)
             org.junit.Assert.fail("Expected response_too_large")
         } catch (e: StreamApiException) {
             assertEquals("response_too_large", e.code)
@@ -580,7 +580,7 @@ class OpenAIAdapterTest {
             "data: [DONE]"
         )
 
-        val chunks = adapter(api).completeStream("", emptyList()).toList()
+        val chunks = adapter(api).completeStream("", emptyList(), httpContext = null).toList()
 
         val text = chunks.filterIsInstance<AIStreamChunk.TextDelta>().joinToString("") { it.text }
         assertEquals("前后", text)

@@ -46,6 +46,16 @@ class PluginSessionHostService @Inject constructor(
         return ok()
     }
 
+    /** 上游 `host.sessions.remove`：按 id 移除自己此前推送的会话。 */
+    fun removeSessions(pluginId: String, params: JsonObject): JsonElement {
+        val (_, source) = requireSource(pluginId, params)
+        val raw = params["sessionIds"] as? JsonArray
+            ?: throw PluginHostException("PARAM_INVALID", "sessionIds is required")
+        val ids = raw.mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf(String::isNotEmpty) }
+        registry.removeSessions(pluginId, source.localId, ids.toSet())
+        return ok()
+    }
+
     fun setLoading(pluginId: String, params: JsonObject): JsonElement {
         val (_, source) = requireSource(pluginId, params)
         val loading = (params["loading"] as? JsonPrimitive)?.booleanOrNull

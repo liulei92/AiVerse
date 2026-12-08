@@ -25,10 +25,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -54,8 +54,6 @@ import com.aiverse.core.theme.LocalUIDensityTokens
 import com.aiverse.core.theme.Radius
 import com.aiverse.core.theme.Spacing
 import com.aiverse.core.theme.semanticColors
-import com.aiverse.core.ui.AppTextField
-import com.aiverse.core.ui.dialogTextFieldColors
 import com.aiverse.core.ui.listBottomContentPadding
 import com.aiverse.feature.plugins.domain.PluginManifestParser
 import com.aiverse.feature.settings.presentation.component.LazyGroupItem
@@ -79,18 +77,6 @@ import compose.icons.feathericons.ShoppingBag
 import compose.icons.feathericons.Tag
 import android.net.Uri
 import android.provider.OpenableColumns
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.runtime.rememberCoroutineScope
-import compose.icons.feathericons.Upload
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.MultipartBody
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
 import com.aiverse.feature.plugins.domain.ManifestParseResult
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -117,130 +103,6 @@ internal fun PluginStoreSection(
     val context = LocalContext.current
     val languageTag = currentLanguageTag()
     var searchQuery by rememberSaveable { mutableStateOf("") }
-
-    // 商店上传：从 zip 文件选择器拿到 Uri 后，匿名 POST 到官方商店暂存（/api/upload，无需登录，审核后上架）。
-    val scope = rememberCoroutineScope()
-    var uploading by remember { mutableStateOf(false) }
-    // 上传冲突弹窗状态：非空表示当前有一次待确认的同 id 上传。
-    var uploadConflict by remember { mutableStateOf<UploadConflictState?>(null) }
-    // 作者名：首次上传时弹窗填写并持久化到 SharedPreferences，之后固定复用（作为 uploader 上报后端）。
-    val uploadPrefs = remember { context.getSharedPreferences("plugin_upload_prefs", Context.MODE_PRIVATE) }
-    var authorName by remember { mutableStateOf(uploadPrefs.getString("author_name", "") ?: "") }
-    var showAuthorDialog by remember { mutableStateOf(false) }
-    // 作者名弹窗打开期间暂存的 zip 字节，确认作者名后接着走原上传流程。
-    var pendingZipBytes by remember { mutableStateOf<ByteArray?>(null) }
-
-    suspend fun performUpload(zipBytes: ByteArray, uploader: String) {
-        uploading = true
-        val err = uploadPluginZipBytes(zipBytes, uploader)
-        uploading = false
-        val msg = if (err == null) {
-            context.getString(R.string.plugins_store_upload_success)
-        } else {
-            context.getString(R.string.plugins_store_upload_failed, err)
-        }
-        Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
-    }
-
-    val uploadPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        val pkgName = queryDisplayName(context, uri) ?: ""
-        val pkgSize = queryFileSize(context, uri) ?: 0L
-        if (!pkgName.endsWith(".zip", ignoreCase = true)) {
-            Toast.makeText(context, context.getString(R.string.plugins_store_upload_invalid_type), Toast.LENGTH_LONG).show()
-            return@rememberLauncherForActivityResult
-        }
-        if (pkgSize > 10L * 1024 * 1024) {
-            Toast.makeText(context, context.getString(R.string.plugins_store_upload_too_large), Toast.LENGTH_LONG).show()
-            return@rememberLauncherForActivityResult
-        }
-        scope.launch {
-            // 先在 IO 线程把 zip 一次性读进内存并解析 plugin.json 的 id：
-            // 这样既能在弹窗前判断 id 冲突，也能避免 Uri 在弹窗交互期间失效。
-            val bytes = withContext(Dispatchers.IO) {
-                runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
-            }
-            if (bytes == null) {
-                Toast.makeText(context, context.getString(R.string.plugins_store_upload_read_failed), Toast.LENGTH_LONG).show()
-                return@launch
-            }
-            // 首次上传且未填写作者名：先弹窗收集作者名（必填、不可取消），确认后继续上传。
-            if (authorName.isBlank()) {
-                pendingZipBytes = bytes
-                showAuthorDialog = true
-                return@launch
-            }
-            val parsedId = withContext(Dispatchers.IO) { readPluginIdFromZip(bytes) }
-            if (parsedId != null && state.items.any { it.plugin.id == parsedId }) {
-                // 已有同 id 插件：先弹窗让用户选「覆盖更新」或「换个 ID」，取消则不上传。
-                uploadConflict = UploadConflictState(zipBytes = bytes, existingId = parsedId)
-                return@launch
-            }
-            performUpload(bytes, authorName)
-        }
-    }
-
-    // 作者名输入弹窗：首次上传时弹出，必填且不可取消；确认后写入 SharedPreferences 并接着上传。
-    if (showAuthorDialog) {
-        var inputAuthor by remember { mutableStateOf(authorName) }
-        val trimmedAuthor = inputAuthor.trim()
-        AlertDialog(
-            onDismissRequest = { /* 必填，不允许点击外部取消 */ },
-            title = { Text(stringResource(R.string.plugins_store_upload_author_dialog_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    Text(
-                        text = stringResource(R.string.plugins_store_upload_author_dialog_message),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    AppTextField(
-                        value = inputAuthor,
-                        onValueChange = { inputAuthor = it },
-                        label = stringResource(R.string.plugins_store_upload_author_label),
-                        singleLine = true,
-                        isError = trimmedAuthor.isEmpty(),
-                        supportingText = {
-                            if (trimmedAuthor.isEmpty()) {
-                                Text(
-                                    text = stringResource(R.string.plugins_store_upload_author_required),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.error
-                                )
-                            }
-                        },
-                        colors = dialogTextFieldColors()
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        if (trimmedAuthor.isNotEmpty()) {
-                            authorName = trimmedAuthor
-                            uploadPrefs.edit().putString("author_name", authorName).apply()
-                            showAuthorDialog = false
-                            val bytes = pendingZipBytes
-                            pendingZipBytes = null
-                            if (bytes != null) {
-                                scope.launch {
-                                    val parsedId = withContext(Dispatchers.IO) { readPluginIdFromZip(bytes) }
-                                    if (parsedId != null && state.items.any { it.plugin.id == parsedId }) {
-                                        uploadConflict = UploadConflictState(zipBytes = bytes, existingId = parsedId)
-                                    } else {
-                                        performUpload(bytes, authorName)
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    enabled = trimmedAuthor.isNotEmpty()
-                ) {
-                    Text(stringResource(R.string.plugins_store_upload_author_confirm))
-                }
-            },
-            dismissButton = {}
-        )
-    }
 
     LaunchedEffect(state.preview) {
         state.preview?.let { preview ->
@@ -275,41 +137,6 @@ internal fun PluginStoreSection(
     // 安装/下载错误归属具体插件，只在该插件详情页展示；整页错误只处理索引错误。
     val indexError = state.error?.takeIf { it.pluginId == null }
 
-    uploadConflict?.let { conflict ->
-        UploadIdExistsDialog(
-            existingId = conflict.existingId,
-            uploading = uploading,
-            onDismiss = {
-                if (!uploading) uploadConflict = null
-            },
-            onOverwrite = {
-                val bytes = conflict.zipBytes
-                uploadConflict = null
-                scope.launch { performUpload(bytes, authorName) }
-            },
-            onConfirmNewId = { newId ->
-                val bytes = conflict.zipBytes
-                uploadConflict = null
-                scope.launch {
-                    uploading = true
-                    val repacked = withContext(Dispatchers.IO) {
-                        runCatching { repackZipWithPluginId(bytes, newId) }.getOrNull()
-                    }
-                    if (repacked == null) {
-                        uploading = false
-                        Toast.makeText(
-                            context,
-                            context.getString(R.string.plugins_store_upload_failed, "repack"),
-                            Toast.LENGTH_LONG
-                        ).show()
-                        return@launch
-                    }
-                    performUpload(repacked, authorName)
-                }
-            }
-        )
-    }
-
     PullToRefreshBox(
         isRefreshing = state.refreshing,
         onRefresh = viewModel::refresh,
@@ -327,16 +154,6 @@ internal fun PluginStoreSection(
             ),
             verticalArrangement = Arrangement.spacedBy(Spacing.sm)
         ) {
-            item(key = "upload", contentType = "upload") {
-                StoreUploadCard(
-                    uploading = uploading,
-                    onPick = {
-                        uploadPicker.launch(
-                            arrayOf("application/zip", "application/octet-stream", "application/x-zip-compressed")
-                        )
-                    }
-                )
-            }
             when {
                 state.loading && state.items.isEmpty() -> item(key = "loading", contentType = "loading") {
                     Box(
@@ -406,7 +223,7 @@ internal fun PluginStoreSection(
 }
 
 @Composable
-private fun pluginVersionText(version: String?): String =
+internal fun pluginVersionText(version: String?): String =
     version?.let { "v$it" } ?: stringResource(R.string.plugins_store_version_latest)
 
 /**
@@ -525,6 +342,8 @@ internal fun PluginStoreDetailSection(
     val context = LocalContext.current
     val languageTag = currentLanguageTag()
     val installing = state.installingPluginId == latest.plugin.id
+    // 非官方插件先走阅读确认：官方插件保持一键安装。
+    var showUnofficialGate by remember(latest.source.id, latest.plugin.id) { mutableStateOf(false) }
 
     LaunchedEffect(state.preview) {
         // 预览是全局单槽状态；只弹出当前插件的预览，避免 A 的安装结果覆盖到 B 的详情页。
@@ -532,6 +351,24 @@ internal fun PluginStoreDetailSection(
             ?: return@LaunchedEffect
         onShowPreview(preview)
         viewModel.consumePreview()
+    }
+
+    if (showUnofficialGate) {
+        UnofficialPluginInstallSheet(
+            item = latest,
+            languageTag = languageTag,
+            installing = installing,
+            trailingLabel = when {
+                latest.installedVersion != null && latest.updateAvailable ->
+                    stringResource(R.string.plugins_store_update)
+                else -> null
+            },
+            onConfirm = {
+                showUnofficialGate = false
+                viewModel.install(latest)
+            },
+            onDismiss = { showUnofficialGate = false }
+        )
     }
 
     Column(
@@ -589,9 +426,16 @@ internal fun PluginStoreDetailSection(
         }
 
         Button(
-            onClick = { viewModel.install(latest) },
-            enabled = latest.compatible && !installing &&
-                (latest.installedVersion == null || latest.updateAvailable),
+            // 下载中按钮变「取消安装」：慢网/镜像卡住时能直接断开，不必杀进程。
+            onClick = {
+                when {
+                    installing -> viewModel.cancelInstall()
+                    latest.official -> viewModel.install(latest)
+                    else -> showUnofficialGate = true
+                }
+            },
+            enabled = installing || (latest.compatible &&
+                (latest.installedVersion == null || latest.updateAvailable)),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = Spacing.lg)
@@ -619,7 +463,7 @@ internal fun PluginStoreDetailSection(
             }
             Text(
                 when {
-                    installing -> stringResource(R.string.plugins_installing)
+                    installing -> stringResource(R.string.plugins_install_cancel)
                     !latest.compatible -> latest.plugin.minAppVersion?.let { minimum ->
                         stringResource(R.string.plugins_store_requires_min_version, minimum)
                     } ?: stringResource(R.string.plugins_store_incompatible)
@@ -767,271 +611,4 @@ private fun storeErrorMessage(error: PluginStoreError): String = when (error.cod
     PluginStoreErrorCode.DOWNLOAD_FAILED -> stringResource(R.string.plugins_store_error_poor_network)
     PluginStoreErrorCode.PREVIEW_FAILED -> error.pluginError?.let { pluginErrorMessage(it) }
         ?: stringResource(R.string.plugins_store_error_preview)
-}
-
-/**
- * 商店顶部上传入口：点击选择 zip 包，匿名提交到官方商店暂存，审核通过后上架。
- */
-@Composable
-private fun StoreUploadCard(
-    uploading: Boolean,
-    onPick: () -> Unit
-) {
-    val t = LocalUIDensityTokens.current
-    Surface(
-        shape = RoundedCornerShape(Radius.md),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(enabled = !uploading, onClick = onPick)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = FeatherIcons.Upload,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(t.scale(20))
-            )
-            Spacer(modifier = Modifier.width(Spacing.sm))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.plugins_store_upload_title),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(Spacing.xs))
-                Text(
-                    text = stringResource(R.string.plugins_store_upload_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.semanticColors.subtleText
-                )
-            }
-            if (uploading) {
-                CircularProgressIndicator(modifier = Modifier.size(t.scale(16)), strokeWidth = t.scale(2))
-            } else {
-                Icon(
-                    imageVector = FeatherIcons.ChevronRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.semanticColors.subtleText,
-                    modifier = Modifier.size(t.scale(18))
-                )
-            }
-        }
-    }
-}
-
-/**
- * 上传 zip 到官方商店暂存接口（`/api/upload`，匿名，无需登录）。返回 null 表示成功，否则返回错误信息。
- */
-private suspend fun uploadPluginZipBytes(zipBytes: ByteArray, uploader: String): String? = withContext(Dispatchers.IO) {
-    try {
-        val body = MultipartBody.Builder()
-            .setType(MultipartBody.FORM)
-            .addFormDataPart("file", "plugin.zip", zipBytes.toRequestBody("application/zip".toMediaType()))
-            .addFormDataPart("uploader", uploader)
-            .build()
-        val request = Request.Builder()
-            .url("https://api.aivapp.cn/upload")
-            .post(body)
-            .build()
-        OkHttpClient().newCall(request).execute().use { resp ->
-            if (resp.isSuccessful) return@withContext null
-            // 失败时服务端返回 {"ok":false,"error":"具体原因"}，提取展示，避免只给状态码难排查。
-            val bodyStr = resp.body?.string().orEmpty()
-            val detail = extractServerError(bodyStr)
-            "HTTP ${resp.code}" + (detail?.let { ": $it" } ?: "")
-        }
-    } catch (e: Exception) {
-        e.message ?: e.javaClass.simpleName
-    }
-}
-
-/**
- * 上传冲突弹窗状态：携带待上传的 zip 原始字节与已存在的插件 id。
- */
-private data class UploadConflictState(
-    val zipBytes: ByteArray,
-    val existingId: String
-)
-
-/**
- * 遍历 zip 内所有条目，找到 `plugin.json` 并解析出插件 id。
- * 找不到或解析失败均返回 null，由调用方回退到「直接上传」行为。
- */
-private fun readPluginIdFromZip(zipBytes: ByteArray): String? {
-    return try {
-        ZipInputStream(ByteArrayInputStream(zipBytes)).use { zis ->
-            var entry: ZipEntry? = zis.nextEntry
-            while (entry != null) {
-                if (!entry.isDirectory && entry.name == "plugin.json") {
-                    val text = zis.readBytes().toString(Charsets.UTF_8)
-                    val result = PluginManifestParser.parse(text)
-                    return (result as? ManifestParseResult.Success)?.manifest?.id
-                }
-                entry = zis.nextEntry
-            }
-            null
-        }
-    } catch (_: Exception) {
-        null
-    }
-}
-
-/**
- * 把 zip 内 `plugin.json` 的 `id` 字段改成 `newId`，并同步 `publisher` 为 `newId` 第一段，
- * 其余字段原样保留，重新打包 zip。
- *
- * 解析器要求 `publisher` 必须等于 `id` 的第一段，换 ID 时不同步会导致重打包后的清单解析失败。
- *
- * 用 `org.json.JSONObject` 读改写以保留其他字段；用 `ZipOutputStream` 拷贝原包所有条目，
- * 仅替换 `plugin.json` 条目内容。重打包必须在 IO 协程调用（大文件耗时）。
- */
-private fun repackZipWithPluginId(zipBytes: ByteArray, newId: String): ByteArray {
-    val output = ByteArrayOutputStream()
-    ZipOutputStream(output).use { zos ->
-        ZipInputStream(ByteArrayInputStream(zipBytes)).use { zis ->
-            var entry = zis.nextEntry
-            while (entry != null) {
-                val data = zis.readBytes()
-                val isManifest = !entry.isDirectory && entry.name == "plugin.json"
-                val outBytes = if (isManifest) {
-                    val obj = org.json.JSONObject(data.toString(Charsets.UTF_8))
-                    obj.put("id", newId)
-                    // 解析器要求 publisher 必须等于 id 第一段，换 ID 时必须联动，否则重打包后清单解析失败。
-                    obj.put("publisher", newId.substringBefore('.'))
-                    obj.toString().toByteArray(Charsets.UTF_8)
-                } else {
-                    data
-                }
-                // 用 DEFATED 重新写，避免保留原 entry 的 size/crc/method 与新内容不匹配。
-                zos.putNextEntry(ZipEntry(entry.name).apply { method = ZipEntry.DEFLATED })
-                zos.write(outBytes)
-                zos.closeEntry()
-                entry = zis.nextEntry
-            }
-        }
-    }
-    return output.toByteArray()
-}
-
-/**
- * 同 id 上传确认弹窗：提供「覆盖更新」与「换个 ID」两条路径。
- * 点空白/取消不调 onDismissRequest 以外的任何动作 —— 不上传。
- */
-@Composable
-private fun UploadIdExistsDialog(
-    existingId: String,
-    uploading: Boolean,
-    onDismiss: () -> Unit,
-    onOverwrite: () -> Unit,
-    onConfirmNewId: (String) -> Unit
-) {
-    var editingId by remember { mutableStateOf(false) }
-    var newId by remember { mutableStateOf("") }
-    val trimmedNewId = newId.trim()
-    val newIdEmpty = trimmedNewId.isEmpty()
-    // 新 ID 必须满足 xx.yy 格式，否则重打包后的清单仍无法通过解析。
-    val newIdInvalid = newIdEmpty || !PluginManifestParser.isValidPluginId(trimmedNewId)
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.plugins_store_upload_id_exists_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                if (!editingId) {
-                    Text(
-                        text = stringResource(R.string.plugins_store_upload_id_exists_body, existingId),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                } else {
-                    Text(
-                        text = stringResource(R.string.plugins_store_upload_new_id_hint, existingId),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    AppTextField(
-                        value = newId,
-                        onValueChange = { newId = it },
-                        label = stringResource(R.string.plugins_store_upload_new_id_label),
-                        singleLine = true,
-                        enabled = !uploading,
-                        isError = newIdInvalid,
-                        colors = dialogTextFieldColors()
-                    )
-                    if (!newIdEmpty && !PluginManifestParser.isValidPluginId(trimmedNewId)) {
-                        Text(
-                            text = stringResource(R.string.plugins_store_upload_new_id_invalid),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            if (!editingId) {
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                    TextButton(onClick = onOverwrite, enabled = !uploading) {
-                        Text(stringResource(R.string.plugins_store_upload_overwrite))
-                    }
-                    TextButton(
-                        onClick = { editingId = true; newId = "" },
-                        enabled = !uploading
-                    ) {
-                        Text(stringResource(R.string.plugins_store_upload_change_id))
-                    }
-                }
-            } else {
-                TextButton(
-                    onClick = { onConfirmNewId(newId.trim()) },
-                    enabled = !uploading && !newIdInvalid
-                ) {
-                    Text(stringResource(R.string.plugins_store_upload_new_id_confirm))
-                }
-            }
-        },
-        dismissButton = {
-            if (editingId) {
-                TextButton(onClick = { editingId = false; newId = "" }, enabled = !uploading) {
-                    Text(stringResource(R.string.common_cancel))
-                }
-            }
-        }
-    )
-}
-
-/**
- * 从商店后端错误响应体（`{"ok":false,"error":"..."}`）提取可读的错误原因。
- * 解析失败返回 null，由调用方回退到仅状态码。
- */
-private fun extractServerError(body: String): String? {
-    if (body.isBlank()) return null
-    return try {
-        val obj = org.json.JSONObject(body)
-        if (obj.optBoolean("ok", true)) null else obj.optString("error").takeIf { it.isNotBlank() }
-    } catch (_: Exception) {
-        null
-    }
-}
-
-/**
- * 查询 Uri 的显示文件名（用于校验 .zip 扩展名）。
- */
-private fun queryDisplayName(context: android.content.Context, uri: Uri): String? {
-    context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
-        if (c.moveToFirst()) return c.getString(0)
-    }
-    return null
-}
-
-/**
- * 查询 Uri 的文件大小（字节，用于校验 ≤10MB 上限）。
- */
-private fun queryFileSize(context: android.content.Context, uri: Uri): Long? {
-    context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { c ->
-        if (c.moveToFirst() && !c.isNull(0)) return c.getLong(0)
-    }
-    return null
 }

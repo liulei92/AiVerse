@@ -97,8 +97,9 @@ internal fun DevPluginsPage(
                 end = Spacing.md,
                 top = t.xs,
                 bottom = t.pluginTabBarReserve
-            )
-            // 不设 spacedBy：与已安装列表一致，LazyGroupItem 首尾行圆角、行间无缝拼成一张卡。
+            ),
+            // 与已安装列表一致：每行独立圆角卡片，行距由 spacedBy 提供。
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
         ) {
             if (projects.isEmpty()) {
                 item(key = "empty", contentType = "empty") {

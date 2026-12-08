@@ -280,6 +280,15 @@ open class ToolPermissionPolicyEngine @Inject constructor(
      *   4) 其余（ASK，或 TASK 尚未确认）→ 需悬浮窗权限（未授予则 DENY），否则 ASK 且不可记忆。
      */
     private suspend fun evaluatePhoneControl(args: Map<String, JsonElement>, taskKey: String?): EvalResult {
+        val settings = phoneControlSettings.currentSettings()
+        // 总开关关闭时整套能力停用：确认悬浮窗服务此时不会运行，若仍走到 ASK，请求会在后台挂起无人处理（#535）
+        if (!settings.enabled) {
+            return EvalResult(
+                Verdict.DENY,
+                emptyList(),
+                denyReason = appContext.getString(R.string.phone_control_disabled_reason)
+            )
+        }
         val action = (args["action"] as? JsonPrimitive)?.content?.trim()?.lowercase().orEmpty()
         // 只读/导航动作不写界面、不跨应用，会话内直接放行，不再逐次弹窗打扰；
         // 通知栏/快捷设置等系统面板动作也走这里，避免授权窗被系统面板盖住而卡住。
@@ -287,14 +296,14 @@ open class ToolPermissionPolicyEngine @Inject constructor(
             return EvalResult(Verdict.ALLOW, emptyList())
         }
         val targetPackage = (args[PHONE_CONTROL_PACKAGE_ARG] as? JsonPrimitive)?.content?.trim().orEmpty()
-        if (targetPackage.isNotEmpty() && targetPackage in phoneControlSettings.currentSettings().denyPackages) {
+        if (targetPackage.isNotEmpty() && targetPackage in settings.denyPackages) {
             return EvalResult(
                 Verdict.DENY,
                 emptyList(),
                 denyReason = appContext.getString(R.string.phone_permission_deny_package)
             )
         }
-        return when (phoneControlSettings.currentSettings().confirmMode) {
+        return when (settings.confirmMode) {
             ConfirmMode.ALWAYS -> EvalResult(Verdict.ALLOW, emptyList())
             ConfirmMode.TASK -> {
                 if (taskKey != null && isPhoneControlTaskConfirmed(taskKey)) {

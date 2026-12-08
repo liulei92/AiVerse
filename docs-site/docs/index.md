@@ -24,9 +24,6 @@ hero:
       text: 下载 APK
       link: /download
     - theme: alt
-      text: 服务状态
-      link: https://www.aivapp.cn/status/
-    - theme: alt
       text: GitHub
       link: https://github.com/yhdmgf/AiVerse
     - theme: alt

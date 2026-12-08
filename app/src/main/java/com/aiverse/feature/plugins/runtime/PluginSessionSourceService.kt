@@ -3,6 +3,7 @@ package com.aiverse.feature.plugins.runtime
 import com.aiverse.core.util.FileLogger
 import com.aiverse.feature.plugins.domain.PluginManager
 import com.aiverse.feature.plugins.domain.session.PluginMessageBlock
+import com.aiverse.feature.plugins.domain.session.PluginSessionAttachment
 import com.aiverse.feature.plugins.domain.session.PluginSessionGroup
 import com.aiverse.feature.plugins.domain.session.PluginSessionListResult
 import com.aiverse.feature.plugins.domain.session.PluginSessionMessage
@@ -20,6 +21,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
@@ -158,10 +160,14 @@ class PluginSessionSourceService @Inject constructor(
     suspend fun sendMessage(
         sourceKey: String,
         sessionId: String,
-        message: String
+        message: String,
+        attachments: List<PluginSessionAttachment> = emptyList()
     ): JsonElement {
         require(message.isNotBlank()) { "PLUGIN_SESSION_MESSAGE_EMPTY" }
         require(message.length <= MAX_MESSAGE_CHARS) { "PLUGIN_SESSION_MESSAGE_TOO_LONG" }
+        val validAttachments = attachments
+            .filter { it.name.isNotBlank() && it.path.isNotBlank() }
+            .take(MAX_ATTACHMENTS)
         val source = activeSources().firstOrNull { it.key == sourceKey }
             ?: throw IllegalStateException("PLUGIN_SESSION_SOURCE_NOT_FOUND")
         val handler = source.handlers.sendMessage
@@ -169,11 +175,12 @@ class PluginSessionSourceService @Inject constructor(
         return invoke(
             source = source,
             handler = handler,
-            args = buildJsonObject {
-                put("sessionId", sessionId)
-                put("message", message)
-                put("operationId", UUID.randomUUID().toString().replace("-", "").take(32))
-            }
+            args = buildSessionSendArgs(
+                sessionId = sessionId,
+                message = message,
+                operationId = UUID.randomUUID().toString().replace("-", "").take(32),
+                attachments = validAttachments
+            )
         )
     }
 
@@ -373,11 +380,48 @@ class PluginSessionSourceService @Inject constructor(
         /** 与插件 sessionSource.sendMessage 的入参上限保持一致。 */
         private const val MAX_MESSAGE_CHARS = 32_000
 
+        /** 单条消息最多携带的附件数；与输入框的 pending 上限一致。 */
+        private const val MAX_ATTACHMENTS = 8
+
         private const val HANDLER_FOLLOW = "sessionSource.follow"
         private const val HANDLER_UNFOLLOW = "sessionSource.unfollow"
 
         /** 稳定错误码：插件未声明 refresh handler / 刷新调用失败，UI 据此取本地化文案。 */
         const val ERROR_REFRESH_UNSUPPORTED = "SESSION_SOURCE_REFRESH_UNSUPPORTED"
         const val ERROR_REFRESH_FAILED = "SESSION_SOURCE_REFRESH_FAILED"
+    }
+}
+
+/**
+ * 组装 `sessionSource.sendMessage` 的 handler 入参。
+ *
+ * 附件只传元信息与只读路径，不内联字节：插件需要内容时自己调 `host.fs.readBinary`。
+ * 没有附件时不写 `attachments` 字段，保持老插件收到的参数形状不变。
+ */
+internal fun buildSessionSendArgs(
+    sessionId: String,
+    message: String,
+    operationId: String,
+    attachments: List<PluginSessionAttachment>
+): JsonObject = buildJsonObject {
+    put("sessionId", sessionId)
+    put("message", message)
+    put("operationId", operationId)
+    if (attachments.isNotEmpty()) {
+        put(
+            "attachments",
+            buildJsonArray {
+                attachments.forEach { attachment ->
+                    add(
+                        buildJsonObject {
+                            put("name", attachment.name)
+                            put("mimeType", attachment.mimeType)
+                            put("size", attachment.sizeBytes)
+                            put("path", attachment.path)
+                        }
+                    )
+                }
+            }
+        )
     }
 }

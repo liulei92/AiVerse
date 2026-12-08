@@ -16,6 +16,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -74,8 +75,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalTextToolbar
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
@@ -292,6 +295,8 @@ internal fun ChatInputBar(
     modifier: Modifier = Modifier
 ) {
     val view = LocalView.current
+    val inputFocusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
     val hasContent = value.isNotBlank() || pendingAttachments.isNotEmpty()
     val canSend = hasContent
     var showAttachmentSheet by remember { mutableStateOf(false) }
@@ -386,7 +391,18 @@ internal fun ChatInputBar(
 
     Surface(
         color = Color.Transparent,
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
+            // 容器内边距、附件区四周这类留白不构成命中节点，点击会穿透到聊天页内容层，
+            // 被当成「点消息区」收掉刚聚焦的光标（#510）。这里补成与点输入框等价。
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onTap = {
+                        inputFocusRequester.requestFocus()
+                        keyboardController?.show()
+                    }
+                )
+            }
     ) {
         val densityTokens = LocalUIDensityTokens.current
         // 插件覆盖层：声明了 chatInputMinHeight 时以插件值为准（按密度缩放后再叠加），否则回退标准档基准。
@@ -714,7 +730,8 @@ internal fun ChatInputBar(
                             modifier = Modifier
                                 .weight(1f)
                                 .heightIn(min = inputFieldMinHeight, max = inputFieldMaxHeight)
-                                .onFocusChanged { hasInputFocus = it.isFocused },
+                                .onFocusChanged { hasInputFocus = it.isFocused }
+                                .focusRequester(inputFocusRequester),
                             placeholder = {
                                 Text(
                                     stringResource(if (isBusy) R.string.chat_queue_hint else R.string.chat_input_placeholder),

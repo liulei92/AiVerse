@@ -165,6 +165,6 @@ A page entry can declare `"presentation": "sheet"` to render inside a native bot
 
 - `mode: "content"`: once the page is ready, call `aicode.sheet.setHeight(height)` to report the content height (0..1 fraction of screen height); the drawer follows the content up to `max`, and overflow scrolls inside the WebView.
 - `mode: "fixed"`: the drawer stays at the `initial` fraction of screen height.
-- Dismiss paths: drag the handle, tap the scrim, press the back button, or call `aicode.ui.close()` from the page. Vertical scrolling inside the content stays with the WebView; there is no "scroll to top then pull down to dismiss" gesture.
+- Dismiss paths: tap the scrim, press the back button, or call `aicode.ui.close()` from the page. The drawer ignores drag gestures, and the top drag handle is purely decorative (it responds to neither dragging nor tapping) — do not use it as a dismiss entry. Vertical scrolling stays with the WebView instead of being swallowed by the drawer. The drawer opens directly at the height declared in the manifest, with no partially-expanded first stage.
 
 `backup.data` is a data slot: manifest parsing and install validation support it, but the host currently has no export item to mount, so declaring it does not show anything on the backup page. Declaring it has two prerequisites: `contributes.backup` must be declared and the hooks must include `backup.export.before`.

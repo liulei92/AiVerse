@@ -181,7 +181,8 @@
                 android:resource="@xml/phone_accessibility_service" />
         </service>
 
-        <!-- Shizuku 控制手机确认悬浮窗：专责 ShizukuControl 超高危险指令的强制逐次确认，应用在前台或其它页面均可弹出。 -->
+        <!-- 手机控制（PhoneControl）确认悬浮窗：专责超高危险指令的逐次确认，应用在前台或其它页面均可弹出。
+             仅手机控制开启时由 AIEditorApp 拉起，避免无待确认操作也常驻一条保险通知。 -->
         <service
             android:name=".core.ui.overlay.OverlayApprovalService"
             android:enabled="true"

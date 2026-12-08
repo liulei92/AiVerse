@@ -194,6 +194,10 @@ class AIEditorApp : Application(), Configuration.Provider {
     @Inject
     lateinit var logSettings: LogSettingsRepository
 
+    /** 手机控制设置：控制确认悬浮窗服务的启停（前台服务会挂一条保活通知）。 */
+    @Inject
+    lateinit var phoneControlSettings: com.aiverse.feature.phonecontrol.data.PhoneControlSettingsRepository
+
     /** 后台保活开关持久化。 */
     @Inject
     lateinit var keepaliveSettings: KeepaliveSettingsRepository
@@ -576,8 +580,26 @@ class AIEditorApp : Application(), Configuration.Provider {
         }
         // 连接已配置的 MCP server，把其工具注册进 ToolRegistry（内部自有 scope，失败不影响启动）。
         mcpManager.start()
-        // 手机控制确认悬浮窗服务：常驻监听待决授权，仅 PhoneControl 请求时弹出确认，其余时间不占屏幕。
-        startForegroundService(Intent(this@AIEditorApp, OverlayApprovalService::class.java))
+        // 手机控制确认悬浮窗服务：仅手机控制开启时运行。它是前台服务，必须挂一条常驻通知，
+        // 无条件拉起会让没开手机控制的用户也看到「手机控制操作待确认」的保活通知（#535）。
+        appScope.launch {
+            var lastEnabled: Boolean? = null
+            phoneControlSettings.settingsFlow.collect { settings ->
+                if (settings.enabled == lastEnabled) return@collect
+                lastEnabled = settings.enabled
+                val intent = Intent(this@AIEditorApp, OverlayApprovalService::class.java)
+                if (settings.enabled) {
+                    runCatching { startForegroundService(intent) }
+                        .onFailure {
+                            FileLogger.w(TAG, "启动手机控制确认服务失败", it)
+                            // 失败时退出已记录状态，下次设置变化（如切回前台时写入）再重试
+                            lastEnabled = null
+                        }
+                } else {
+                    stopService(intent)
+                }
+            }
+        }
         // 网页端服务器：不再随 App 自动拉起，由「设置 → 运行环境 → 网页服务器」里的启动/停止控制。
         // 权限规则由 App 启动即常驻订阅（AI 评估随时要读到最新规则）；MCP 配置与技能列表
         // 改由各自消费方（McpManager / 设置页）按需订阅，无需在这里拉起。

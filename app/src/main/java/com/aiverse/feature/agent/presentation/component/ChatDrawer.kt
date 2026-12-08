@@ -383,6 +383,7 @@ fun ChatDrawerContent(
         }
     }
 
+    // 底部在导航栏 / 键盘之上再留一段呼吸间距，避免最后一行贴着系统栏（Spacing.xl 与 FloatingTabBar 一致）。
     val imeInset = rememberImeBottomInset()
     Column(
         modifier = modifier
@@ -394,7 +395,7 @@ fun ChatDrawerContent(
                 )
             )
             .padding(horizontal = Spacing.lg)
-            .padding(bottom = imeInset),
+            .padding(bottom = imeInset + Spacing.xl),
         verticalArrangement = Arrangement.spacedBy(Spacing.sm)
     ) {
         // 顶部 Tab 切换

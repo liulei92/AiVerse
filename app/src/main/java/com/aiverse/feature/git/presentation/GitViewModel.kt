@@ -171,8 +171,10 @@ class GitViewModel @Inject constructor(
         val issuesError: String? = null,
         /** 当前仓库 remote URL（用于识别 GitHub 与懒加载触发）。 */
         val remoteUrl: String = "",
-        /** 当前 remote 是否为 GitHub（PR 相关功能仍只支持 GitHub）。 */
+        /** 当前 remote 是否为 GitHub（PR 的 CI 检查只有 GitHub 有，Gitee / GitCode 隐藏）。 */
         val isGitHub: Boolean = false,
+        /** 当前 remote 是否属于受支持的 PR 平台（GitHub / Gitee / GitCode）。 */
+        val isPullPlatform: Boolean = false,
         /** 当前 remote 是否属于受支持的 issue 平台（GitHub / Gitee / GitCode）。 */
         val isIssuePlatform: Boolean = false,
         /** 是否已配置当前平台（GitHub / Gitee / GitCode）的访问令牌。 */
@@ -378,7 +380,7 @@ class GitViewModel @Inject constructor(
                 val snap = loadSnapshot(includeIdentity = true)
                 val commits = snap.graph.toGitCommits()
                 _state.update {
-                    it.copy(loading = false, notARepo = false, status = snap.status, commits = commits, graph = snap.graph, hasRemote = snap.hasRemote, hasIdentity = snap.hasIdentity, untrackedDirFiles = snap.untrackedDirFiles, branchesLoaded = false, branchesLoading = false, branches = emptyList(), tags = emptyList(), repos = repos, subdirs = subdirs, workspaceRoot = workspaceRoot, currentRepo = effectiveRepo, issues = emptyList(), issuesLoading = false, issuesLoaded = false, issuesError = null, issueDetailNumber = null, issueDetail = null, issueDetailLoading = false, issueComments = emptyList(), issueCommentsLoading = false, contributors = emptyList(), issueActionBusy = false, issueActionError = null, issueSelectionMode = false, selectedIssueNumbers = emptySet(), issueBulkBusy = false, pulls = emptyList(), pullsLoading = false, pullsLoaded = false, pullsError = null, pullChecks = emptyMap(), pullDetailNumber = null, pullDetail = null, pullDetailLoading = false, pullDetailChecks = null, pullDetailChecksLoading = false, pullComments = emptyList(), pullCommentsLoading = false, pullActionBusy = false, pullCommits = emptyList(), pullCommitsLoading = false, pullFiles = emptyList(), pullFilesLoading = false, createPullVisible = false, createPullBusy = false, createPullError = null, remoteUrl = snap.remoteUrl, isGitHub = snap.isGitHub, isIssuePlatform = snap.issuePlatform != null, hasGitHubToken = snap.hasGitHubToken)
+                    it.copy(loading = false, notARepo = false, status = snap.status, commits = commits, graph = snap.graph, hasRemote = snap.hasRemote, hasIdentity = snap.hasIdentity, untrackedDirFiles = snap.untrackedDirFiles, branchesLoaded = false, branchesLoading = false, branches = emptyList(), tags = emptyList(), repos = repos, subdirs = subdirs, workspaceRoot = workspaceRoot, currentRepo = effectiveRepo, issues = emptyList(), issuesLoading = false, issuesLoaded = false, issuesError = null, issueDetailNumber = null, issueDetail = null, issueDetailLoading = false, issueComments = emptyList(), issueCommentsLoading = false, contributors = emptyList(), issueActionBusy = false, issueActionError = null, issueSelectionMode = false, selectedIssueNumbers = emptySet(), issueBulkBusy = false, pulls = emptyList(), pullsLoading = false, pullsLoaded = false, pullsError = null, pullChecks = emptyMap(), pullDetailNumber = null, pullDetail = null, pullDetailLoading = false, pullDetailChecks = null, pullDetailChecksLoading = false, pullComments = emptyList(), pullCommentsLoading = false, pullActionBusy = false, pullCommits = emptyList(), pullCommitsLoading = false, pullFiles = emptyList(), pullFilesLoading = false, createPullVisible = false, createPullBusy = false, createPullError = null, remoteUrl = snap.remoteUrl, isGitHub = snap.isGitHub, isPullPlatform = snap.issuePlatform != null, isIssuePlatform = snap.issuePlatform != null, hasGitHubToken = snap.hasGitHubToken)
                 }
                 // 页面已打开：后台拉取全量分支/标签，用户切到 BRANCHES tab 时无需再等。
                 loadBranches()
@@ -699,12 +701,13 @@ class GitViewModel @Inject constructor(
     private var pullDetailChecksPollJob: Job? = null
 
     /**
-     * 加载当前过滤下的 PR 列表。仅 GitHub 仓库且有 token 时请求；否则置已加载（展示提示态）。
-     * 列表返回后异步给前 [PR_CHECKS_ON_LIST] 条拉 CI 汇总，不阻塞列表展示。
+     * 加载当前过滤下的 PR 列表。GitHub / Gitee / GitCode 仓库且有对应 token 时请求；
+     * 否则置已加载（展示提示态）。列表返回后异步给前 [PR_CHECKS_ON_LIST] 条拉 CI 汇总，
+     * 只有 GitHub 有 CI 接口，其余平台跳过，不阻塞列表展示。
      */
     fun loadPulls() {
         val current = _state.value
-        if (!current.isGitHub || !current.hasGitHubToken) {
+        if (!current.isPullPlatform || !current.hasGitHubToken) {
             pullsLoadJob?.cancel()
             pullChecksJob?.cancel()
             _state.update { it.copy(pullsLoaded = true, pullsLoading = false) }
@@ -755,6 +758,7 @@ class GitViewModel @Inject constructor(
      * 避免切换过滤后旧请求把徽章写到新列表上。
      */
     private fun loadPullChecks(pulls: List<GitHubPullRequest>, filter: String) {
+        if (!_state.value.isGitHub) return
         val targets = pulls.take(PR_CHECKS_ON_LIST).filter { it.head.sha.isNotBlank() }
         if (targets.isEmpty()) return
         pullChecksJob = viewModelScope.launch {
@@ -854,6 +858,12 @@ class GitViewModel @Inject constructor(
     }
 
     private suspend fun loadPullDetailChecks(number: Long, sha: String) {
+        if (!_state.value.isGitHub) {
+            if (_state.value.pullDetailNumber == number) {
+                _state.update { it.copy(pullDetailChecks = null, pullDetailChecksLoading = false) }
+            }
+            return
+        }
         val summary = pullRequestsRepository.getChecks(sha).getOrNull()
         if (_state.value.pullDetailNumber != number) return
         _state.update { it.copy(pullDetailChecks = summary, pullDetailChecksLoading = false) }

@@ -1076,9 +1076,7 @@ export default defineConfig({
   sitemap: {
     hostname: 'https://www.aivapp.cn',
     transformItems(items) {
-      // 排除被误渲染成页面的说明文档（public/status/README.md）
-      const filtered = items.filter((item) => !/^\/?public\/status\/README$/.test(item.url))
-      // 追加非 Markdown 路由的静态页：下载 / 版本历史 / 服务状态（中英成对 hreflang）
+      // 追加非 Markdown 路由的静态页：下载 / 版本历史（中英成对 hreflang）
       const staticPages = [
         {
           url: '/download',
@@ -1095,13 +1093,6 @@ export default defineConfig({
           ]
         },
         {
-          url: '/status',
-          links: [
-            { url: '/status', lang: 'zh-Hans' },
-            { url: '/en/status', lang: 'en' }
-          ]
-        },
-        {
           url: '/en/download',
           links: [
             { url: '/download', lang: 'zh-Hans' },
@@ -1115,13 +1106,6 @@ export default defineConfig({
             { url: '/en/versions', lang: 'en' }
           ]
         },
-        {
-          url: '/en/status',
-          links: [
-            { url: '/status', lang: 'zh-Hans' },
-            { url: '/en/status', lang: 'en' }
-          ]
-        }
       ]
       return [...filtered, ...staticPages]
     }

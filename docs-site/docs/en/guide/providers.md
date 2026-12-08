@@ -58,6 +58,8 @@ If you hold multiple keys for the same service, turn on **Multi-Key Mode** in th
 
 The management page has three sections:
 
+**Bulk import** (**since 1.0.7**): the clipboard icon left of the  button imports dozens of keys at once. One key per line, either `key`, `key,name` or `key,name,weight`; leave the weight empty to get `1` for every key (an even split); `0` disables a key, and you only need the third column when you want uneven traffic. Keys already in the list are skipped and keep their name and weight; new ones are appended to the end. Blank lines are ignored. If any line is invalid (illegal characters in the key, non-integer weight, more than three columns) nothing is imported: the dialog points at the offending line and keeps your input. The dialog looks the same as the "paste mcpServers JSON" importer.
+
 **Key list**: each key is a collapsible card — collapsed it shows the index and a masked preview, tap to expand. Expanded you can edit that key and set its **weight**. Swipe a card left to delete it; long-press the card header and drag to reorder (the order survives restart). The eye icon toggles plaintext/masked display per key.
 
 **Scheduling weight**: each key carries its own weight, default `1`, max `1,000,000`; `≤ 0` keeps the key but excludes it from scheduling. Weight only affects the **round robin** strategy — a higher value means new sessions land on that key more often (smooth proportional distribution, e.g. `1:3` is roughly a one-to-three split).

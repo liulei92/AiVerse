@@ -447,7 +447,20 @@
     <string name="plugins_tab_installed">Installed</string>
     <string name="plugins_tab_dev">Dev</string>
     <string name="plugins_tab_store">Plugin Store</string>
+<string name="plugins_install_cancel">Cancel install</string>
     <string name="plugins_settings_title">Plugin settings</string>
+    <string name="plugins_runtime_status_ready">Ready</string>
+    <string name="plugins_runtime_status_uninitialized">Uninitialized</string>
+    <string name="plugins_runtime_status_not_installed">Not installed</string>
+    <string name="plugins_runtime_status_checking">Checking</string>
+    <string name="plugins_runtime_support_title">Runtime support</string>
+    <string name="plugins_runtime_support_node">Node.js</string>
+    <string name="plugins_runtime_support_python">Python</string>
+    <string name="plugins_runtime_current_title">Current status</string>
+    <string name="plugins_runtime_hint_ready">The plugin runtime is ready. Plugin processes start in the container when needed.</string>
+    <string name="plugins_runtime_hint_uninitialized">The container is installed, but its base environment is not ready. Open the terminal to finish initialization, or install the Node.js / Python runtimes your plugins need.</string>
+    <string name="plugins_runtime_hint_not_installed">The container is not installed. Open the terminal to install and initialize it first.</string>
+    <string name="plugins_runtime_hint_checking">Checking the plugin runtime environment…</string>
     <string name="plugins_store_sources_label">Third-party sources</string>
     <string name="plugins_source_count">%1$d sources, tap to manage</string>
     <string name="plugins_source_manage_title">Third-party sources</string>
@@ -577,6 +590,20 @@
     <string name="plugins_group_builtin">Built-in</string>
     <string name="plugins_group_custom">Custom</string>
     <string name="plugins_store_badge_unofficial">Unofficial</string>
+
+    <!-- 非官方插件安装确认（对齐 AiCode 三步提示，第三步改为阅读 3 秒） -->
+    <string name="plugins_unofficial_install_title">Install %1$s</string>
+    <string name="plugins_unofficial_install_step">Step %1$d of %2$d</string>
+    <string name="plugins_unofficial_continue">Continue</string>
+    <string name="plugins_unofficial_risk_notice">If you do not read the following, unexpected dangerous consequences may occur.</string>
+    <string name="plugins_unofficial_risk_execution">This plugin runs third-party code in your device environment. AiVerse cannot isolate or audit its behavior; continue only if you fully trust the author and source.</string>
+    <string name="plugins_unofficial_risk_source">This plugin is not published or reviewed by the official team. The official team makes no warranty about its stability, security, compliance, or future behavior.</string>
+    <string name="plugins_unofficial_risk_files">The runtime, tools and pages declared by the plugin may access host capabilities it is granted, and may handle files, network requests or session data.</string>
+    <string name="plugins_unofficial_risk_footer">This plugin is not published by the official team. Continue only if you fully trust the author and source.</string>
+    <string name="plugins_unofficial_acknowledge">I have read and understood the risks</string>
+    <string name="plugins_unofficial_read_wait">Please read for %1$d s</string>
+    <string name="plugins_unofficial_read_done">Finished reading</string>
+    <string name="plugins_unofficial_cancel">Cancel</string>
     <string name="plugins_store_retry">Retry</string>
     <string name="plugins_store_refresh_done">Index refreshed</string>
     <string name="plugins_store_refresh_done_failed">Index refreshed, %1$d failed</string>
@@ -1954,8 +1981,8 @@
     <string name="git_no_pulls">No pull requests</string>
     <string name="git_pulls_loading">Loading pull requests…</string>
     <string name="git_pulls_load_failed">Failed to load pull requests</string>
-    <string name="git_pulls_not_github">Only GitHub repositories are supported</string>
-    <string name="git_pulls_need_token">Open the key icon on the Git page → Credentials → + to add a github.com token</string>
+    <string name="git_pulls_not_github">Pull requests are supported on GitHub / Gitee / GitCode only</string>
+    <string name="git_pulls_need_token">Open the key icon on the Git page → Credentials → + to add a token for github.com / gitee.com / gitcode.com</string>
     <string name="git_pr_detail">Pull Request Details</string>
     <string name="git_pr_state_open">Open</string>
     <string name="git_pr_state_merged">Merged</string>
@@ -2529,6 +2556,8 @@
     <string name="settings_permission_overlay">Display over other apps</string>
     <string name="settings_permission_overlay_desc">Allow content above other apps (plugin overlays, phone-control bar)</string>
     <string name="overlay_approval_notification">Phone-control action pending confirmation</string>
+    <string name="overlay_service_running">Phone-control confirmation service running</string>
+    <string name="phone_control_disabled_reason">Phone control is off. Turn on the main switch in Settings → Phone control first.</string>
     <string name="perm_global_auto_confirm_title">Enable allow-all tools?</string>
     <string name="perm_global_auto_confirm_message">After enabling, AI tool calls (terminal, server, MCP, files, etc.) run directly without asking. Only catastrophic deletes and Shizuku host operations are still intercepted. Please proceed with caution.</string>
 
@@ -2982,6 +3011,16 @@
     <string name="provider_multi_key_item">Key #%1$d</string>
     <string name="provider_multi_key_empty">Tap to add the first key</string>
     <string name="provider_multi_key_add">Add key</string>
+    <string name="provider_multi_key_import">Import keys</string>
+    <string name="provider_multi_key_import_title">Import Keys</string>
+    <string name="provider_multi_key_import_hint">Just paste one key per line; a blank name shows as "Key #N", weight defaults to 1 (an even split), duplicates are skipped. Use key,name,weight only for uneven traffic; 0 disables</string>
+    <string name="provider_multi_key_import_action">Import</string>
+    <string name="provider_multi_key_import_empty">No new keys to import — all of them are already in the list</string>
+    <string name="provider_multi_key_import_error_line">Line %1$d: %2$s</string>
+    <string name="provider_multi_key_import_error_empty_key">Key cannot be empty</string>
+    <string name="provider_multi_key_import_error_invalid_key">A key may contain only letters, digits and - _ .</string>
+    <string name="provider_multi_key_import_error_invalid_weight">Weight must be an integer from 0 to %1$d</string>
+    <string name="provider_multi_key_import_error_too_many_columns">At most three columns: key,name,weight</string>
     <string name="provider_multi_key_name">Name</string>
     <string name="provider_multi_key_weight">Scheduling weight</string>
     <string name="provider_multi_key_weight_hint">Default 1 · ≤ 0 excluded · Max 1,000,000</string>

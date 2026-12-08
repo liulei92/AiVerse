@@ -151,7 +151,8 @@ internal fun SubAgentsSection(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
-            contentPadding = PaddingValues(start = Spacing.md, end = Spacing.md, bottom = selectionListBottomContentPadding(selection.isActive))
+            contentPadding = PaddingValues(start = Spacing.md, end = Spacing.md, bottom = selectionListBottomContentPadding(selection.isActive)),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
         ) {
             item(key = "project-header", contentType = "header") {
                 CollapsibleGroupHeader(

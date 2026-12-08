@@ -153,7 +153,7 @@ internal fun executeIssueRequest(
 
 // ── 响应归一化：Gitee / GitCode 与 GitHub 字段不完全一致，统一映射到现有模型 ──
 
-private fun JsonObject.str(vararg keys: String): String? {
+internal fun JsonObject.str(vararg keys: String): String? {
     for (key in keys) {
         val value = get(key) ?: continue
         if (value.isJsonPrimitive) return value.asString
@@ -161,19 +161,19 @@ private fun JsonObject.str(vararg keys: String): String? {
     return null
 }
 
-private fun JsonObject.intOrNull(vararg keys: String): Int? =
+internal fun JsonObject.intOrNull(vararg keys: String): Int? =
     str(*keys)?.toIntOrNull()
 
-private fun JsonObject.boolOrFalse(key: String): Boolean =
+internal fun JsonObject.boolOrFalse(key: String): Boolean =
     (get(key) as? com.google.gson.JsonPrimitive)?.takeIf { it.isBoolean }?.asBoolean ?: false
 
-private fun userOf(element: JsonElement?): GitHubIssueUser? {
+internal fun userOf(element: JsonElement?): GitHubIssueUser? {
     val obj = element as? JsonObject ?: return null
     val login = obj.str("login", "name", "username") ?: return null
     return GitHubIssueUser(login = login)
 }
 
-private fun labelsOf(element: JsonElement?): List<IssueLabel> {
+internal fun labelsOf(element: JsonElement?): List<IssueLabel> {
     val arr = element as? JsonArray ?: return emptyList()
     return arr.mapNotNull { item ->
         val obj = item as? JsonObject ?: return@mapNotNull null
@@ -182,7 +182,7 @@ private fun labelsOf(element: JsonElement?): List<IssueLabel> {
     }
 }
 
-private fun milestoneOf(element: JsonElement?): GitHubMilestone? {
+internal fun milestoneOf(element: JsonElement?): GitHubMilestone? {
     val obj = element as? JsonObject ?: return null
     val number = obj.str("number", "id")?.toLongOrNull() ?: return null
     val title = obj.str("title") ?: return null

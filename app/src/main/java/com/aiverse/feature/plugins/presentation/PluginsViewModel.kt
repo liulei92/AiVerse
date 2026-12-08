@@ -57,6 +57,7 @@ import com.aiverse.feature.plugins.runtime.PluginEventBus
 import com.aiverse.feature.plugins.runtime.PluginHookDispatcher
 import com.aiverse.feature.plugins.runtime.PluginProviderRegistrar
 import com.aiverse.feature.plugins.runtime.PluginRuntimeManager
+import com.aiverse.feature.plugins.runtime.PluginRuntimeStatus
 import com.aiverse.feature.plugins.runtime.PluginShizukuRunner
 import com.aiverse.feature.plugins.runtime.PluginSshRunner
 import com.aiverse.feature.plugins.runtime.PluginTerminalRunner
@@ -354,6 +355,11 @@ class PluginsViewModel @Inject constructor(
     private val _refreshing = MutableStateFlow(false)
     val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
 
+    /** 插件运行时容器状态；null 表示尚未检测完成。 */
+    private val _runtimeStatus = MutableStateFlow<PluginRuntimeStatus?>(null)
+    val runtimeStatus: StateFlow<PluginRuntimeStatus?> = _runtimeStatus.asStateFlow()
+    private var runtimeStatusJob: Job? = null
+
     private var devWatcherJob: Job? = null
     private val devLastLoaded = mutableMapOf<String, Long>()
 
@@ -377,6 +383,7 @@ class PluginsViewModel @Inject constructor(
                 _downloadMirror.value = storeSettingsRepository.downloadMirror.first()
             }
         }
+        refreshRuntimeStatus()
     }
 
     fun import(uri: Uri) {
@@ -571,6 +578,16 @@ class PluginsViewModel @Inject constructor(
         }
     }
 
+    /** 重新检测插件运行时容器状态；进入插件页、回到前台与下拉刷新时调用。 */
+    fun refreshRuntimeStatus() {
+        runtimeStatusJob?.cancel()
+        runtimeStatusJob = viewModelScope.launch(Dispatchers.IO) {
+            runCatching { pluginRuntimeManager.runtimeStatus() }
+                .onSuccess { _runtimeStatus.value = it }
+                .onFailure { FileLogger.w(TAG, "读取插件运行时状态失败", it) }
+        }
+    }
+
     /** 重新扫描已安装插件；不重启运行中的插件进程。 */
     fun refresh() {
         if (_refreshing.value) return
@@ -579,6 +596,8 @@ class PluginsViewModel @Inject constructor(
             runCatching { manager.refresh() }
                 .onFailure { FileLogger.w(TAG, "刷新插件失败", it) }
             _refreshing.value = false
+            // 刷新会重扫插件清单，运行时状态也顺带重判一次，避免顶栏停在旧值上。
+            refreshRuntimeStatus()
         }
     }
 
@@ -1014,7 +1033,12 @@ class PluginsViewModel @Inject constructor(
         const val TAG = "PluginsViewModel"
         const val DEV_RELOAD_DEBOUNCE_MS = 500L
         const val SETTINGS_SAVE_DEBOUNCE_MS = 500L
-        const val ACTION_TIMEOUT_MS = 10_000L
+        /**
+         * 槽位动作（`ui.invoke`）超时。与插件工具调用（`PluginRuntimeManager.TOOL_TIMEOUT_MS`）对齐：
+         * 动作里可以调 `host.askUser.pick` / `host.sessions.requestQuestion` 这类等待用户交互的接口，
+         * 留给 10 秒会在面板还在显示时就把调用判超时（#523）。
+         */
+        const val ACTION_TIMEOUT_MS = 120_000L
 
         /** 构建产物类目录不参与开发目录监听，避免一次编译触发整批重扫。 */
         val DEV_IGNORED_NAMES = setOf(".git", "node_modules", ".venv", "__pycache__", ".idea")

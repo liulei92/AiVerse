@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -104,7 +105,17 @@ fun PluginPageShell(
         reportedRatio != null -> Modifier.height(screenHeight * reportedRatio!!.coerceAtMost(maxRatio))
         else -> Modifier.heightIn(max = screenHeight * maxRatio)
     }
-    AdaptiveModalBottomSheet(onDismissRequest = onClose) {
+    // WebView 是原生 View，不参与 Compose 的嵌套滚动：内容区的纵向拖拽会被抽屉自身的
+    // 拖拽手势吃掉，页面自己滚不动（#530）。因此这里关掉抽屉手势，竖直滑动全部交给 WebView。
+    // 关闭只走点遮罩、返回键与页面 aicode.ui.close()；默认拖拽手柄（BottomSheetDefaults.DragHandle）
+    // 只负责视觉提示，既不响应拖动也不响应点击，不能当作关闭入口，也不要在这里写「点手柄关闭」。
+    // 手势关掉后无法再拖开半展开状态，所以跳过半展开，直接按清单高度展开。
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    AdaptiveModalBottomSheet(
+        onDismissRequest = onClose,
+        sheetState = sheetState,
+        sheetGesturesEnabled = false
+    ) {
         Box(
             modifier = modifier
                 .fillMaxWidth()

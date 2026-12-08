@@ -12,6 +12,7 @@ import com.aiverse.feature.agent.domain.tool.ToolCapability
 import com.aiverse.feature.agent.domain.tool.ToolParameter
 import com.aiverse.feature.agent.domain.tool.ToolPermissionPolicy
 import com.aiverse.feature.agent.domain.tool.ToolResult
+import com.aiverse.feature.phonecontrol.data.PhoneControlSettingsRepository
 import com.aiverse.feature.phonecontrol.domain.PhoneAccessibilityService
 import com.aiverse.feature.phonecontrol.domain.PhoneControlStatus
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -36,7 +37,8 @@ import kotlinx.serialization.json.jsonPrimitive
  */
 class PhoneControlTool @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val status: PhoneControlStatus
+    private val status: PhoneControlStatus,
+    private val settings: PhoneControlSettingsRepository
 ) : AgentTool() {
     private companion object {
         const val TAG = "PhoneControlTool"
@@ -211,6 +213,13 @@ class PhoneControlTool @Inject constructor(
     }
 
     override suspend fun execute(args: Map<String, JsonElement>): ToolResult {
+        // 策略引擎已在评估阶段拦过总开关；这里再拦一次，避免关闭开关后仍有旧请求被放行执行
+        if (!settings.currentSettings().enabled) {
+            return ToolResult.Error(
+                context.getString(R.string.phone_control_disabled_reason),
+                "PHONE_CONTROL_DISABLED"
+            )
+        }
         val action = args["action"]?.jsonPrimitive?.contentOrNull
             ?: return ToolResult.Error("缺少必需参数：action")
 

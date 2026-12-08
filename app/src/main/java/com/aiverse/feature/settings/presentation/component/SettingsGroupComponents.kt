@@ -174,7 +174,13 @@ internal fun LazyGroupItem(
 ) {
     val t = LocalUIDensityTokens.current
     val shape = RoundedCornerShape(t.cardCorner)
-    val borderColor = glassBorderOr(MaterialTheme.semanticColors.surfaceGlassBorder)
+    // 玻璃档给半透明玻璃描边；非玻璃档不能再返回透明色，否则独立卡片只剩背景色、
+    // 行与行之间又没有阴影，整列看起来像没画完的平色块，这里退到 subtleBorder（浅 #E5E5EA / 深 #2A3F56）。
+    val borderColor = if (LocalSurfaceGlassStyle.current) {
+        MaterialTheme.semanticColors.surfaceGlassBorder
+    } else {
+        MaterialTheme.semanticColors.subtleBorder
+    }
     val borderWidth = t.scale(1)
     Column(
         modifier = modifier

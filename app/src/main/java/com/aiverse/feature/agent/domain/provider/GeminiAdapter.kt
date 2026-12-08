@@ -205,13 +205,14 @@ class GeminiAdapter @Inject constructor(
         systemPrompt: String,
         messages: List<AgentMessage>,
         tools: List<AgentTool>,
-        reasoningEffort: String?
+        reasoningEffort: String?,
+        httpContext: AgentHttpRequestContext?
     ): Flow<AIStreamChunk> = channelFlow {
         withRequestPermit(
             onQueued = { send(AIStreamChunk.RequestQueued(it)) },
             onAdmitted = { send(AIStreamChunk.RequestStarted) }
         ) {
-            completeStreamRequest(systemPrompt, messages, tools, reasoningEffort).collect { send(it) }
+            completeStreamRequest(systemPrompt, messages, tools, reasoningEffort, httpContext).collect { send(it) }
         }
     }
 
@@ -219,10 +220,11 @@ class GeminiAdapter @Inject constructor(
         systemPrompt: String,
         messages: List<AgentMessage>,
         tools: List<AgentTool>,
-        reasoningEffort: String?
+        reasoningEffort: String?,
+        httpContext: AgentHttpRequestContext?
     ): Flow<AIStreamChunk> = channelFlow {
         if (useResponseApi) {
-            streamViaInteractions(systemPrompt, messages, tools, reasoningEffort)
+            streamViaInteractions(systemPrompt, messages, tools, reasoningEffort, httpContext)
             return@channelFlow
         }
 
@@ -266,7 +268,7 @@ class GeminiAdapter @Inject constructor(
                 var streamOutputTokens = 0
                 var streamCachedInputTokens = 0
 
-                val body = firstContent.awaitBody(api.streamGenerateContent(url = url, apiKey = apiKey, extraHeaders = extraHeaders(), request = request))
+                val body = firstContent.awaitBody(api.streamGenerateContent(url = url, apiKey = apiKey, extraHeaders = extraHeaders(), request = request, httpContext = httpContext))
 
                 body.use { rb ->
                     firstContent.attach { rb.close() }
@@ -493,7 +495,8 @@ class GeminiAdapter @Inject constructor(
         systemPrompt: String,
         messages: List<AgentMessage>,
         tools: List<AgentTool>,
-        reasoningEffort: String?
+        reasoningEffort: String?,
+        httpContext: AgentHttpRequestContext?
     ) {
         val url = resolveInteractionsUrl(stream = true)
         val request = buildInteractionsRequest(systemPrompt, messages, tools, reasoningEffort, stream = true)
@@ -519,7 +522,8 @@ class GeminiAdapter @Inject constructor(
                         url = url,
                         apiKey = apiKey,
                         extraHeaders = extraHeaders(),
-                        request = request
+                        request = request,
+                        httpContext = httpContext
                     ))
 
                     body.use { rb ->

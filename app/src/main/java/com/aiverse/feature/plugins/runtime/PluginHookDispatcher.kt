@@ -553,7 +553,8 @@ class PluginHookDispatcher @Inject constructor(
         url: String,
         method: String,
         headers: Map<String, String>,
-        body: String
+        body: String,
+        context: com.aiverse.feature.agent.domain.provider.AgentHttpRequestContext? = null
     ): HttpRequestHookResult {
         val targets = hooksFor(PluginHookEvents.AGENT_HTTP_BEFORE, PluginHookModes.TRANSFORM)
         if (targets.isEmpty()) return HttpRequestHookResult()
@@ -572,6 +573,13 @@ class PluginHookDispatcher @Inject constructor(
             }
             if (!isActiveHook(hook, PluginHookModes.TRANSFORM)) continue
             val payload = buildJsonObject {
+                // 公共字段与 agent.tool.* / agent.request.* 保持一致，缺上下文时为 null。
+                put("runId", context?.runId?.let { JsonPrimitive(it) } ?: JsonNull)
+                put("sessionId", context?.sessionId?.let { JsonPrimitive(it) } ?: JsonNull)
+                put("scope", context?.scope?.let { JsonPrimitive(it) } ?: JsonNull)
+                put("agentName", context?.agentName?.let { JsonPrimitive(it) } ?: JsonNull)
+                put("mode", context?.mode?.let { JsonPrimitive(it) } ?: JsonNull)
+                put("requestId", context?.requestId?.let { JsonPrimitive(it) } ?: JsonNull)
                 put("url", currentUrl)
                 put("method", method)
                 put(

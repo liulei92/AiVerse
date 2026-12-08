@@ -604,6 +604,34 @@ class ToolPermissionPolicyEngineTest {
     }
 
     @Test
+    fun phoneControl_disabled_deniedRegardlessOfConfirmMode() = runTest {
+        // 总开关关闭时整套能力停用：此时确认悬浮窗服务不会运行，放行会让 ASK 请求挂起无人处理
+        for (mode in ConfirmMode.values()) {
+            val e = engine(phoneSettings = PhoneControlSettings(enabled = false, confirmMode = mode))
+            val r = e.evaluate(tool(), ToolPermissionPolicyEngine.PHONE_CONTROL_TOOL, phone("com.example.app"), AgentMode.BUILD)
+            assertEquals("confirmMode=$mode", ToolPermissionPolicyEngine.Verdict.DENY, r.verdict)
+            assertEquals("resource:${R.string.phone_control_disabled_reason}", r.denyReason)
+        }
+    }
+
+    @Test
+    fun phoneControl_enabled_readOnlyActionAllowed() = runTest {
+        val e = engine(phoneSettings = phoneSettings(ConfirmMode.ASK))
+        val args = mapOf("action" to JsonPrimitive("read_screen"))
+        val r = e.evaluate(tool(), ToolPermissionPolicyEngine.PHONE_CONTROL_TOOL, args, AgentMode.BUILD)
+        assertEquals(ToolPermissionPolicyEngine.Verdict.ALLOW, r.verdict)
+    }
+
+    @Test
+    fun phoneControl_disabled_deniesReadOnlyActionsToo() = runTest {
+        // 只读动作平时免确认，但总开关关闭后连读屏也不放行
+        val e = engine(phoneSettings = PhoneControlSettings(enabled = false, confirmMode = ConfirmMode.ASK))
+        val args = mapOf("action" to JsonPrimitive("read_screen"))
+        val r = e.evaluate(tool(), ToolPermissionPolicyEngine.PHONE_CONTROL_TOOL, args, AgentMode.BUILD)
+        assertEquals(ToolPermissionPolicyEngine.Verdict.DENY, r.verdict)
+    }
+
+    @Test
     fun phoneControl_askMode_asksWithoutRememberable() = runTest {
         val e = engine(phoneSettings = phoneSettings(ConfirmMode.ASK))
         val r = e.evaluate(tool(), ToolPermissionPolicyEngine.PHONE_CONTROL_TOOL, phone("com.example.app"), AgentMode.BUILD)

@@ -178,7 +178,8 @@ private fun RoleList(
             end = Spacing.md,
             top = t.xs,
             bottom = selectionListBottomContentPadding(selection.isActive)
-        )
+        ),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
     ) {
         itemsIndexed(
             items = roles,

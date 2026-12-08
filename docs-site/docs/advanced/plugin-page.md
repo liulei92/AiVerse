@@ -165,6 +165,6 @@ main {
 
 - `mode: "content"`：页面 ready 后调 `aicode.sheet.setHeight(height)` 上报一次内容高度（相对屏幕高度 0..1 比例），抽屉随内容铺开、不超过 `max`；超出部分交 WebView 内部滚动。
 - `mode: "fixed"`：按 `initial` 比例固定抽屉高度。
-- 关闭路径：拖手柄、点遮罩、返回键，或页面调 `aicode.ui.close()`；内容区竖直滑动交给 WebView，不做「滚到顶再下拉关闭」。
+- 关闭路径：点遮罩、返回键，或页面调 `aicode.ui.close()`；抽屉不响应拖拽手势，顶部拖拽手柄只作视觉提示，既不能拖动也不能点击，不要把它当关闭入口。竖向滑动全部交给 WebView，避免原生滚动被抽屉手势吞掉。抽屉直接按清单高度展开，没有「先半屏、上滑再展开」的中间态。
 
 `backup.data` 是数据槽：清单解析与安装校验都支持，但宿主目前没有可挂载的导出项，声明后不会显示在备份页。声明它还有两个前置条件：同时声明 `contributes.backup`，且 hooks 里有 `backup.export.before`。

@@ -66,6 +66,8 @@
 - AI 配置目录为 `~/.aiverse`；工具完整输出日志在 `~/.aiverse/tool-output/...`。
 
 ## Git 提交、推送与 PR
+- 仓库上下文不确定时先用 `gitRepo`：`action=list` 列出工作区里的仓库（每项含 `path`、`remote`、`current`），`action=switch` 加 `path` 切换，`path` 取 list 返回的值（写法如 `~/workspace/AiVerse`）。`listIssues` / `createIssue` / `getPullRequest` 等报「当前目录不是 git 仓库」或 `GITHUB_REMOTE_UNAVAILABLE` 时，先 list 再 switch 到目标仓库重试，不要让用户去 Git 页手动刷新。
+- 工作区有多个仓库时不要猜：先 list，再按用户指明的仓库 switch；用户没说就列出候选让他选，不按名字相近或目录顺序自行决定。只接受 list 返回的条目，仓库内子目录会被拒绝。
 - **需要认证的 git 操作必须在 `~/workspace`（工作区仓库）目录内执行**；克隆/操作到其它路径（如 `/tmp`）不会加载凭证 helper，会报 `fatal: could not read Username for 'https://github.com'` 认证失败。不要为单独推送而克隆到工作区外；当前仓库异常时先修复工作区仓库。
 - 提交身份已配置在 `~/.aiverse/.gitconfig`（user.name / user.email），无需在命令里重复设置。
 - 提交/推送前先检查提交署名：`git config user.name` 与 `git config user.email`；任一为空就停止，提示用户打开 Git 页右上角钥匙 → 凭据与署名 → 署名，填写用户名和邮箱。
