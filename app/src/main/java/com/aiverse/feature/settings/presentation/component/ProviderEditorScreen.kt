@@ -222,6 +222,7 @@ fun ProviderEditorScreen(
     var baseUrl by remember { mutableStateOf(initialProvider?.baseUrl ?: presetPrefill?.baseUrl ?: "") }
     var useFullUrl by remember { mutableStateOf(initialProvider?.useFullUrl ?: false) }
     var useResponseApi by remember { mutableStateOf(initialProvider?.useResponseApi ?: false) }
+    var useResponseWebSocket by remember { mutableStateOf(initialProvider?.useResponseWebSocket ?: false) }
     var anthropicCacheBreakpoints by remember { mutableStateOf(initialProvider?.anthropicCacheBreakpoints ?: true) }
     var openaiChatCacheKey by remember { mutableStateOf(initialProvider?.openaiChatCacheKey ?: false) }
     var dashboardScriptPath by remember { mutableStateOf(initialProvider?.dashboardScriptPath ?: "") }
@@ -337,6 +338,7 @@ fun ProviderEditorScreen(
         models = models.toList(),
         selectedModel = initialProvider?.selectedModel ?: "",
         useResponseApi = useResponseApi,
+        useResponseWebSocket = useResponseWebSocket,
         anthropicCacheBreakpoints = anthropicCacheBreakpoints,
         openaiChatCacheKey = openaiChatCacheKey,
         dashboardScriptPath = dashboardScriptPath,
@@ -615,6 +617,16 @@ fun ProviderEditorScreen(
                                 ),
                                 checked = useResponseApi,
                                 onCheckedChange = { useResponseApi = it }
+                            )
+                        }
+                        // WebSocket 流式依赖 Responses API，仅在 OpenAI 且已开启时出现。
+                        if (type == ProviderType.OPENAI && useResponseApi) {
+                            SettingsDivider()
+                            ProviderSwitchRow(
+                                title = stringResource(R.string.provider_response_websocket_title),
+                                subtitle = stringResource(R.string.provider_response_websocket_subtitle),
+                                checked = useResponseWebSocket,
+                                onCheckedChange = { useResponseWebSocket = it }
                             )
                         }
                         // 余额信息：openai 兼容缓存键上方。开启查询该提供商余额，展开可自定义 URL/Header/JSON 键。

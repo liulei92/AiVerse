@@ -150,6 +150,9 @@ interface AIProvider {
      * Gemini 走 Interactions API（`v1beta/interactions`）。Anthropic 忽略。
      */
     var useResponseApi: Boolean
+
+    /** 在 Response API 之上改用 WebSocket 长连接流式（仅 OpenAI 新版端点可用）。 */
+    var useResponseWebSocket: Boolean
     var model: String
 
     /**

@@ -2603,6 +2603,8 @@
     <string name="provider_headers_empty">No headers yet; add one below</string>
     <string name="provider_headers_count">%1$d headers configured</string>
     <string name="provider_response_api">Response API (new)</string>
+    <string name="provider_response_websocket_title">Responses WebSocket</string>
+    <string name="provider_response_websocket_subtitle">Reuse one connection for long tasks and resume state to cut repeated context transfer</string>
     <string name="provider_interactions_api">Interactions API (new)</string>
     <string name="provider_models_count">Models (%1$s)</string>
     <string name="provider_models_count_tag">%1$d models</string>
