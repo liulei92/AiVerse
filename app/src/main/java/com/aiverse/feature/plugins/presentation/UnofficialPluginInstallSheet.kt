@@ -55,7 +55,7 @@ import compose.icons.feathericons.AlertCircle
 import kotlin.math.ceil
 
 /** 非官方插件安装前必须阅读的时长：读完才允许继续。 */
-private const val READ_SECONDS = 3
+private const val READ_SECONDS = 2
 
 private const val STEP_INFO = 0
 private const val STEP_RISK = 1
@@ -65,7 +65,7 @@ private const val STEP_COUNT = 2
  * 非官方插件安装确认：对齐 AiCode 的提示，压成两步（插件信息 → 风险说明）。
  *
  * 风险说明这一步必须停留阅读 [READ_SECONDS] 秒才能继续：按钮下方用灰色小字倒数
- * 「请阅读 3 秒」→ 2 → 1，读完后按钮才从「我已阅读并理解」变为可点。
+ * 「请阅读 2 秒」→ 2 → 1，读完后按钮才从「我已阅读并理解」变为可点。
  * 这样用户读的就是真正的风险正文，而不是在一个只有倒计时的页面上干等。
  */
 @OptIn(ExperimentalMaterial3Api::class)
