@@ -4,6 +4,7 @@ import android.content.Context
 import com.aiverse.core.net.RepoDataFetcher
 import com.aiverse.core.util.FileLogger
 import com.aiverse.feature.settings.data.local.CustomModelMetadataStore
+import com.aiverse.feature.settings.data.local.FetchedModelMetadataStore
 import com.aiverse.feature.settings.domain.model.ModelMetadata
 import com.aiverse.feature.settings.domain.model.ProviderType
 import com.aiverse.feature.settings.domain.model.mergeModelMetadata
@@ -30,7 +31,8 @@ import javax.inject.Singleton
 @Singleton
 class ModelMetadataService @Inject constructor(
     @param:ApplicationContext private val context: Context,
-    private val customModelMetadataStore: CustomModelMetadataStore
+    private val customModelMetadataStore: CustomModelMetadataStore,
+    private val fetchedModelMetadataStore: FetchedModelMetadataStore
 ) {
     private val json = Json { ignoreUnknownKeys = true }
     private val activeCatalogParses = java.util.concurrent.atomic.AtomicInteger(0)
@@ -51,7 +53,10 @@ class ModelMetadataService @Inject constructor(
         withContext(Dispatchers.IO) {
             val catalog = loadCatalog()
             val auto = findMetadata(catalog, type, modelId) ?: default(type, modelId)
-            mergeCustom(providerId, modelId, auto)
+            // 接口声明的窗口/能力优先于内置目录（#576）：目录未收录的第三方模型不再被 128K 兜底。
+            val fetched = fetchedModelMetadataStore.get(providerId, modelId)
+            val withFetched = layerModelMetadata(modelId, catalog = auto, fetched = fetched) ?: auto
+            mergeCustom(providerId, modelId, withFetched)
         }
 
     /** 仅按目录/内置规则识别（不含自定义覆盖），供「手动添加模型」自动填充与重置为默认元数据。 */
@@ -73,10 +78,17 @@ class ModelMetadataService @Inject constructor(
     ): Map<String, ModelMetadata> =
         withContext(Dispatchers.IO) {
             val catalog = loadCatalog()
+            // 入参 fetched 是当前进程刚拉到的结果；进程重启后为空，回退到落盘的接口元数据。
+            val stored = if (fetched.isEmpty()) {
+                fetchedModelMetadataStore.all(providerId)
+            } else {
+                fetchedModelMetadataStore.putAll(providerId, fetched)
+                fetched
+            }
             modelIds.associateWith { modelId ->
                 val auto = findMetadata(catalog, type, modelId) ?: default(type, modelId)
                 // catalog=auto 恒非空，layerModelMetadata 必返回非空；?: auto 仅为满足可空签名。
-                val withFetched = layerModelMetadata(modelId, catalog = auto, fetched = fetched[modelId]) ?: auto
+                val withFetched = layerModelMetadata(modelId, catalog = auto, fetched = stored[modelId]) ?: auto
                 mergeCustom(providerId, modelId, withFetched)
             }
         }
@@ -194,7 +206,9 @@ class ModelMetadataService @Inject constructor(
         providerId = type.name.lowercase(),
         displayName = modelId,
         contextTokens = DEFAULT_CONTEXT_TOKENS,
-        inputTokens = DEFAULT_CONTEXT_TOKENS,
+        // 输入窗口不单独设死：留空表示与总窗口共享，预算按「总窗口 − 输出预留」算。
+        // 之前写成 DEFAULT_CONTEXT_TOKENS，会让任何拿到更大窗口的模型也被封在 128K 附近（#576）。
+        inputTokens = null,
         outputTokens = DEFAULT_OUTPUT_TOKENS,
         supportsTools = true,
         supportsVision = inferSupportsVisionFromModelName(modelId),
