@@ -441,23 +441,40 @@ internal fun PluginStoreDetailSection(
                 .padding(top = Spacing.lg)
         ) {
             if (installing) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .width(t.scale(96))
-                        .height(t.scale(18))
+                // 两段式：先解析版本（Determinate 进度条还没数据，走不确定态），拿到资产后才进下载百分比。
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.width(t.scale(132))
                 ) {
-                    LinearProgressIndicator(
-                        progress = { state.installProgress / 100f },
-                        modifier = Modifier.fillMaxWidth(),
-                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.5f),
-                        trackColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.2f)
-                    )
                     Text(
-                        text = stringResource(R.string.settings_percent_value, state.installProgress),
+                        text = if (state.installProgress <= 0) {
+                            stringResource(R.string.plugins_store_resolving)
+                        } else {
+                            stringResource(R.string.plugins_store_downloading_percent, state.installProgress)
+                        },
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onPrimary
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        maxLines = 1
                     )
+                    Spacer(modifier = Modifier.height(t.scale(3)))
+                    if (state.installProgress <= 0) {
+                        LinearProgressIndicator(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(t.scale(2)),
+                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
+                            trackColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.25f)
+                        )
+                    } else {
+                        LinearProgressIndicator(
+                            progress = { state.installProgress / 100f },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(t.scale(2)),
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            trackColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.25f)
+                        )
+                    }
                 }
                 Spacer(modifier = Modifier.width(Spacing.sm))
             }
