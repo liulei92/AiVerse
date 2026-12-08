@@ -325,6 +325,7 @@ class PluginRuntimeManager @Inject constructor(
             "host.chat.stop" -> hostCall { chatService.stop(pluginId, params) }
             "host.chat.openSession" -> hostCall { chatService.openSession(pluginId, params) }
             "host.chat.getSession" -> hostCall { chatService.getSession(pluginId, params) }
+            "host.chat.setModel" -> hostCall { chatService.setModel(pluginId, params) }
             "host.chat.renameSession" -> hostCall { chatService.renameSession(pluginId, params) }
             "host.chat.pinSession" -> hostCall { chatService.pinSession(pluginId, params) }
             "host.chat.deleteSession" -> hostCall { chatService.deleteSession(pluginId, params) }

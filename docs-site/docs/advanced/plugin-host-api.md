@@ -1,6 +1,6 @@
 # 进程侧 host.* 接口
 
-## 进程侧 host.* 方法表（87 个）
+## 进程侧 host.* 方法表（88 个）
 
 进程用 `{"jsonrpc":"2.0","id":"...","method":"host.xxx","params":{...}}` 调用，宿主回 `result` 或 `error`（`error.code` 是稳定错误码，如 `PARAM_MISSING`、`PATH_DENIED`、`TOO_LARGE`、`PLUGIN_INACTIVE`）。方法名与 SDK `HostMethodMap` 一一对应，由 `scripts/check-host-methods.mjs` 校验。
 
@@ -52,7 +52,7 @@
 
 进程退出时该插件的全部映射被回收。
 
-### 聊天与会话 `host.chat.*`（17）
+### 聊天与会话 `host.chat.*`（18）
 
 全部限定当前工作区。
 
@@ -66,6 +66,7 @@
 | `host.chat.stop` | `sessionId` | `{ accepted }` |
 | `host.chat.openSession` | `sessionId` | 跳转到该会话 |
 | `host.chat.getSession` | `sessionId` | `{ session }` |
+| `host.chat.setModel` | `sessionId`, `providerId`, `model` | `{ ok, session }`；切换该会话使用的模型 |
 | `host.chat.renameSession` | `sessionId`, `title` | `{ ok, session }` |
 | `host.chat.pinSession` | `sessionId`, `pinned` | `{ ok, session }` |
 | `host.chat.deleteSession` | `sessionId` | `{ accepted }` |

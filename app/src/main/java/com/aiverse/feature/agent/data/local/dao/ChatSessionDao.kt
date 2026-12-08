@@ -93,6 +93,10 @@ interface ChatSessionDao {
     @Query("UPDATE chat_sessions SET isPinned = :pinned WHERE id = :id")
     suspend fun updatePinned(id: String, pinned: Boolean)
 
+    /** 插件侧切换会话模型：providerId / model 一起写，避免出现半套配置。 */
+    @Query("UPDATE chat_sessions SET providerId = :providerId, model = :model WHERE id = :id")
+    suspend fun updateModel(id: String, providerId: String?, model: String?)
+
     @Query("DELETE FROM chat_sessions WHERE id = :id")
     suspend fun delete(id: String)
 

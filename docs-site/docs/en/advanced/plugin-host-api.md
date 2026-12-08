@@ -1,6 +1,6 @@
 # Process-side host.* API
 
-## Process-side host.* methods (87)
+## Process-side host.* methods (88)
 
 The process calls `{"jsonrpc":"2.0","id":"...","method":"host.xxx","params":{...}}`; the host replies with `result` or `error` (`error.code` is a stable code such as `PARAM_MISSING`, `PATH_DENIED`, `TOO_LARGE`, `PLUGIN_INACTIVE`). Method names correspond one-to-one with the SDK `HostMethodMap`, verified by `scripts/check-host-methods.mjs`.
 
@@ -52,7 +52,7 @@ Paths are real absolute paths of the current execution environment: container pa
 
 All mappings of a plugin are released when its process exits.
 
-### Chat and sessions `host.chat.*` (17)
+### Chat and sessions `host.chat.*` (18)
 
 All scoped to the current workspace.
 
@@ -66,6 +66,7 @@ All scoped to the current workspace.
 | `host.chat.stop` | `sessionId` | `{ accepted }` |
 | `host.chat.openSession` | `sessionId` | navigates to the session |
 | `host.chat.getSession` | `sessionId` | `{ session }` |
+| `host.chat.setModel` | `sessionId`, `providerId`, `model` | `{ ok, session }`; switch the model used by that session |
 | `host.chat.renameSession` | `sessionId`, `title` | `{ ok, session }` |
 | `host.chat.pinSession` | `sessionId`, `pinned` | `{ ok, session }` |
 | `host.chat.deleteSession` | `sessionId` | `{ accepted }` |

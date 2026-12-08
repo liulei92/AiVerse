@@ -390,6 +390,23 @@ class PluginChatService @Inject constructor(
         return buildJsonObject { put("session", sessionJson(session)) }
     }
 
+    /** 插件侧切换会话模型；不传 providerId 时按模型名在当前提供商里找。 */
+    suspend fun setModel(pluginId: String, params: JsonObject): JsonElement {
+        ensureActive(pluginId)
+        val workspace = requireWorkspace()
+        val sessionId = PluginHostPaths.requireString(params, "sessionId").trim()
+        val session = requireSession(sessionId, workspace)
+        val providerId = PluginHostPaths.requireString(params, "providerId").trim()
+        val model = PluginHostPaths.requireString(params, "model").trim()
+        if (providerId.isEmpty()) throw paramInvalid("providerId is blank")
+        if (model.isEmpty()) throw paramInvalid("model is blank")
+        sessionUseCase.updateModel(session.id, providerId, model)
+        return buildJsonObject {
+            put("ok", true)
+            put("session", sessionJson(session.copy(providerId = providerId, model = model)))
+        }
+    }
+
     suspend fun renameSession(pluginId: String, params: JsonObject): JsonElement {
         ensureActive(pluginId)
         val workspace = requireWorkspace()

@@ -968,6 +968,10 @@ export interface HostMethodMap {
     params: { includeSubagents?: boolean; limit?: number };
     result: ChatSessionListResult;
   };
+  'host.chat.setModel': {
+    params: { sessionId: string; providerId: string; model: string };
+    result: ChatSessionResult;
+  };
   'host.chat.createSession': {
     params: { title?: string; mode?: ChatMode };
     result: ChatSessionResult;
