@@ -590,6 +590,20 @@
     <string name="plugins_group_builtin">Built-in</string>
     <string name="plugins_group_custom">Custom</string>
     <string name="plugins_store_badge_unofficial">Unofficial</string>
+
+    <!-- 非官方插件安装确认（对齐 AiCode 三步提示，第三步改为阅读 3 秒） -->
+    <string name="plugins_unofficial_install_title">Install %1$s</string>
+    <string name="plugins_unofficial_install_step">Step %1$d of %2$d</string>
+    <string name="plugins_unofficial_continue">Continue</string>
+    <string name="plugins_unofficial_risk_notice">If you do not read the following, unexpected dangerous consequences may occur.</string>
+    <string name="plugins_unofficial_risk_execution">This plugin runs third-party code in your device environment. AiVerse cannot isolate or audit its behavior; continue only if you fully trust the author and source.</string>
+    <string name="plugins_unofficial_risk_source">This plugin is not published or reviewed by the official team. The official team makes no warranty about its stability, security, compliance, or future behavior.</string>
+    <string name="plugins_unofficial_risk_files">The runtime, tools and pages declared by the plugin may access host capabilities it is granted, and may handle files, network requests or session data.</string>
+    <string name="plugins_unofficial_risk_footer">This plugin is not published by the official team. Continue only if you fully trust the author and source.</string>
+    <string name="plugins_unofficial_acknowledge">I have read and understood the risks</string>
+    <string name="plugins_unofficial_read_wait">Please read for %1$d s</string>
+    <string name="plugins_unofficial_read_done">Finished reading</string>
+    <string name="plugins_unofficial_cancel">Cancel</string>
     <string name="plugins_store_retry">Retry</string>
     <string name="plugins_store_refresh_done">Index refreshed</string>
     <string name="plugins_store_refresh_done_failed">Index refreshed, %1$d failed</string>

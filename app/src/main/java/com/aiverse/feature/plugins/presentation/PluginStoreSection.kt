@@ -223,7 +223,7 @@ internal fun PluginStoreSection(
 }
 
 @Composable
-private fun pluginVersionText(version: String?): String =
+internal fun pluginVersionText(version: String?): String =
     version?.let { "v$it" } ?: stringResource(R.string.plugins_store_version_latest)
 
 /**
@@ -342,6 +342,8 @@ internal fun PluginStoreDetailSection(
     val context = LocalContext.current
     val languageTag = currentLanguageTag()
     val installing = state.installingPluginId == latest.plugin.id
+    // 非官方插件先走阅读确认：官方插件保持一键安装。
+    var showUnofficialGate by remember(latest.source.id, latest.plugin.id) { mutableStateOf(false) }
 
     LaunchedEffect(state.preview) {
         // 预览是全局单槽状态；只弹出当前插件的预览，避免 A 的安装结果覆盖到 B 的详情页。
@@ -349,6 +351,24 @@ internal fun PluginStoreDetailSection(
             ?: return@LaunchedEffect
         onShowPreview(preview)
         viewModel.consumePreview()
+    }
+
+    if (showUnofficialGate) {
+        UnofficialPluginInstallSheet(
+            item = latest,
+            languageTag = languageTag,
+            installing = installing,
+            trailingLabel = when {
+                latest.installedVersion != null && latest.updateAvailable ->
+                    stringResource(R.string.plugins_store_update)
+                else -> null
+            },
+            onConfirm = {
+                showUnofficialGate = false
+                viewModel.install(latest)
+            },
+            onDismiss = { showUnofficialGate = false }
+        )
     }
 
     Column(
@@ -407,7 +427,13 @@ internal fun PluginStoreDetailSection(
 
         Button(
             // 下载中按钮变「取消安装」：慢网/镜像卡住时能直接断开，不必杀进程。
-            onClick = { if (installing) viewModel.cancelInstall() else viewModel.install(latest) },
+            onClick = {
+                when {
+                    installing -> viewModel.cancelInstall()
+                    latest.official -> viewModel.install(latest)
+                    else -> showUnofficialGate = true
+                }
+            },
             enabled = installing || (latest.compatible &&
                 (latest.installedVersion == null || latest.updateAvailable)),
             modifier = Modifier

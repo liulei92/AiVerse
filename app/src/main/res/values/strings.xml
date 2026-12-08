@@ -590,6 +590,20 @@
     <string name="plugins_group_builtin">内置插件</string>
     <string name="plugins_group_custom">自定义插件</string>
     <string name="plugins_store_badge_unofficial">非官方</string>
+
+    <!-- 非官方插件安装确认（对齐 AiCode 三步提示，第三步改为阅读 3 秒） -->
+    <string name="plugins_unofficial_install_title">安装 %1$s</string>
+    <string name="plugins_unofficial_install_step">第 %1$d 步，共 %2$d 步</string>
+    <string name="plugins_unofficial_continue">继续</string>
+    <string name="plugins_unofficial_risk_notice">如果你不阅读以下内容，可能会发生意料之外的危险后果。</string>
+    <string name="plugins_unofficial_risk_execution">此插件将在你的设备环境中运行第三方代码。AiVerse 无法对其行为进行隔离或安全审计，请仅在完全信任作者与来源时继续。</string>
+    <string name="plugins_unofficial_risk_source">该插件并非官方团队发布或审核。官方不对其稳定性、安全性、合规性及后续版本行为承担担保责任。</string>
+    <string name="plugins_unofficial_risk_files">插件声明的运行时、工具和页面可能访问它获准使用的宿主能力，并处理文件、网络请求或会话数据。</string>
+    <string name="plugins_unofficial_risk_footer">该插件并非官方团队发布。请仅在你完全信任其作者与来源时继续。</string>
+    <string name="plugins_unofficial_acknowledge">我已阅读并理解上述风险</string>
+    <string name="plugins_unofficial_read_wait">请阅读 %1$d 秒</string>
+    <string name="plugins_unofficial_read_done">已读完</string>
+    <string name="plugins_unofficial_cancel">取消</string>
     <string name="plugins_store_retry">重试</string>
     <string name="plugins_store_refresh_done">索引刷新完成</string>
     <string name="plugins_store_refresh_done_failed">索引刷新完成，失败 %1$d 个</string>
