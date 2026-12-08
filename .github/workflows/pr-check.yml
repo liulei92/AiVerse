@@ -131,7 +131,10 @@ jobs:
           -Dorg.gradle.jvmargs="-Xmx3072m -XX:MaxMetaspaceSize=768m -XX:+UseParallelGC"
           --stacktrace
 
-      # 把 debug APK 作为产物上传；构建失败时仍尽量兜底上传已有产物，便于真机排查。
+      # 把 debug APK 作为产物上传。gradle 的 debug buildType 直接使用 release
+      # signingConfig（见 app/build.gradle.kts），产物即正式签名包，无需额外的签名 job、
+      # 也不上传未签名中间包：构建完成即签名，签名后只上传这一份最终包。
+      # 构建失败时仍尽量兜底上传已有产物，便于真机排查。
       - name: Upload debug APK
         if: always()
         uses: actions/upload-artifact@v4
@@ -139,6 +142,28 @@ jobs:
           name: app-universal-debug
           path: app/build/outputs/apk/universal/debug/app-universal-debug.apk
           if-no-files-found: error
+          retention-days: 7
+
+      # 就地校验并记录上面那份 APK 的签名信息（证书 + v1/v2/v3 状态），随产物一起留存。
+      # 不另起签名 job：签名已在编译阶段由 gradle 完成，这里只做 verify + 出报告。
+      - name: Verify and upload signature info
+        if: always()
+        run: |
+          APK="app/build/outputs/apk/universal/debug/app-universal-debug.apk"
+          if [ ! -f "$APK" ]; then
+            echo "::warning::未找到 APK，跳过签名信息记录"
+            exit 0
+          fi
+          BT=$(ls -d "${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"/build-tools/* 2>/dev/null | sort -V | tail -1)
+          "$BT/apksigner" verify --verbose --print-certs "$APK" | tee verify.txt
+
+      - name: Upload signature report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-signature-info
+          path: verify.txt
+          if-no-files-found: ignore
           retention-days: 7
 
   unit-test:
