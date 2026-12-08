@@ -89,6 +89,7 @@ import com.aiverse.core.ui.containerOsLogo
 import com.aiverse.core.ui.SwipeToDeleteRow
 import com.aiverse.core.theme.Spacing
 import com.aiverse.core.theme.semanticColors
+import com.aiverse.core.theme.LocalUIDensityTokens
 import com.aiverse.feature.agent.domain.container.ContainerProfile
 import com.aiverse.feature.agent.domain.container.RootfsSource
 import com.aiverse.feature.settings.data.repository.ExecutionMode
@@ -174,7 +175,8 @@ internal fun ContainerSection(
             }
         }
     } else {
-        // 与「供应商」页一致：一行一张独立圆角卡片（8dp 间距），长按行内容拖拽排序
+        // 与「供应商」页一致：一行一张独立圆角卡片，间距统一读 t.listCellGap，长按行内容拖拽排序
+        val t = LocalUIDensityTokens.current
         val listState = rememberLazyListState()
         val reorderableState = rememberReorderableLazyListState(listState) { from, to ->
             onReorder(from.index, to.index)
@@ -186,7 +188,7 @@ internal fun ContainerSection(
                 .padding(horizontal = Spacing.md)
                 .padding(bottom = Spacing.xl),
             contentPadding = PaddingValues(top = Spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+            verticalArrangement = Arrangement.spacedBy(t.listCellGap)
         ) {
             itemsIndexed(
                 items = profiles,
@@ -206,12 +208,9 @@ internal fun ContainerSection(
                         animationSpec = tween(durationMillis = if (isDragging) 120 else 220),
                         label = "containerDragElevation"
                     )
-                    Surface(
-                        shape = RoundedCornerShape(Radius.lg),
-                        color = MaterialTheme.semanticColors.cardSurface,
-                        shadowElevation = dragElevation,
+                    LazyGroupItem(
+                        elevation = dragElevation,
                         modifier = Modifier
-                            .fillMaxWidth()
                             .zIndex(if (isDragging) 1f else 0f)
                             .graphicsLayer {
                                 scaleX = dragScale

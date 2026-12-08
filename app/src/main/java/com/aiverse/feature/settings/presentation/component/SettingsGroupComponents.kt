@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Dp
@@ -137,6 +138,8 @@ internal fun SettingsGroupHeader(text: String) {
 @Composable
 internal fun SettingsGroup(
     modifier: Modifier = Modifier,
+    // null 沿用默认规则（浅色玻璃 0，其余 elevationSm）；展示型内容可显式传 0 去掉阴影（#571）。
+    elevation: Dp? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val t = LocalUIDensityTokens.current
@@ -147,7 +150,7 @@ internal fun SettingsGroup(
         shape = t.cardShape,
         color = glassOr(semantic.surfaceGlass, semantic.cardSurface),
         border = BorderStroke(1.dp, glassBorderOr(semantic.surfaceGlassBorder)),
-        shadowElevation = if (LocalSurfaceGlassStyle.current && !dark) {
+        shadowElevation = elevation ?: if (LocalSurfaceGlassStyle.current && !dark) {
             0.dp
         } else {
             t.elevationSm
@@ -170,6 +173,8 @@ internal fun SettingsGroup(
 @Composable
 internal fun LazyGroupItem(
     modifier: Modifier = Modifier,
+    elevation: Dp = 0.dp,
+    containerColor: Color? = null,
     content: @Composable () -> Unit
 ) {
     val t = LocalUIDensityTokens.current
@@ -185,10 +190,18 @@ internal fun LazyGroupItem(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            // 抬起时的阴影（拖拽排序）画在最外层，再依次描边、裁圆角、铺底色。
+            // clip=false：shadow 默认会在 elevation>0 时裁掉后续内容，描边有一半在边界外侧会被切掉。
+            .then(if (elevation > 0.dp) Modifier.shadow(elevation, shape, clip = false) else Modifier)
             // 描边先画整圈，再 clip 出圆角背景；行圆角闭合，不再是首尾拼边框。
             .border(borderWidth, borderColor, shape)
             .clip(shape)
-            .background(glassOr(MaterialTheme.semanticColors.surfaceGlass, MaterialTheme.semanticColors.cardSurface))
+            .background(
+                containerColor ?: glassOr(
+                    MaterialTheme.semanticColors.surfaceGlass,
+                    MaterialTheme.semanticColors.cardSurface
+                )
+            )
     ) {
         content()
     }
