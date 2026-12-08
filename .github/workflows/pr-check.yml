@@ -8,9 +8,28 @@ name: PR 检查
 # gate 汇总两者结果，都成功（或被跳过）才放行。构建完成先签名、签完再上传，不产生未签名中间包。
 on:
   # 跟随 PR 自动跑：新建、推新提交、重开都会触发。
+  # 只对会进编译/脚本校验的路径生效：纯文档（docs-site、docs、README、*.md 公告）
+  # 与 data/art 之类产物目录不再触发，省 CI 额度，也不占 PR 的检查位。
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened]
+    paths:
+      # 三个 Gradle module 的源码与资源
+      - 'app/**'
+      - 'terminal-emulator/**'
+      - 'terminal-view/**'
+      # 插件 SDK / schema / 示例：host 方法表、页面桥、清单校验都读这里
+      - 'plugins/**'
+      # 迁移/插件/镜像等 CI 校验脚本本体
+      - 'scripts/**'
+      # 构建配置：改了必须验证能编过
+      - 'gradle/**'
+      - 'gradlew'
+      - 'gradlew.bat'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      # 本工作流自身改动也跑一次，避免改坏了没人发现
+      - '.github/workflows/pr-check.yml'
   # 也支持在 Actions 页选“PR 检查”→“Run workflow”手动重跑指定分支。
   workflow_dispatch:
 
