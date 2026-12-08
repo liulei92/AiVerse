@@ -144,7 +144,36 @@ class PluginIndexClient @Inject constructor(
      *
      * 三层都未命中时抛 [NoMatchingReleaseException]，由调用方映射为「未找到可安装的插件版本」。
      */
+    /** 解析结果的内存缓存：同一插件短时间内重复安装/更新检查不再打 GitHub API。 */
+    private data class CachedRelease(val asset: PluginReleaseAsset, val expiresAt: Long)
+
+    private val releaseCache = java.util.concurrent.ConcurrentHashMap<String, CachedRelease>()
+
+    private fun releaseCacheKey(plugin: PluginIndexPlugin): String =
+        listOf(
+            plugin.repository,
+            plugin.id,
+            plugin.version.orEmpty(),
+            plugin.packageUrl.orEmpty()
+        ).joinToString("|")
+
+    /**
+     * 详情页打开时先跑一遍解析，把结果放进缓存；用户点安装时通常直接命中，
+     * 「解析中」一闪而过。失败不抛出，等真正安装时再报错。
+     */
+    suspend fun prefetchRelease(plugin: PluginIndexPlugin) {
+        runCatching { resolveRelease(plugin) }
+    }
+
     suspend fun resolveRelease(plugin: PluginIndexPlugin): PluginReleaseAsset = withContext(Dispatchers.IO) {
+        val key = releaseCacheKey(plugin)
+        releaseCache[key]?.takeIf { it.expiresAt > System.currentTimeMillis() }?.let { return@withContext it.asset }
+        val asset = resolveReleaseUncached(plugin)
+        releaseCache[key] = CachedRelease(asset, System.currentTimeMillis() + RELEASE_CACHE_TTL_MS)
+        asset
+    }
+
+    private suspend fun resolveReleaseUncached(plugin: PluginIndexPlugin): PluginReleaseAsset = withContext(Dispatchers.IO) {
         // ① 商店直接托管包时按直链下载，不依赖作者仓库/改名跳转。
         plugin.packageUrl?.takeIf { it.isNotBlank() }?.let { direct ->
             return@withContext PluginReleaseAsset(
@@ -501,6 +530,9 @@ class PluginIndexClient @Inject constructor(
 
         /** Release 回退时一次拉取的 release 数量上限；100 是 GitHub 单页最大允许值。 */
         const val MAX_RELEASES = 100
+
+        /** 解析结果缓存有效期：期间重复点安装 / 检查更新不再请求 GitHub。 */
+        const val RELEASE_CACHE_TTL_MS = 5 * 60 * 1000L
         const val MAX_INDEX_BYTES = 2L * 1024 * 1024
         /** 与 [com.aiverse.feature.plugins.data.PluginPackageReader.Limits.maxArchiveBytes] 保持一致。 */
         const val MAX_ARCHIVE_BYTES = 64L * 1024 * 1024

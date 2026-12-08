@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,9 +26,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -345,6 +346,11 @@ internal fun PluginStoreDetailSection(
     // 非官方插件先走阅读确认：官方插件保持一键安装。
     var showUnofficialGate by remember(latest.source.id, latest.plugin.id) { mutableStateOf(false) }
 
+    // 进详情页就预解析，点安装时不用再等一次 GitHub 请求。
+    LaunchedEffect(latest.plugin.id, latest.plugin.version, latest.updateAvailable) {
+        viewModel.prefetch(latest)
+    }
+
     LaunchedEffect(state.preview) {
         // 预览是全局单槽状态；只弹出当前插件的预览，避免 A 的安装结果覆盖到 B 的详情页。
         val preview = state.preview?.takeIf { it.preview.manifest.id == latest.plugin.id }
@@ -436,60 +442,55 @@ internal fun PluginStoreDetailSection(
             },
             enabled = installing || (latest.compatible &&
                 (latest.installedVersion == null || latest.updateAvailable)),
+            colors = if (installing) {
+                ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+                    contentColor = MaterialTheme.colorScheme.primary,
+                    disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+                    disabledContentColor = MaterialTheme.colorScheme.primary
+                )
+            } else {
+                ButtonDefaults.buttonColors()
+            },
+            contentPadding = PaddingValues(0.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = Spacing.lg)
+                .height(t.scale(48))
         ) {
-            if (installing) {
-                // 两段式：先解析版本（Determinate 进度条还没数据，走不确定态），拿到资产后才进下载百分比。
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.width(t.scale(132))
-                ) {
-                    Text(
-                        text = if (state.installProgress <= 0) {
-                            stringResource(R.string.plugins_store_resolving)
-                        } else {
-                            stringResource(R.string.plugins_store_downloading_percent, state.installProgress)
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        maxLines = 1
+            // 与上游一致：进度以按钮底色的形式从左往右铺，文字始终居中，不再单独摆一根进度条。
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                val filled = if (installing) state.installProgress / 100f else 0f
+                if (filled > 0f) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .fillMaxHeight()
+                            .fillMaxWidth(filled.coerceIn(0f, 1f))
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.22f))
                     )
-                    Spacer(modifier = Modifier.height(t.scale(3)))
-                    if (state.installProgress <= 0) {
-                        LinearProgressIndicator(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(t.scale(2)),
-                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
-                            trackColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.25f)
-                        )
-                    } else {
-                        LinearProgressIndicator(
-                            progress = { state.installProgress / 100f },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(t.scale(2)),
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            trackColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.25f)
-                        )
-                    }
                 }
-                Spacer(modifier = Modifier.width(Spacing.sm))
+                Text(
+                    text = when {
+                        installing && state.installProgress > 0 ->
+                            stringResource(R.string.plugins_store_download_progress, state.installProgress)
+                        installing -> stringResource(R.string.plugins_store_resolving)
+                        !latest.compatible -> latest.plugin.minAppVersion?.let { minimum ->
+                            stringResource(R.string.plugins_store_requires_min_version, minimum)
+                        } ?: stringResource(R.string.plugins_store_incompatible)
+                        latest.installedVersion != null && !latest.updateAvailable ->
+                            stringResource(R.string.plugins_store_installed)
+                        latest.updateAvailable -> stringResource(R.string.plugins_store_update)
+                        else -> stringResource(R.string.plugins_store_install)
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = Spacing.lg)
+                )
             }
-            Text(
-                when {
-                    installing -> stringResource(R.string.plugins_install_cancel)
-                    !latest.compatible -> latest.plugin.minAppVersion?.let { minimum ->
-                        stringResource(R.string.plugins_store_requires_min_version, minimum)
-                    } ?: stringResource(R.string.plugins_store_incompatible)
-                    latest.installedVersion != null && !latest.updateAvailable ->
-                        stringResource(R.string.plugins_store_installed)
-                    latest.updateAvailable -> stringResource(R.string.plugins_store_update)
-                    else -> stringResource(R.string.plugins_store_install)
-                }
-            )
         }
         val installError = state.error?.takeIf {
             it.pluginId == latest.plugin.id &&

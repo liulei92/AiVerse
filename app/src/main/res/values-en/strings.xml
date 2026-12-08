@@ -613,8 +613,8 @@
     <string name="plugins_store_error_download">Failed to download the plugin package. Try again later.</string>
     <string name="plugins_store_error_poor_network">Poor network, check your connection or change the mirror</string>
     <string name="plugins_store_error_preview">The plugin package cannot be read. Installation was cancelled.</string>
-    <string name="plugins_store_resolving">Looking up…</string>
-    <string name="plugins_store_downloading_percent">Downloading %1$d%%</string>
+    <string name="plugins_store_download_progress">%1$d%%</string>
+    <string name="plugins_store_resolving">Resolving</string>
     <string name="plugins_store_install">Install</string>
     <string name="plugins_store_update">Update</string>
     <string name="plugins_store_installed">Installed</string>
