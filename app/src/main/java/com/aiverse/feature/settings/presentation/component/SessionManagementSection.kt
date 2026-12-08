@@ -758,11 +758,7 @@ private fun ManagedSessionCard(
     } else {
         MaterialTheme.semanticColors.cardSurface
     }
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = t.cardShape,
-        color = cardColor
-    ) {
+    LazyGroupItem(containerColor = cardColor) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

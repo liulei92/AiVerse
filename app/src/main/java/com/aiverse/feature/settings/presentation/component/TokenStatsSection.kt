@@ -315,7 +315,7 @@ internal fun TokenStatsSection(
                 Column {
                     SettingsGroupHeader(text = stringResource(R.string.settings_token_stats_trend))
                     Spacer(Modifier.height(Spacing.xs))
-                    SettingsGroup {
+                    SettingsGroup(elevation = 0.dp) {
                         if (state.trend.size > 1) {
                             TokenTrendChart(
                                 trend = state.trend,
@@ -346,7 +346,7 @@ internal fun TokenStatsSection(
             SettingsGroupHeader(text = stringResource(R.string.settings_token_stats_provider))
         }
         item(key = "provider_stats_content") {
-            SettingsGroup {
+            SettingsGroup(elevation = 0.dp) {
                 if (state.providers.isEmpty()) {
                     EmptyStatsPlaceholder()
                 } else {
@@ -383,7 +383,7 @@ internal fun TokenStatsSection(
             SettingsGroupHeader(text = stringResource(R.string.settings_token_stats_model))
         }
         item(key = "model_stats_content") {
-            SettingsGroup {
+            SettingsGroup(elevation = 0.dp) {
                 if (state.models.isEmpty()) {
                     EmptyStatsPlaceholder()
                 } else {
@@ -430,7 +430,7 @@ internal fun TokenStatsSection(
                 SettingsGroupHeader(text = stringResource(R.string.settings_token_stats_recent_calls))
             }
             item(key = "calls_content") {
-                SettingsGroup {
+                SettingsGroup(elevation = 0.dp) {
                     if (state.recentCalls.isEmpty()) {
                         EmptyStatsPlaceholder()
                     } else {
@@ -742,11 +742,7 @@ private fun TokenStatsFilterBar(
 
 @Composable
 private fun SummaryCard(label: String, value: String, sub: String? = null, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.semanticColors.cardSurface
-    ) {
+    LazyGroupItem(modifier = modifier) {
         Column(modifier = Modifier.padding(horizontal = Spacing.md, vertical = 12.dp)) {
             Text(
                 text = label,
@@ -888,7 +884,7 @@ private fun YearActivityCalendar(points: List<DayCallStats>) {
     val emptyColor = MaterialTheme.semanticColors.subtleBorder
 
     SettingsGroupHeader(text = stringResource(R.string.settings_token_stats_year_calendar))
-    SettingsGroup {
+    SettingsGroup(elevation = 0.dp) {
         Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.md)) {
             Text(
                 text = if (total > 0) stringResource(
@@ -1055,7 +1051,7 @@ private fun RecentActivityHeatmap(trend: List<DayCallStats>, period: TokenStatsP
     val totalOutputTokens = points.sumOf { it.outputTokens }
     val maxTokens = points.maxOfOrNull { it.inputTokens + it.outputTokens }?.coerceAtLeast(1L) ?: 1L
     SettingsGroupHeader(text = stringResource(R.string.settings_token_stats_recent_activity))
-    SettingsGroup {
+    SettingsGroup(elevation = 0.dp) {
         Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.md)) {
             Text(
                 text = if (hasData) formatTokenCount(totalInputTokens + totalOutputTokens) else "-",
@@ -1149,7 +1145,7 @@ private fun RequestHealthTimeline(trend: List<DayCallStats>, period: TokenStatsP
     val totalErrors = points.sumOf { it.errors }
     val totalSuccesses = (completedCalls - totalErrors).coerceAtLeast(0)
     SettingsGroupHeader(text = stringResource(R.string.settings_token_stats_health_timeline))
-    SettingsGroup {
+    SettingsGroup(elevation = 0.dp) {
         Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.md)) {
             Text(
                 text = if (hasData && completedCalls > 0) String.format(Locale.getDefault(), "%.1f%%", totalSuccesses * 100.0 / completedCalls) else "-",

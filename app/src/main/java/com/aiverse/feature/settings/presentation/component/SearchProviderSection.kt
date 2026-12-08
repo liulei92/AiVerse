@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aiverse.R
 import com.aiverse.core.theme.Spacing
+import com.aiverse.core.theme.LocalUIDensityTokens
 import com.aiverse.core.ui.AppTextField
 import com.aiverse.core.ui.SwipeToDeleteRow
 import com.aiverse.feature.search.domain.SearchServiceOptions
@@ -49,6 +50,7 @@ fun SearchProviderSection(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val services = state.services
+    val t = LocalUIDensityTokens.current
     val listState = rememberLazyListState()
     val reorderableState = rememberReorderableLazyListState(listState) { from, to ->
         viewModel.moveService(from.index, to.index)
@@ -61,7 +63,7 @@ fun SearchProviderSection(
     ) {
         LazyColumn(
             state = listState,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(t.listCellGap)
         ) {
             items(services, key = { it.id }) { service ->
                 val index = services.indexOf(service)
@@ -110,16 +112,10 @@ private fun SearchProviderCard(
     dragging: Boolean,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = if (selected) {
-                MaterialTheme.colorScheme.primaryContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceContainerLow
-            }
-        ),
-        elevation = if (dragging) CardDefaults.cardElevation(defaultElevation = 6.dp) else CardDefaults.cardElevation()
+    LazyGroupItem(
+        modifier = modifier,
+        elevation = if (dragging) 6.dp else 0.dp,
+        containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else null
     ) {
         Row(
             modifier = Modifier

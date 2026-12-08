@@ -186,7 +186,7 @@ fun SwipeToDeleteRow(
             modifier = Modifier
                 .offset { IntOffset(offsetX.value.roundToInt(), 0) }
                 .fillMaxWidth()
-                .clip(MaterialTheme.shapes.medium)
+                .clip(RoundedCornerShape(t.cardCorner))
                 .background(rowBackground)
                 .pointerInput(Unit) {
                     detectHorizontalDragGestures(

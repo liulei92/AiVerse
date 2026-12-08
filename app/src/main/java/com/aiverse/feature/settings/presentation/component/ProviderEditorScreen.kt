@@ -2498,12 +2498,9 @@ private fun ProviderKeysPage(
                             animationSpec = tween(durationMillis = if (isDragging) 120 else 220),
                             label = "providerKeyDragElevation"
                         )
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.semanticColors.cardSurface,
-                            shadowElevation = dragElevation,
+                        LazyGroupItem(
+                            elevation = dragElevation,
                             modifier = Modifier
-                                .fillMaxWidth()
                                 .zIndex(if (isDragging) 1f else 0f)
                                 .graphicsLayer {
                                     scaleX = dragScale

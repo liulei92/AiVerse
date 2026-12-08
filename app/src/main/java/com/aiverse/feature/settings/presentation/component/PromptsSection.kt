@@ -207,7 +207,8 @@ private fun PromptList(
     // 非拖拽态阴影跟随 SettingsGroup 规则（浅色玻璃 0 / 否则 elevationSm），拖拽态升到 elevationMd。
     val t = LocalUIDensityTokens.current
     val dark = isSystemInDarkTheme()
-    val restElevation = if (LocalSurfaceGlassStyle.current && !dark) 0.dp else t.elevationSm
+    // 逐行 cell 统一「1dp 描边、静止不加阴影」，抬起态才给 elevationMd（#571）。
+    val restElevation = 0.dp
 
     LazyColumn(
         state = listState,
@@ -215,7 +216,7 @@ private fun PromptList(
             .fillMaxSize()
             .padding(horizontal = Spacing.md),
         contentPadding = PaddingValues(top = Spacing.xs, bottom = selectionListBottomContentPadding(selection.isActive)),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(t.listCellGap)
     ) {
         itemsIndexed(
             items = localFragments,
@@ -235,12 +236,9 @@ private fun PromptList(
                     animationSpec = tween(durationMillis = if (isDragging) 120 else 220),
                     label = "promptDragElevation"
                 )
-                Surface(
-                    shape = t.cardShape,
-                    color = MaterialTheme.semanticColors.cardSurface,
-                    shadowElevation = dragElevation,
+                LazyGroupItem(
+                    elevation = dragElevation,
                     modifier = Modifier
-                        .fillMaxWidth()
                         .zIndex(if (isDragging) 1f else 0f)
                         .graphicsLayer {
                             scaleX = dragScale

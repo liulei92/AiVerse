@@ -149,7 +149,8 @@ internal fun ProvidersSection(
     val hapticFeedback = LocalHapticFeedback.current
     // 非拖拽态阴影跟随 SettingsGroup 规则（浅色玻璃 0 / 否则 elevationSm），拖拽态升到 elevationMd。
     val dark = isSystemInDarkTheme()
-    val restElevation = if (LocalSurfaceGlassStyle.current && !dark) 0.dp else t.elevationSm
+    // 逐行 cell 统一「1dp 描边、静止不加阴影」，抬起态才给 elevationMd（#571）。
+    val restElevation = 0.dp
     val allSelected = selection.selectedCount > 0 && selection.selectedCount == allKeys.size
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -349,12 +350,9 @@ private fun LazyItemScope.ProviderCard(
             animationSpec = tween(durationMillis = if (isDragging) 120 else 220),
             label = "providerDragElevation"
         )
-        Surface(
-            shape = t.cardShape,
-            color = MaterialTheme.semanticColors.cardSurface,
-            shadowElevation = dragElevation,
+        LazyGroupItem(
+            elevation = dragElevation,
             modifier = Modifier
-                .fillMaxWidth()
                 .zIndex(if (isDragging) 1f else 0f)
                 .graphicsLayer {
                     scaleX = dragScale
