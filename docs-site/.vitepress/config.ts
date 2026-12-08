@@ -1107,7 +1107,7 @@ export default defineConfig({
           ]
         },
       ]
-      return [...filtered, ...staticPages]
+      return [...items, ...staticPages]
     }
   },
   head: [
