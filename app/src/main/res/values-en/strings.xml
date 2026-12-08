@@ -601,10 +601,8 @@
     <string name="plugins_unofficial_risk_files">The runtime, tools and pages declared by the plugin may access host capabilities it is granted, and may handle files, network requests or session data.</string>
     <string name="plugins_unofficial_risk_footer">This plugin is not published by the official team. Continue only if you fully trust the author and source.</string>
     <string name="plugins_unofficial_acknowledge">I have read and understood the risks</string>
-    <string name="plugins_unofficial_read_title">Please read the notice above</string>
-    <string name="plugins_unofficial_read_wait">You can continue in %1$d s</string>
-    <string name="plugins_unofficial_read_done">Finished, you can continue</string>
-    <string name="plugins_unofficial_read_button">Read for %1$d s</string>
+    <string name="plugins_unofficial_read_wait">Please read for %1$d s</string>
+    <string name="plugins_unofficial_read_done">Finished reading</string>
     <string name="plugins_unofficial_cancel">Cancel</string>
     <string name="plugins_store_retry">Retry</string>
     <string name="plugins_store_refresh_done">Index refreshed</string>

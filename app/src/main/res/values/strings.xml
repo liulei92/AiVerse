@@ -601,10 +601,8 @@
     <string name="plugins_unofficial_risk_files">插件声明的运行时、工具和页面可能访问它获准使用的宿主能力，并处理文件、网络请求或会话数据。</string>
     <string name="plugins_unofficial_risk_footer">该插件并非官方团队发布。请仅在你完全信任其作者与来源时继续。</string>
     <string name="plugins_unofficial_acknowledge">我已阅读并理解上述风险</string>
-    <string name="plugins_unofficial_read_title">请阅读上面的风险说明</string>
-    <string name="plugins_unofficial_read_wait">%1$d 秒后可以继续</string>
-    <string name="plugins_unofficial_read_done">已读完，可以继续</string>
-    <string name="plugins_unofficial_read_button">阅读 %1$d 秒</string>
+    <string name="plugins_unofficial_read_wait">请阅读 %1$d 秒</string>
+    <string name="plugins_unofficial_read_done">已读完</string>
     <string name="plugins_unofficial_cancel">取消</string>
     <string name="plugins_store_retry">重试</string>
     <string name="plugins_store_refresh_done">索引刷新完成</string>

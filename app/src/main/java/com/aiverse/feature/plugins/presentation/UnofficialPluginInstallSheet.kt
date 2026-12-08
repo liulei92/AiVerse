@@ -14,9 +14,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,7 +22,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -47,7 +44,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.aiverse.R
 import com.aiverse.core.theme.LocalUIDensityTokens
 import com.aiverse.core.theme.Radius
@@ -56,8 +52,6 @@ import com.aiverse.core.theme.semanticColors
 import com.aiverse.core.ui.AdaptiveModalBottomSheet
 import compose.icons.FeatherIcons
 import compose.icons.feathericons.AlertCircle
-import compose.icons.feathericons.Check
-import compose.icons.feathericons.Shield
 import kotlin.math.ceil
 
 /** 非官方插件安装前必须阅读的时长：读完才允许继续。 */
@@ -65,15 +59,14 @@ private const val READ_SECONDS = 3
 
 private const val STEP_INFO = 0
 private const val STEP_RISK = 1
-private const val STEP_READ = 2
-private const val STEP_COUNT = 3
+private const val STEP_COUNT = 2
 
 /**
- * 非官方插件安装确认：对齐 AiCode 的三步提示（信息 → 风险 → 确认），
- * 第三步不用手输仓库地址，改成必须停留阅读 [READ_SECONDS] 秒才能继续。
+ * 非官方插件安装确认：对齐 AiCode 的提示，压成两步（插件信息 → 风险说明）。
  *
- * 每一步切换走横向滑入淡入，阅读门是一圈环形进度 + 剩余秒数；
- * 走完进度条后按钮从「阅读 N 秒」变成「安装」，不需要再点一次确认勾选。
+ * 风险说明这一步必须停留阅读 [READ_SECONDS] 秒才能继续：按钮下方用灰色小字倒数
+ * 「请阅读 3 秒」→ 2 → 1，读完后按钮才从「我已阅读并理解」变为可点。
+ * 这样用户读的就是真正的风险正文，而不是在一个只有倒计时的页面上干等。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -92,8 +85,9 @@ internal fun UnofficialPluginInstallSheet(
     val readDone = readProgress.value >= 1f
     val wholeSecondsLeft = ceil((1f - readProgress.value) * READ_SECONDS).toInt().coerceAtLeast(0)
 
+    // 进入风险说明就开始计时；离开这一步就停住，不会被后台推进。
     LaunchedEffect(step) {
-        if (step == STEP_READ && readProgress.value < 1f) {
+        if (step == STEP_RISK && readProgress.value < 1f) {
             readProgress.animateTo(
                 targetValue = 1f,
                 animationSpec = tween(durationMillis = READ_SECONDS * 1000, easing = LinearEasing)
@@ -148,52 +142,56 @@ internal fun UnofficialPluginInstallSheet(
                     Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                         when (current) {
                             STEP_INFO -> UnofficialInstallInfoStep(item, languageTag, t.scale(64))
-                            STEP_RISK -> UnofficialInstallRiskStep(item)
-                            else -> UnofficialInstallReadStep(
-                                progress = readProgress.value,
-                                secondsLeft = wholeSecondsLeft,
-                                done = readDone
-                            )
+                            else -> UnofficialInstallRiskStep(item)
                         }
                     }
                 }
             }
 
             HorizontalDivider()
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = Spacing.lg, vertical = Spacing.md),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                    .padding(horizontal = Spacing.lg, vertical = Spacing.md)
             ) {
-                TextButton(onClick = onDismiss, enabled = !installing) {
-                    Text(stringResource(R.string.plugins_unofficial_cancel))
-                }
-                Button(
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                ) {
+                    TextButton(onClick = onDismiss, enabled = !installing) {
+                        Text(stringResource(R.string.plugins_unofficial_cancel))
+                    }
+                    Button(
                     onClick = {
-                        when (step) {
-                            STEP_INFO -> step = STEP_RISK
-                            STEP_RISK -> step = STEP_READ
-                            else -> onConfirm()
-                        }
+                        if (step == STEP_INFO) step = STEP_RISK else onConfirm()
                     },
-                    enabled = when (step) {
-                        STEP_READ -> readDone && !installing
-                        else -> !installing
-                    },
+                    enabled = !installing && (step != STEP_RISK || readDone),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text(
-                        when (step) {
-                            STEP_INFO -> stringResource(R.string.plugins_unofficial_continue)
-                            STEP_RISK -> stringResource(R.string.plugins_unofficial_acknowledge)
-                            else -> when {
+                        Text(
+                            when {
+                                step == STEP_INFO -> stringResource(R.string.plugins_unofficial_continue)
                                 installing -> stringResource(R.string.plugins_installing)
-                                readDone -> trailingLabel ?: stringResource(R.string.plugins_install)
-                                else -> stringResource(R.string.plugins_unofficial_read_button, wholeSecondsLeft)
+                                else -> trailingLabel ?: stringResource(R.string.plugins_install)
                             }
-                        }
+                        )
+                    }
+                }
+
+                // 风险说明这步的阅读门：灰色小字倒数，读完后消失；按钮同步解锁。
+                if (step == STEP_RISK && !installing) {
+                    Text(
+                        text = if (readDone) {
+                            stringResource(R.string.plugins_unofficial_read_done)
+                        } else {
+                            stringResource(R.string.plugins_unofficial_read_wait, wholeSecondsLeft)
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.semanticColors.subtleText,
+                        modifier = Modifier
+                            .align(Alignment.CenterHorizontally)
+                            .padding(top = Spacing.sm)
                     )
                 }
             }
@@ -324,68 +322,5 @@ private fun UnofficialInstallRiskStep(item: PluginStoreItem) {
                 style = MaterialTheme.typography.bodySmall
             )
         }
-    }
-}
-
-@Composable
-private fun UnofficialInstallReadStep(progress: Float, secondsLeft: Int, done: Boolean) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.md)
-    ) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(96.dp)) {
-            CircularProgressIndicator(
-                progress = { progress },
-                modifier = Modifier.size(96.dp),
-                strokeWidth = 4.dp,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant
-            )
-            if (done) {
-                Icon(
-                    imageVector = FeatherIcons.Check,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(32.dp)
-                )
-            } else {
-                Text(
-                    text = secondsLeft.toString(),
-                    style = MaterialTheme.typography.headlineMedium.copy(fontSize = 34.sp),
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
-        }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = FeatherIcons.Shield,
-                contentDescription = null,
-                tint = MaterialTheme.semanticColors.subtleText,
-                modifier = Modifier.size(16.dp)
-            )
-            Text(
-                text = stringResource(R.string.plugins_unofficial_read_title),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Text(
-            text = if (done) {
-                stringResource(R.string.plugins_unofficial_read_done)
-            } else {
-                stringResource(R.string.plugins_unofficial_read_wait, secondsLeft)
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (done) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            }
-        )
-        Spacer(Modifier.height(Spacing.xs))
     }
 }
