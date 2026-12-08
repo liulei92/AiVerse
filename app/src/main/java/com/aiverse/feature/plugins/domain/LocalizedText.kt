@@ -4,7 +4,8 @@ package com.aiverse.feature.plugins.domain
  * 面向使用者展示的插件文本：清单里写成单一字符串（对所有语言生效），
  * 或语言标签到文本的映射（可含 `default` 键）。
  *
- * 取值顺序：完整标签（`zh-CN`）→ 语言部分（`zh`）→ 同语言部分的区域键 → `default` → `en` → 第一项。
+ * 取值顺序：完整标签（`zh-CN`）→ 语言部分（`zh`）→ 同语言的其他地区（`zh` 命中 `zh-CN`）
+ * → `default` → `en` → 第一项。
  */
 data class LocalizedText(val values: Map<String, String>) {
 
@@ -15,13 +16,14 @@ data class LocalizedText(val values: Map<String, String>) {
     fun resolve(languageTag: String): String {
         val tag = normalize(languageTag)
         val language = tag.substringBefore('-')
-        values[tag]?.let { return it }
-        values[language]?.let { return it }
         // 语言码与区域标签互通：偏好存语言码（zh / en），清单常写区域标签（zh-CN），
         // 单键查找会漏配；这里按语言部分（`-` 前的段）再匹配一次，让 zh 命中 zh-CN。
-        values.entries.firstOrNull { normalize(it.key).substringBefore('-') == language }
-            ?.let { return it.value }
-        return values[DEFAULT_KEY] ?: values["en"] ?: values.values.first()
+        return values[tag]
+            ?: values[language]
+            ?: values.entries.firstOrNull { normalize(it.key).substringBefore('-') == language }?.value
+            ?: values[DEFAULT_KEY]
+            ?: values["en"]
+            ?: values.values.first()
     }
 
     companion object {
