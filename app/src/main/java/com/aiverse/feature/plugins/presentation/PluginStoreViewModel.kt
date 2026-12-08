@@ -334,6 +334,18 @@ class PluginStoreViewModel @Inject constructor(
      *
      * `client.resolveRelease` / `client.download` 返回的资产与包文件结构以 P3a 为准（已核对）。
      */
+    /**
+     * 进入详情页时先解析一次版本，结果进 [PluginIndexClient] 的短时缓存；
+     * 用户真正点安装时「解析中」通常只剩一瞬间。
+     */
+    fun prefetch(item: PluginStoreItem) {
+        if (!item.compatible) return
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { client.prefetchRelease(item.plugin) }
+                .onFailure { FileLogger.w(TAG, "预解析插件失败: ${item.plugin.id}", it) }
+        }
+    }
+
     fun install(item: PluginStoreItem) {
         if (!item.compatible) return
         if (_state.value.installingPluginId != null) return
