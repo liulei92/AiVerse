@@ -89,6 +89,7 @@ import com.aiverse.core.ui.containerOsLogo
 import com.aiverse.core.ui.SwipeToDeleteRow
 import com.aiverse.core.theme.Spacing
 import com.aiverse.core.theme.semanticColors
+import com.aiverse.core.theme.LocalUIDensityTokens
 import com.aiverse.feature.agent.domain.container.ContainerProfile
 import com.aiverse.feature.agent.domain.container.RootfsSource
 import com.aiverse.feature.settings.data.repository.ExecutionMode
