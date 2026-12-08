@@ -2898,6 +2898,7 @@ fun AIChatPanel(
                 folderSheetOpenSignal = folderSheetSignal,
                 draftInsertSignal = draftInsertSignal,
                 draftInsertText = draftInsertText,
+                onDraftInsertConsumed = { viewModel.consumeDraftInsert() },
                 onSelectModelInOnboarding = onSelectModelInOnboarding,
                 onModelSheetDismiss = onDismissModelSheetInOnboarding,
                 onOpenProviders = onOpenProviders,
