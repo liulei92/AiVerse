@@ -209,6 +209,11 @@ class SessionUseCase @Inject constructor(
         chatSessionDao.updatePinned(sessionId, pinned)
     }
 
+    /** 切换会话使用的提供商与模型。 */
+    suspend fun updateModel(sessionId: String, providerId: String?, model: String?) {
+        chatSessionDao.updateModel(sessionId, providerId, model)
+    }
+
     suspend fun touch(sessionId: String, timestamp: Long) {
         chatSessionDao.touch(sessionId, timestamp)
     }
