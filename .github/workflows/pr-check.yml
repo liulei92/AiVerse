@@ -1,12 +1,11 @@
 name: PR 检查
 
-# 合入前的门禁：快检查（迁移/插件/镜像脚本）→ universal debug 编译冒烟 → 单元测试 → 重签 debug 包。
+# 合入前的门禁：快检查（迁移/插件/镜像脚本）→ universal debug 编译冒烟 → 签名 → 单元测试。
 # 提 PR / 推新提交会自动跑；也能在 Actions 页手动触发指定分支重跑。
-# 本仓库分支的 run 能拿到仓库 Secrets，签名因此直接放在同一 workflow 的 sign job；fork PR 自动跳过签名。
 # 打 v* tag 的发版构建走 android-release.yml，不在这里。
 #
-# 结构：build（编译 + 出包）/ unit-test（单元测试）/ sign（用正式版密钥重签）三个 job，
-# sign 依赖 build，unit-test 与 build 并行；gate 汇总三者结果，全绿才放行。
+# 结构：build（编译 + 签名 + 上传，一个 job 内完成）/ unit-test（单元测试）两个 job 并行独立跑；
+# gate 汇总两者结果，都成功（或被跳过）才放行。构建完成先签名、签完再上传，不产生未签名中间包。
 on:
   # 跟随 PR 自动跑：新建、推新提交、重开都会触发。
   pull_request:
@@ -110,31 +109,56 @@ jobs:
           -Dorg.gradle.jvmargs="-Xmx3072m -XX:MaxMetaspaceSize=768m -XX:+UseParallelGC"
           --stacktrace
 
-      # 把 debug APK 作为产物上传。gradle 的 debug buildType 直接使用 release
-      # signingConfig（见 app/build.gradle.kts），产物即正式签名包，无需额外的签名 job、
-      # 也不上传未签名中间包：构建完成即签名，签名后只上传这一份最终包。
-      # 构建失败时仍尽量兜底上传已有产物，便于真机排查。
-      - name: Upload debug APK
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: app-universal-debug-raw
-          path: app/build/outputs/apk/universal/debug/app-universal-debug.apk
-          if-no-files-found: error
-          retention-days: 7
-
-      # 就地校验并记录上面那份 APK 的签名信息（证书 + v1/v2/v3 状态），随产物一起留存。
-      # 不另起签名 job：签名已在编译阶段由 gradle 完成，这里只做 verify + 出报告。
-      - name: Verify and upload signature info
-        if: always()
+      # 构建完成先签名、签完再上传：不产生未签名中间包，也不另起 job。
+      # 签名沿用上面已还原的正式版密钥（app/AiVerse.jks），显式开 v1（minSdk 26 起 AGP 默认不写 v1，
+      # 只认 v1 的签名工具会显示“未签名”）。zipalign 必须在签名前，v2/v3 覆盖整份文件。
+      # fork PR 拿不到 Secrets 时保留 AGP 原始产物，只告警不失败。
+      - name: Sign debug APK (v1 + v2 + v3)
         run: |
+          set -e
           APK="app/build/outputs/apk/universal/debug/app-universal-debug.apk"
+          mkdir -p out
           if [ ! -f "$APK" ]; then
-            echo "::warning::未找到 APK，跳过签名信息记录"
+            echo "::warning::未找到 APK，跳过签名与上传"
+            exit 0
+          fi
+          BT=$(ls -d "${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"/build-tools/* 2>/dev/null | sort -V | tail -1)
+          if [ ! -f app/AiVerse.jks ]; then
+            echo "::warning::签名密钥不可用（fork PR），保留 AGP 原始产物"
+            cp "$APK" out/app-universal-debug.apk
+            exit 0
+          fi
+          STORE_PASS=$(sed -n 's/^storePassword=//p' app/keystore.properties)
+          KEY_ALIAS=$(sed -n 's/^keyAlias=//p' app/keystore.properties)
+          KEY_PASS=$(sed -n 's/^keyPassword=//p' app/keystore.properties)
+          "$BT/zipalign" -p -f 4 "$APK" out/app-universal-debug.apk
+          "$BT/apksigner" sign \
+            --ks app/AiVerse.jks --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass "pass:$STORE_PASS" --key-pass "pass:$KEY_PASS" \
+            --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+            out/app-universal-debug.apk
+          rm -f app/AiVerse.jks app/keystore.properties
+
+      - name: Verify signature
+        run: |
+          set -e
+          APK="out/app-universal-debug.apk"
+          if [ ! -f "$APK" ]; then
+            echo "::warning::未找到签名包，跳过验签"
             exit 0
           fi
           BT=$(ls -d "${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"/build-tools/* 2>/dev/null | sort -V | tail -1)
           "$BT/apksigner" verify --verbose --print-certs "$APK" | tee verify.txt
+
+      # 只上传签名后的最终包；构建失败时没有产物，不报 error 掩盖真正的失败原因。
+      - name: Upload signed debug APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-universal-debug
+          path: out/app-universal-debug.apk
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Upload signature report
         if: always()
@@ -201,76 +225,11 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # 用正式版同一套密钥把 debug 包重签一遍（v1 + v2 + v3）。
-  # AGP 在 minSdk 26 起默认不写 v1，只读 v1 的签名工具会显示“未签名”，
-  # 这里显式开 v1，保证覆盖安装与签名检测都正常。
-  # 原独立 workflow sign-debug.yml 的职责全部并到这里：手动触发即同一 run，Secrets 直接可用。
-  sign:
-    name: Sign universal debug
-    needs: build
-    # fork PR 拿不到仓库 Secrets，签名必失败，直接跳过；gate 把 skipped 当通过。
-    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - name: Download unsigned debug APK
-        uses: actions/download-artifact@v4
-        with:
-          name: app-universal-debug-raw
-          path: in
-
-      - name: 还原正式版签名密钥
-        env:
-          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          if [ -z "$KEYSTORE_B64" ]; then
-            echo "::error::签名 Secrets 不可用，无法用正式版密钥重签"
-            exit 1
-          fi
-          mkdir -p signing
-          echo "$KEYSTORE_B64" | base64 -d > signing/AiVerse.jks
-          printf 'storePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
-            "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > signing/keystore.env
-
-      # zipalign 必须在签名前：v2/v3 签名覆盖整份文件，签完再对齐会直接破坏签名。
-      - name: 用正式版密钥重签（v1 + v2 + v3）
-        run: |
-          set -e
-          . signing/keystore.env
-          BT=$(ls -d "${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"/build-tools/* 2>/dev/null | sort -V | tail -1)
-          echo "build-tools: $BT"
-          mkdir -p out
-          "$BT/zipalign" -p -f 4 in/app-universal-debug.apk out/app-universal-debug.apk
-          "$BT/apksigner" sign \
-            --ks signing/AiVerse.jks --ks-key-alias "$keyAlias" \
-            --ks-pass "pass:$storePassword" --key-pass "pass:$keyPassword" \
-            --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
-            out/app-universal-debug.apk
-          "$BT/apksigner" verify --verbose --print-certs out/app-universal-debug.apk | tee verify.txt
-          rm -f signing/AiVerse.jks signing/keystore.env
-
-      - name: Upload signed debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: app-universal-debug
-          path: out/app-universal-debug.apk
-          retention-days: 7
-
-      - name: Upload signature report
-        uses: actions/upload-artifact@v4
-        with:
-          name: apk-signature-info
-          path: verify.txt
-          retention-days: 7
-
-  # 汇总门禁：等 build / unit-test / sign 都结束后判定。
-  # 仅当三者都成功（或被跳过）时放行，任一失败或被取消则拦截。
+  # 汇总门禁：等 build / unit-test 都结束后判定。
+  # 仅当两者都成功（或被跳过）时放行，任一失败或被取消则拦截。
   gate:
-    name: Gate (build + tests + sign)
-    needs: [build, unit-test, sign]
+    name: Gate (build + tests)
+    needs: [build, unit-test]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -278,10 +237,9 @@ jobs:
         run: |
           BUILD="${{ needs.build.result }}"
           TEST="${{ needs.unit-test.result }}"
-          SIGN="${{ needs.sign.result }}"
           is_ok() { [ "$1" = "success" ] || [ "$1" = "skipped" ]; }
-          if ! is_ok "$BUILD" || ! is_ok "$TEST" || ! is_ok "$SIGN"; then
-            echo "::error::构建/单测/重签未通过（build=$BUILD, unit-test=$TEST, sign=$SIGN）"
+          if ! is_ok "$BUILD" || ! is_ok "$TEST"; then
+            echo "::error::构建或单测未通过（build=$BUILD, unit-test=$TEST）"
             exit 1
           fi
-          echo "构建、单测与重签均通过（build=$BUILD, unit-test=$TEST, sign=$SIGN）"
+          echo "构建与单测均通过（build=$BUILD, unit-test=$TEST）"
