@@ -191,7 +191,8 @@ internal fun LazyGroupItem(
         modifier = modifier
             .fillMaxWidth()
             // 抬起时的阴影（拖拽排序）画在最外层，再依次描边、裁圆角、铺底色。
-            .then(if (elevation > 0.dp) Modifier.shadow(elevation, shape) else Modifier)
+            // clip=false：shadow 默认会在 elevation>0 时裁掉后续内容，描边有一半在边界外侧会被切掉。
+            .then(if (elevation > 0.dp) Modifier.shadow(elevation, shape, clip = false) else Modifier)
             // 描边先画整圈，再 clip 出圆角背景；行圆角闭合，不再是首尾拼边框。
             .border(borderWidth, borderColor, shape)
             .clip(shape)
