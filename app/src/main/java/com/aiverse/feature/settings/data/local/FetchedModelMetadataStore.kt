@@ -48,6 +48,8 @@ class FetchedModelMetadataStore @Inject constructor(
         mutex.withLock {
             withContext(Dispatchers.IO) {
                 val map = read().toMutableMap()
+                // 设置页每次 resolveAll 都会带着内存里的 fetched 进来，值没变就不重复写盘。
+                if (map[providerId] == metadata) return@withContext
                 map[providerId] = metadata
                 write(map)
             }
