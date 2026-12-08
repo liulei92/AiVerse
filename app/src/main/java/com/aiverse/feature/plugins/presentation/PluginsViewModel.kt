@@ -51,6 +51,7 @@ import com.aiverse.feature.plugins.runtime.PluginChatService
 import com.aiverse.feature.plugins.runtime.PluginHttpService
 import com.aiverse.feature.plugins.runtime.PluginIntrospectionService
 import com.aiverse.feature.plugins.runtime.PluginModelService
+import com.aiverse.feature.plugins.runtime.PluginProcessException
 import com.aiverse.feature.plugins.runtime.PluginSecretStore
 import com.aiverse.feature.plugins.runtime.PluginSystemService
 import com.aiverse.feature.plugins.runtime.PluginEventBus
@@ -973,6 +974,11 @@ class PluginsViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                // 预算耗尽后插件侧已经收不到结果，本次 pick 一定悬空，必须把面板收回，
+                // 否则会有一条永远等不到人的单选面板留在界面上。
+                if (e is PluginProcessException && e.code == "PLUGIN_TIMEOUT") {
+                    askPickerManager.cancelForPlugin(entry.pluginId)
+                }
                 FileLogger.w(TAG, "插件槽位动作失败: ${entry.pluginId}/${entry.localId}", e)
                 e.message ?: context.getString(R.string.plugin_runtime_failed)
             }
