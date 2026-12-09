@@ -114,9 +114,6 @@ import com.aiverse.core.theme.LocalChatInputStyle
 import com.aiverse.core.theme.chatPanelSurface
 import com.aiverse.core.ui.expandEnter
 import com.aiverse.core.ui.expandExit
-import com.aiverse.core.ui.HyperosTextContextMenu
-import com.aiverse.core.ui.HyperosTextToolbar
-import com.aiverse.core.ui.isXiaomiRom
 import com.aiverse.core.ui.rememberImeBottomInset
 import com.aiverse.core.ui.PressableSurface
 import com.aiverse.feature.onboarding.domain.OnboardingStep
@@ -305,9 +302,12 @@ internal fun ChatInputBar(
     var showFullScreenInput by remember { mutableStateOf(false) }
     // 粘贴剪贴板图片（issue #432）：长按菜单项文字在组合期先取好，菜单 lambda 不是 Composable 作用域。
     val pasteImageLabel = stringResource(R.string.chat_paste_image_action)
-    // HyperOS/MIUI 上用自绘工具栏替代平台 ActionMode，规避 miuix 崩溃后菜单残留关不掉（#466）。
-    val hyperosToolbar = remember { HyperosTextToolbar() }
-    val useHyperosTextToolbar = remember { isXiaomiRom() }
+    // 粘贴完全走系统原生工具栏（与上游一致）；「粘贴图片」用输入框右侧的独立按钮承接。
+    var clipboardImageReady by remember { mutableStateOf(false) }
+    // 剪贴板是否含图片：只在聚焦时读取（Android 12+ 后台读剪贴板会被系统拦）。
+    LaunchedEffect(hasInputFocus, clipboardManager) {
+        if (hasInputFocus) clipboardImageReady = clipboardManager?.primaryHasImage() == true
+    }
     // 输入框是否聚焦：兜底的剪贴板监听只在聚焦时注册，避免在后台乱弹抽屉。
     var hasInputFocus by remember { mutableStateOf(false) }
     val inputContext = LocalContext.current
@@ -320,6 +320,7 @@ internal fun ChatInputBar(
         if (clipboardManager == null || !hasInputFocus) return@DisposableEffect onDispose { }
         // 兜底入口：覆盖直接粘贴 / Ctrl+V 的肌肉记忆；是否真为图片由宿主判定。
         val listener = ClipboardManager.OnPrimaryClipChangedListener {
+            clipboardImageReady = clipboardManager.primaryHasImage()
             currentOnClipboardImageChanged()
         }
         clipboardManager.addPrimaryClipChangedListener(listener)
@@ -719,7 +720,7 @@ internal fun ChatInputBar(
                     verticalAlignment = Alignment.Top
                 ) {
                     CompositionLocalProvider(
-                        LocalTextToolbar provides (if (useHyperosTextToolbar) hyperosToolbar else LocalTextToolbar.current)
+                        LocalTextToolbar provides LocalTextToolbar.current
                     ) {
                         TextField(
                             value = inputFieldValue,
@@ -763,16 +764,25 @@ internal fun ChatInputBar(
                         )
                     }
 
-                    HyperosTextContextMenu(
-                        toolbar = hyperosToolbar,
-                        pasteImageLabel = pasteImageLabel,
-                        onPasteImage = { view.post { onPasteImageFromMenu() } },
-                        onDismiss = { hyperosToolbar.dismiss() }
-                    )
-
                     Column(
                         horizontalAlignment = Alignment.Start
                     ) {
+                        if (clipboardImageReady) {
+                            IconButton(
+                                onClick = {
+                                    clipboardImageReady = false
+                                    view.post { onPasteImageFromMenu() }
+                                },
+                                modifier = Modifier.size(densityTokens.scale(32))
+                            ) {
+                                Icon(
+                                    FeatherIcons.Copy,
+                                    contentDescription = pasteImageLabel,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(densityTokens.scale(18))
+                                )
+                            }
+                        }
                         IconButton(
                             onClick = { showFullScreenInput = true },
                             modifier = Modifier
@@ -1378,12 +1388,19 @@ private fun FullScreenInputDialog(
 
         val imeInset = rememberImeBottomInset()
         val focusRequester = remember { FocusRequester() }
-        val hyperosToolbar = remember { HyperosTextToolbar() }
-        val useHyperosTextToolbar = remember { isXiaomiRom() }
+        var clipboardImageReady by remember { mutableStateOf(false) }
         // 打开即聚焦，键盘不停，可以接着往下写。
         LaunchedEffect(Unit) { focusRequester.requestFocus() }
         // 全屏输入与底部输入框保持一致的「粘贴图片」入口；菜单项文字在组合期取好。
         val pasteImageLabel = stringResource(R.string.chat_paste_image_action)
+        val dialogContext = LocalContext.current
+        val dialogClipboard = remember(dialogContext) {
+            dialogContext.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        }
+        // 弹窗打开即聚焦，直接读一次（后台读剪贴板会被系统拦）。
+        LaunchedEffect(Unit) {
+            clipboardImageReady = dialogClipboard?.primaryHasImage() == true
+        }
 
         Surface(
             modifier = Modifier.fillMaxSize(),
@@ -1407,6 +1424,20 @@ private fun FullScreenInputDialog(
                         color = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.weight(1f)
                     )
+                    if (clipboardImageReady) {
+                        IconButton(
+                            onClick = {
+                                clipboardImageReady = false
+                                onPasteImageFromMenu()
+                            }
+                        ) {
+                            Icon(
+                                FeatherIcons.Copy,
+                                contentDescription = pasteImageLabel,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
                     IconButton(onClick = onDismiss) {
                         Icon(
                             FeatherIcons.Minimize,
@@ -1417,7 +1448,7 @@ private fun FullScreenInputDialog(
                 }
 
                 CompositionLocalProvider(
-                    LocalTextToolbar provides (if (useHyperosTextToolbar) hyperosToolbar else LocalTextToolbar.current)
+                    LocalTextToolbar provides LocalTextToolbar.current
                 ) {
                     TextField(
                         value = value,
@@ -1443,12 +1474,6 @@ private fun FullScreenInputDialog(
                     )
                 }
 
-                HyperosTextContextMenu(
-                    toolbar = hyperosToolbar,
-                    pasteImageLabel = pasteImageLabel,
-                    onPasteImage = { view.post { onPasteImageFromMenu() } },
-                    onDismiss = { hyperosToolbar.dismiss() }
-                )
             }
         }
     }
@@ -2075,4 +2100,15 @@ private fun GoalBannerRow(
             }
         }
     }
+}
+
+/** 剪贴板里是否有图片（按 mimetype 判定，兼容 content:// 与纯 URI 投递）。 */
+private fun ClipboardManager.primaryHasImage(): Boolean {
+    val clip = primaryClip ?: return false
+    val desc = clip.description ?: return false
+    for (i in 0 until clip.itemCount) {
+        val mime = desc.getMimeType(i) ?: continue
+        if (mime.startsWith("image/") && clip.getItemAt(i).uri != null) return true
+    }
+    return false
 }
