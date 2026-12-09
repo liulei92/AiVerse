@@ -212,6 +212,7 @@ fun AddRemoteConnectionDialog(
     onAdd: (String, String, String, String, RemoteAuth, RemoteProtocol) -> Unit,
     onTestConnection: (String, String, String, RemoteAuth, RemoteProtocol, (Boolean, String) -> Unit) -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     val context = androidx.compose.ui.platform.LocalContext.current
     var name by remember(initialConnection) { mutableStateOf(initialConnection?.name ?: "") }
     var host by remember(initialConnection) { mutableStateOf(initialConnection?.host ?: "") }
@@ -464,6 +465,7 @@ fun AddRemoteMountDialog(
     onAdd: (String, String, String, Boolean) -> Unit,
     onListDirectories: (String, String, (Boolean, List<String>, String) -> Unit) -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     val context = androidx.compose.ui.platform.LocalContext.current
     var selectedConnectionId by remember(initialMount) { mutableStateOf(initialMount?.connectionId ?: connections.firstOrNull()?.id ?: "") }
     var remotePath by remember(initialMount) { mutableStateOf(initialMount?.remotePath ?: "/") }

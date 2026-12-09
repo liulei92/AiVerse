@@ -1,5 +1,6 @@
 package com.aiverse.feature.settings.presentation.component
 
+import com.aiverse.core.theme.LocalUIDensityTokens
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -452,6 +453,7 @@ internal fun WelcomeEntryEditSheet(
     onSaveIconImage: (Uri, (String?) -> Unit) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     val isEdit = initial != null
     var title by remember { mutableStateOf(initial?.title ?: "") }
     var subtitle by remember { mutableStateOf(initial?.subtitle ?: "") }

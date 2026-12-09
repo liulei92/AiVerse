@@ -400,7 +400,7 @@ private fun IssueFilterChip(selected: Boolean, label: String, onClick: () -> Uni
     FilterChip(
         selected = selected,
         onClick = onClick,
-        label = label,
+        label = { Text(label) },
         shape = RoundedCornerShape(50),
         colors = FilterChipDefaults.filterChipColors(
             selectedContainerColor = MaterialTheme.colorScheme.primary,

@@ -537,6 +537,7 @@ private fun ProfileEditSheet(
     onReset: (() -> Unit)? = null,
     onConfirm: (ContainerProfile, Boolean) -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val configuration = LocalConfiguration.current
     val screenHeight = configuration.screenHeightDp.dp

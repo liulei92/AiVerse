@@ -1,5 +1,6 @@
 package com.aiverse.feature.settings.presentation.component
 
+import com.aiverse.core.theme.LocalUIDensityTokens
 import android.content.Intent
 import android.provider.Settings
 import android.speech.tts.TextToSpeech
@@ -168,6 +169,7 @@ internal fun TtsSettingsSection(viewModel: TtsSettingsViewModel) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ProviderTypeDropdown(providerType: String, onChange: (String) -> Unit) {
+    val t = LocalUIDensityTokens.current
     var expanded by remember { mutableStateOf(false) }
     val options = listOf(
         "auto" to stringResource(R.string.tts_provider_auto),

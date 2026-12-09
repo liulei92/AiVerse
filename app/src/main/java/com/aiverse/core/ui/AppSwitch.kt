@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.times
 import com.aiverse.core.theme.LocalHyperOSStyle
 import com.aiverse.core.theme.LocalUIDensityTokens
 
