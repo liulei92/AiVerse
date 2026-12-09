@@ -1,5 +1,6 @@
 package com.aiverse.feature.backup.presentation
 
+import android.content.ClipData
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -139,7 +140,11 @@ class AuthGrantActivity : ComponentActivity() {
             .setPackage(HandoffProtocol.BETA_PACKAGE)
             .putExtra(HandoffProtocol.EXTRA_REQUEST_ID, requestId)
             .putExtra(HandoffProtocol.EXTRA_HANDOFF_URI, uri.toString())
+            // FLAG_GRANT_READ_URI_PERMISSION 只对 intent 的 data / ClipData 生效，不会扫描 String extra。
+            // 只把 URI 塞进 extra 会导致 beta 侧 openInputStream 报 Permission Denial（provider not exported）。
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        // setClipData 返回 void，不能串在链式调用里，否则整条链会被推断成 Unit。
+        intent.clipData = ClipData.newRawUri("handoff", uri)
         startActivity(intent)
     }
 

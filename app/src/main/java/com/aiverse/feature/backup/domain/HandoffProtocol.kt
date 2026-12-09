@@ -58,6 +58,9 @@ object HandoffProtocol {
         val marker = "AIVERSE-HANDOFF v1 "
         if (!line.startsWith(marker)) throw IllegalArgumentException("不是有效的交接备份文件")
         val hex = line.substring(marker.length)
+        if (hex.length % 2 != 0 || !hex.all { it.isDigit() || it in 'a'..'f' || it in 'A'..'F' }) {
+            throw IllegalArgumentException("备份文件的交接密钥头已损坏")
+        }
         return ByteArray(hex.length / 2)
             .also { bytes -> for (i in bytes.indices) bytes[i] = (hex.substring(i * 2, i * 2 + 2).toInt(16)).toByte() }
             .toHexString().toCharArray()
