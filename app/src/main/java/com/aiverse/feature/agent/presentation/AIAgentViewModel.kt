@@ -439,7 +439,7 @@ class AIAgentViewModel @Inject constructor(
         }
         .stateIn(viewModelScope, SharingStarted.Eagerly, "")
 
-    /** 外部请求在输入框光标/选区处插入文本：信号每次递增触发输入框执行一次插入（#482）。 */
+    /** 外部请求在输入框光标/选区处插入文本：信号每次递增触发一次插入，输入框执行后回调 [consumeDraftInsert] 消费（#482/#582）。 */
     private val _draftInsertSignal = MutableStateFlow(0)
     val draftInsertSignal: StateFlow<Int> = _draftInsertSignal.asStateFlow()
     private val _draftInsertText = MutableStateFlow("")
@@ -467,6 +467,14 @@ class AIAgentViewModel @Inject constructor(
         val id = _currentSessionId.value ?: return
         _inputDrafts.value = _inputDrafts.value - id
         draftPrefs.edit().remove(id).apply()
+    }
+
+    /**
+     * 输入框完成一次外部插入后消费信号，避免重进页面时把同一段文本再插一次（#582）。
+     * 信号归零后，即使 LaunchedEffect 因重新组合再跑一次，也会被开头的 0 判断挡住。
+     */
+    fun consumeDraftInsert() {
+        _draftInsertSignal.value = 0
     }
 
     /**

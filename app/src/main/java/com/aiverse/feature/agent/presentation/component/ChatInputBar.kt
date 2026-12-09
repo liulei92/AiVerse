@@ -252,10 +252,12 @@ internal fun ChatInputBar(
     thinkingSheetOpenSignal: Int = 0,
     /** 外部触发打开工作区选择抽屉的信号：每次递增时打开（供斜杠命令 /workspace 调用）。 */
     folderSheetOpenSignal: Int = 0,
-    /** 外部在当前光标/选区处插入草稿的信号：每次递增执行一次插入（#482）。 */
+    /** 外部在当前光标/选区处插入草稿的信号：每次递增执行一次插入，执行后由输入框消费（#482/#582）。 */
     draftInsertSignal: Int = 0,
     /** 配合 [draftInsertSignal] 待插入的文本；有选区替换选区，写完光标停插入末尾。 */
     draftInsertText: String = "",
+    /** 一次插入执行完毕后的回调：用于消费信号，避免重进页面时重放（#582）。 */
+    onDraftInsertConsumed: () -> Unit = {},
     onSelectModelInOnboarding: (() -> Unit)? = null,
     onModelSheetDismiss: (() -> Unit)? = null,
     /** 长按模型图标时打开 AI 供应商设置页。 */
@@ -342,6 +344,7 @@ internal fun ChatInputBar(
         val newCursor = start + draftInsertText.length
         inputFieldValue = TextFieldValue(newText, TextRange(newCursor))
         onValueChange(newText)
+        onDraftInsertConsumed()
     }
     // 命令名后出现空格（进入参数/正文）或 @（文件引用优先）即退出选命令阶段
     val slashArgs = value.substringAfter('/', "")
