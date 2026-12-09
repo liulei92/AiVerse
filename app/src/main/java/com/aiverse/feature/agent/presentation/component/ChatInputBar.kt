@@ -298,6 +298,8 @@ internal fun ChatInputBar(
     val inputFocusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
     val hasContent = value.isNotBlank() || pendingAttachments.isNotEmpty()
+    // 已有图片附件时不再提示「粘贴图片」，否则重复粘贴会白占名额。
+    val hasImageAttachment = pendingAttachments.any { it.isImage }
     val canSend = hasContent
     var showAttachmentSheet by remember { mutableStateOf(false) }
     var showFullScreenInput by remember { mutableStateOf(false) }
@@ -317,7 +319,7 @@ internal fun ChatInputBar(
         if (clipboardManager == null || !hasInputFocus) return@DisposableEffect onDispose { }
         // 兜底入口：覆盖直接粘贴 / Ctrl+V 的肌肉记忆；是否真为图片由宿主判定。
         val listener = ClipboardManager.OnPrimaryClipChangedListener {
-            clipboardImageReady = clipboardManager.primaryHasImage()
+            clipboardImageReady = clipboardManager.primaryHasImage(inputContext)
             currentOnClipboardImageChanged()
         }
         clipboardManager.addPrimaryClipChangedListener(listener)
@@ -325,7 +327,7 @@ internal fun ChatInputBar(
     }
     // 剪贴板是否含图片：只在聚焦时读取（Android 12+ 后台读剪贴板会被系统拦）。
     LaunchedEffect(hasInputFocus, clipboardManager) {
-        if (hasInputFocus) clipboardImageReady = clipboardManager?.primaryHasImage() == true
+        if (hasInputFocus) clipboardImageReady = clipboardManager?.primaryHasImage(inputContext) == true
     }
     // TextField 的 String 重载在整串替换时会保留旧 selection 下标（点快捷命令补全时光标会停在中间），
     // 这里自持 TextFieldValue：外部改值时把光标移到末尾。
@@ -768,8 +770,8 @@ internal fun ChatInputBar(
                     Column(
                         horizontalAlignment = Alignment.Start
                     ) {
-                        // 仅当剪贴板确实含图片时才出现，避免常驻按钮误导。
-                        if (clipboardImageReady) {
+                        // 仅当剪贴板确实含图片、且还没有图片附件时才出现，避免常驻/重复。
+                        if (clipboardImageReady && !hasImageAttachment) {
                             IconButton(
                                 onClick = {
                                     clipboardImageReady = false
@@ -1349,6 +1351,7 @@ internal fun ChatInputBar(
             onValueChange = onValueChange,
             placeholder = stringResource(if (isBusy) R.string.chat_queue_hint else R.string.chat_input_placeholder),
             onPasteImageFromMenu = onPasteImageFromMenu,
+            hasImageAttachment = hasImageAttachment,
             onDismiss = { showFullScreenInput = false }
         )
     }
@@ -1364,6 +1367,7 @@ private fun FullScreenInputDialog(
     onValueChange: (String) -> Unit,
     placeholder: String,
     onPasteImageFromMenu: () -> Unit = {},
+    hasImageAttachment: Boolean = false,
     onDismiss: () -> Unit
 ) {
     Dialog(
@@ -1401,7 +1405,7 @@ private fun FullScreenInputDialog(
         }
         // 弹窗打开即聚焦，直接读一次（后台读剪贴板会被系统拦）。
         LaunchedEffect(Unit) {
-            clipboardImageReady = dialogClipboard?.primaryHasImage() == true
+            clipboardImageReady = dialogClipboard?.primaryHasImage(dialogContext) == true
         }
 
         Surface(
@@ -1426,7 +1430,7 @@ private fun FullScreenInputDialog(
                         color = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.weight(1f)
                     )
-                    if (clipboardImageReady) {
+                    if (clipboardImageReady && !hasImageAttachment) {
                         IconButton(
                             onClick = {
                                 clipboardImageReady = false
@@ -2105,12 +2109,17 @@ private fun GoalBannerRow(
 }
 
 /** 剪贴板里是否有图片（按 mimetype 判定，兼容 content:// 与纯 URI 投递）。 */
-private fun ClipboardManager.primaryHasImage(): Boolean {
+private fun ClipboardManager.primaryHasImage(context: Context): Boolean {
     val clip = primaryClip ?: return false
-    val desc = clip.description ?: return false
+    val desc = clip.description
     for (i in 0 until clip.itemCount) {
-        val mime = desc.getMimeType(i) ?: continue
-        if (mime.startsWith("image/") && clip.getItemAt(i).uri != null) return true
+        // 先看声明的 mimetype；小米 / 澎湃复制图片时经常写成 text/plain 或不声明。
+        val declared = desc?.getMimeType(i)
+        if (declared != null && declared.startsWith("image/")) return true
+        // 再用 ContentResolver 查 uri 的真实类型兜底（相册、截图、浏览器都走这条路）。
+        val uri = clip.getItemAt(i).uri ?: continue
+        val resolved = runCatching { context.contentResolver.getType(uri) }.getOrNull()
+        if (resolved != null && resolved.startsWith("image/")) return true
     }
     return false
 }
