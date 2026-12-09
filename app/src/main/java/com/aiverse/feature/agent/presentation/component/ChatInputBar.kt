@@ -304,10 +304,6 @@ internal fun ChatInputBar(
     val pasteImageLabel = stringResource(R.string.chat_paste_image_action)
     // 粘贴完全走系统原生工具栏（与上游一致）；「粘贴图片」用输入框右侧的独立按钮承接。
     var clipboardImageReady by remember { mutableStateOf(false) }
-    // 剪贴板是否含图片：只在聚焦时读取（Android 12+ 后台读剪贴板会被系统拦）。
-    LaunchedEffect(hasInputFocus, clipboardManager) {
-        if (hasInputFocus) clipboardImageReady = clipboardManager?.primaryHasImage() == true
-    }
     // 输入框是否聚焦：兜底的剪贴板监听只在聚焦时注册，避免在后台乱弹抽屉。
     var hasInputFocus by remember { mutableStateOf(false) }
     val inputContext = LocalContext.current
@@ -325,6 +321,10 @@ internal fun ChatInputBar(
         }
         clipboardManager.addPrimaryClipChangedListener(listener)
         onDispose { clipboardManager.removePrimaryClipChangedListener(listener) }
+    }
+    // 剪贴板是否含图片：只在聚焦时读取（Android 12+ 后台读剪贴板会被系统拦）。
+    LaunchedEffect(hasInputFocus, clipboardManager) {
+        if (hasInputFocus) clipboardImageReady = clipboardManager?.primaryHasImage() == true
     }
     // TextField 的 String 重载在整串替换时会保留旧 selection 下标（点快捷命令补全时光标会停在中间），
     // 这里自持 TextFieldValue：外部改值时把光标移到末尾。
