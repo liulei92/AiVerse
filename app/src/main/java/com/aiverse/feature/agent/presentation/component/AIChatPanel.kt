@@ -1629,7 +1629,9 @@ fun AIChatPanel(
             val (uploaded, failures) = uploadUrisToWorkspace(selected, images = true)
             failures.forEach { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
             if (uploaded.isEmpty()) return@launch
-            if (pasteImageDirectUpload) {
+            // 从输入框按钮主动点进来时不做二次确认，直接进待发送附件；
+            // 偏好只作用于剪贴板自动侦测与其它隐式入口。
+            if (pasteImageDirectUpload || fromMenu) {
                 // 同内容附件幂等追加，已存在则跳过不占名额（issue #448）。
                 val addedCount = uploaded.count {
                     viewModel.addPendingAttachmentIfAbsent(it.toPendingAttachment())
