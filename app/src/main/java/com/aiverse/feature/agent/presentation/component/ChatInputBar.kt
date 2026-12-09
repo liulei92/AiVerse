@@ -44,6 +44,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -776,7 +777,7 @@ internal fun ChatInputBar(
                             modifier = Modifier.size(densityTokens.scale(32))
                         ) {
                             Icon(
-                                FeatherIcons.Copy,
+                                Icons.Outlined.ContentPaste,
                                 contentDescription = pasteImageLabel,
                                 tint = if (clipboardImageReady) {
                                     MaterialTheme.colorScheme.primary
@@ -1434,7 +1435,7 @@ private fun FullScreenInputDialog(
                         }
                     ) {
                         Icon(
-                            FeatherIcons.Copy,
+                            Icons.Outlined.ContentPaste,
                             contentDescription = pasteImageLabel,
                             tint = if (clipboardImageReady) {
                                 MaterialTheme.colorScheme.primary
