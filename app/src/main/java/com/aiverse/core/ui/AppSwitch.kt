@@ -27,7 +27,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.times
 import com.aiverse.core.theme.LocalHyperOSStyle
 import com.aiverse.core.theme.LocalUIDensityTokens
 
@@ -92,7 +91,7 @@ fun AppSwitch(
             .alpha(if (enabled) 1f else 0.4f)
             .then(toggleModifier)
             .size(width = if (hyperOS) t.scale(50) else t.scale(42), height = if (hyperOS) t.scale(30) else t.scale(24))
-            .clip(RoundedCornerShape(if (hyperOS) t.buttonCorner * 1.5f else RoundedCornerShape(t.rMdLarge)))
+            .clip(RoundedCornerShape(if (hyperOS) t.buttonCorner * 1.5f else t.rMdLarge))
             .background(animatedTrackColor),
         contentAlignment = Alignment.CenterStart
     ) {

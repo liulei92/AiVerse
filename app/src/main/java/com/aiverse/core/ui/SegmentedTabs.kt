@@ -30,7 +30,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.times
 import com.aiverse.core.theme.semanticColors
 import com.aiverse.core.theme.LocalHyperOSStyle
 import com.aiverse.core.theme.LocalUIDensityTokens
@@ -55,8 +54,8 @@ fun SegmentedTabs(
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val hyperOS = LocalHyperOSStyle.current
     val t = LocalUIDensityTokens.current
-    val trackRadius = if (hyperOS) RoundedCornerShape(t.rLg) * 1.43f else RoundedCornerShape(t.rMdLarge)
-    val thumbRadius = if (hyperOS) RoundedCornerShape(t.rLg) * 1.21f else t.buttonCorner
+    val trackRadius = if (hyperOS) t.rLg * 1.43f else t.rMdLarge
+    val thumbRadius = if (hyperOS) t.rLg * 1.21f else t.buttonCorner
     val trackColor = MaterialTheme.semanticColors.mutedSurface
     val thumbColor = if (dark) MaterialTheme.semanticColors.capsuleSurface else MaterialTheme.semanticColors.cardSurface
 
