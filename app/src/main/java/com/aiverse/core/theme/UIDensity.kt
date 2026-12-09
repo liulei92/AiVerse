@@ -74,7 +74,8 @@ data class UIDensityTokens(
      *  供插件页各 Tab 列表 contentPadding 底部复用，避免最后一项被 Tab 栏 / 渐变遮罩压住。
      *  基准 74dp（标准档），随密度档同步放大；不含系统导航栏（列表已落在 Scaffold 安全区内）。 */
     val pluginTabBarReserve: Dp,
-    /** 设置页列表 cell 行内垂直内边距（基准 11dp，对齐普通 SettingsRow）。 */
+    /** 设置页列表 cell 行内垂直内边距（基准 8dp）：cell 卡片比 [SettingsRow] 的 11dp 更紧凑，
+     *  两者语义不同各自缩放，此处必须随密度档同步变化。 */
     val listCellPaddingVertical: Dp,
     /** 设置页列表 cell 卡片间距（基准 8dp）。 */
     val listCellGap: Dp,
@@ -157,7 +158,7 @@ data class UIDensityTokens(
                 iconLg = (20 * s).dp,
                 tabBarHeight = (68 * s).dp,
                 pluginTabBarReserve = (74 * s).dp,
-                listCellPaddingVertical = 8.dp,
+                listCellPaddingVertical = (8 * s).dp,
                 listCellGap = (8 * s).dp,
                 welcomeEntryCardHeight = (76 * s).dp,
                 elevationSm = (3 * s).dp,

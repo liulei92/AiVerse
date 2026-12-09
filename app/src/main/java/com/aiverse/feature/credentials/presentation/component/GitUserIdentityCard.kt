@@ -1,5 +1,6 @@
 package com.aiverse.feature.credentials.presentation.component
 
+import com.aiverse.core.theme.LocalUIDensityTokens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -43,11 +44,12 @@ internal fun GitUserIdentityCard(
     globalHint: String,
     onSave: (name: String, email: String, repoUrl: String) -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     var name by remember(initialName) { mutableStateOf(initialName) }
     var email by remember(initialEmail) { mutableStateOf(initialEmail) }
     var repoUrl by remember(initialRepoUrl) { mutableStateOf(initialRepoUrl) }
 
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+    Column(verticalArrangement = Arrangement.spacedBy(t.md)) {
         SettingsGroupHeader(stringResource(R.string.git_identity_title))
         AppTextField(
             value = name,
@@ -69,14 +71,14 @@ internal fun GitUserIdentityCard(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
         )
 
-        Spacer(Modifier.height(Spacing.xs))
+        Spacer(Modifier.height(t.xs))
 
         Button(
             onClick = { onSave(name.trim(), email.trim(), repoUrl.trim()) },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(46.dp),
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(t.rMdLarge),
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary

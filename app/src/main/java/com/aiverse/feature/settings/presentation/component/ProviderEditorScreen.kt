@@ -1,5 +1,6 @@
 package com.aiverse.feature.settings.presentation.component
 
+import com.aiverse.core.theme.LocalUIDensityTokens
 import com.aiverse.feature.onboarding.domain.OnboardingStep
 import com.aiverse.feature.onboarding.presentation.onboardingTarget
 import androidx.activity.compose.BackHandler
@@ -201,6 +202,7 @@ fun ProviderEditorScreen(
     onOnboardingModelAdded: (() -> Unit)? = null,
     onOnboardingDismissFetchDialog: (() -> Unit)? = null
 ) {
+    val t = LocalUIDensityTokens.current
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val presetType by remember {
@@ -494,9 +496,9 @@ fun ProviderEditorScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .verticalScroll(configScrollState)
-                            .padding(horizontal = Spacing.lg)
+                            .padding(horizontal = t.lg)
                             .padding(bottom = 70.dp),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                        verticalArrangement = Arrangement.spacedBy(t.sm)
                     ) {
                     // ── 基本信息 ──
                     SettingsGroupHeader(text = stringResource(R.string.provider_section_basic))
@@ -597,7 +599,7 @@ fun ProviderEditorScreen(
                             text = stringResource(R.string.provider_max_concurrent_requests_desc),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.xs)
+                            modifier = Modifier.padding(horizontal = t.lg, vertical = t.xs)
                         )
                         SettingsDivider()
                         ProviderSwitchRow(
@@ -715,7 +717,7 @@ fun ProviderEditorScreen(
                             text = stringResource(R.string.provider_dashboard_intro),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm)
+                            modifier = Modifier.padding(horizontal = t.lg, vertical = t.sm)
                         )
                         SettingsDivider()
                         ProviderTextFieldRow(
@@ -759,7 +761,7 @@ fun ProviderEditorScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = Spacing.lg, vertical = 11.dp),
+                                .padding(horizontal = t.lg, vertical = 11.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
@@ -775,7 +777,7 @@ fun ProviderEditorScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            Spacer(Modifier.width(Spacing.sm))
+                            Spacer(Modifier.width(t.sm))
                             IconButton(
                                 onClick = {
                                     focusManager.clearFocus()
@@ -835,12 +837,12 @@ fun ProviderEditorScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = Spacing.lg)
+                        .padding(horizontal = t.lg)
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = Spacing.md, end = Spacing.xs, top = Spacing.sm, bottom = Spacing.sm),
+                            .padding(start = t.md, end = t.xs, top = t.sm, bottom = t.sm),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (isSelectionMode) {
@@ -876,7 +878,7 @@ fun ProviderEditorScreen(
                                 )
                             ) {
                                 Icon(FeatherIcons.Play, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(Spacing.xs))
+                                Spacer(Modifier.width(t.xs))
                                 Text(stringResource(R.string.provider_models_batch_test), style = MaterialTheme.typography.labelMedium)
                             }
                             TextButton(
@@ -887,7 +889,7 @@ fun ProviderEditorScreen(
                                 )
                             ) {
                                 Icon(FeatherIcons.Trash2, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(Spacing.xs))
+                                Spacer(Modifier.width(t.xs))
                                 Text(stringResource(R.string.provider_models_batch_delete), style = MaterialTheme.typography.labelMedium)
                             }
                             TextButton(
@@ -919,7 +921,7 @@ fun ProviderEditorScreen(
                                 modifier = Modifier.onboardingTarget(OnboardingStep.PROVIDER_FETCH_MODELS)
                             ) {
                                 Icon(FeatherIcons.DownloadCloud, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(Spacing.xs))
+                                Spacer(Modifier.width(t.xs))
                                 Text(stringResource(R.string.provider_fetch_models))
                             }
                         }
@@ -929,12 +931,12 @@ fun ProviderEditorScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxWidth()
-                                .padding(vertical = Spacing.xl),
+                                .padding(vertical = t.xl),
                             contentAlignment = Alignment.Center
                         ) {
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                                verticalArrangement = Arrangement.spacedBy(t.sm)
                             ) {
                                 Text(
                                     text = stringResource(R.string.provider_no_models),
@@ -965,13 +967,13 @@ fun ProviderEditorScreen(
                                     val isFirst = index == 0
                                     val isLast = index == models.lastIndex
                                     val shape = if (isDragging) {
-                                        RoundedCornerShape(Radius.lg)
+                                        RoundedCornerShape(t.rLg)
                                     } else {
                                         RoundedCornerShape(
-                                            topStart = if (isFirst) Radius.lg else 0.dp,
-                                            topEnd = if (isFirst) Radius.lg else 0.dp,
-                                            bottomStart = if (isLast) Radius.lg else 0.dp,
-                                            bottomEnd = if (isLast) Radius.lg else 0.dp
+                                            topStart = if (isFirst) t.lg else 0.dp,
+                                            topEnd = if (isFirst) t.lg else 0.dp,
+                                            bottomStart = if (isLast) t.lg else 0.dp,
+                                            bottomEnd = if (isLast) t.lg else 0.dp
                                         )
                                     }
                                     val dragScale by animateFloatAsState(
@@ -1248,6 +1250,7 @@ private fun AddModelSheet(
     onSave: (String, ModelMetadata) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val configuration = LocalConfiguration.current
@@ -1425,7 +1428,7 @@ private fun AddModelSheet(
 
                 SectionLabel(stringResource(R.string.provider_model_capabilities))
                 Card(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(t.rMdLarge),
                     colors = CardDefaults.cardColors(
                         // 中性浅灰，避免 surfaceVariant 在蓝调主题下偏蓝。
                         containerColor = MaterialTheme.semanticColors.mutedSurface
@@ -1467,7 +1470,7 @@ private fun AddModelSheet(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Card(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(t.rMdLarge),
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.semanticColors.mutedSurface
                         ),
@@ -1510,7 +1513,7 @@ private fun AddModelSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
-                    .padding(top = 12.dp, bottom = Spacing.xl)
+                    .padding(top = 12.dp, bottom = t.xl)
                     .navigationBarsPadding()
             ) {
                 Button(
@@ -1544,7 +1547,7 @@ private fun AddModelSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(44.dp),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(t.rMdLarge)
                 ) {
                     Icon(FeatherIcons.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
@@ -1584,11 +1587,12 @@ private fun ReasoningEffort.reasoningLabelRes(): Int = when (this) {
 /** 思考档位多选行：勾选表示该模型真实支持这一档。 */
 @Composable
 private fun ReasoningLevelRow(title: String, checked: Boolean, onToggle: () -> Unit) {
+    val t = LocalUIDensityTokens.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onToggle)
-            .padding(horizontal = Spacing.lg, vertical = 12.dp),
+            .padding(horizontal = t.lg, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -1611,12 +1615,13 @@ private fun ReasoningLevelRow(title: String, checked: Boolean, onToggle: () -> U
 /** 分段组小标题：灰色小字、紧凑间距，直接铺在弹窗背景上（无卡片）。 */
 @Composable
 private fun SectionLabel(text: String) {
+    val t = LocalUIDensityTokens.current
     Text(
         text = text,
         style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
         fontWeight = FontWeight.Normal,
         color = MaterialTheme.semanticColors.subtleText,
-        modifier = Modifier.padding(start = Spacing.md, top = Spacing.sm, bottom = Spacing.xs)
+        modifier = Modifier.padding(start = t.md, top = t.sm, bottom = t.xs)
     )
 }
 
@@ -1686,6 +1691,7 @@ private fun FetchModelsDialog(
     onOnboardingModelAdded: (() -> Unit)? = null,
     onOnboardingDismissFetchDialog: (() -> Unit)? = null
 ) {
+    val t = LocalUIDensityTokens.current
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState()
     var searchQuery by remember { mutableStateOf("") }
@@ -1725,14 +1731,14 @@ private fun FetchModelsDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.lg)
-                .padding(bottom = Spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                .padding(horizontal = t.lg)
+                .padding(bottom = t.lg),
+            verticalArrangement = Arrangement.spacedBy(t.sm)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+                    .padding(horizontal = t.lg, vertical = t.sm),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -1744,14 +1750,14 @@ private fun FetchModelsDialog(
                 if (availableNewModels.isNotEmpty()) {
                     TextButton(
                         onClick = { showAddAllConfirm = true },
-                        contentPadding = PaddingValues(horizontal = Spacing.sm, vertical = 0.dp)
+                        contentPadding = PaddingValues(horizontal = t.sm, vertical = 0.dp)
                     ) {
                         Icon(
                             imageVector = FeatherIcons.Plus,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp)
                         )
-                        Spacer(Modifier.width(Spacing.xs))
+                        Spacer(Modifier.width(t.xs))
                         Text(
                             text = stringResource(R.string.provider_add_all_models),
                             style = MaterialTheme.typography.labelMedium
@@ -1764,7 +1770,7 @@ private fun FetchModelsDialog(
                 query = searchQuery,
                 onQueryChange = { searchQuery = it },
                 placeholder = stringResource(R.string.provider_filter_models_hint),
-                modifier = Modifier.padding(horizontal = Spacing.lg)
+                modifier = Modifier.padding(horizontal = t.lg)
             )
 
             when (fetchState) {
@@ -1781,7 +1787,7 @@ private fun FetchModelsDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 180.dp, max = 420.dp),
-                            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                            verticalArrangement = Arrangement.spacedBy(t.sm)
                         ) {
                             grouped.forEach { (brandKey, models) ->
                                 item(key = "header_$brandKey") {
@@ -1830,11 +1836,11 @@ private fun FetchModelsDialog(
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(8.dp))
+                                        .clip(RoundedCornerShape(t.rSm))
                                         .then(
                                             if (debugInfo != null) Modifier.clickable { showDebugSheet = true } else Modifier
                                         )
-                                        .padding(horizontal = Spacing.md, vertical = Spacing.sm)
+                                        .padding(horizontal = t.md, vertical = t.sm)
                                 ) {
                                     Icon(
                                         imageVector = FeatherIcons.AlertCircle,
@@ -1842,7 +1848,7 @@ private fun FetchModelsDialog(
                                         tint = MaterialTheme.colorScheme.error,
                                         modifier = Modifier.size(16.dp)
                                     )
-                                    Spacer(Modifier.width(Spacing.xs))
+                                    Spacer(Modifier.width(t.xs))
                                     Text(
                                         text = displayMsg,
                                         style = MaterialTheme.typography.bodyMedium,
@@ -1887,7 +1893,7 @@ private fun FetchModelsDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 360.dp, max = 420.dp),
-                            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                            verticalArrangement = Arrangement.spacedBy(t.sm)
                         ) {
                             grouped.forEach { (brandKey, models) ->
                                 item(key = "header_$brandKey") {
@@ -1976,6 +1982,7 @@ private fun FetchModelsDialog(
 /** 拉取模型加载骨架屏：模拟品牌标题 + 模型行占位块，避免加载时空白/转圈。 */
 @Composable
 private fun FetchModelsSkeleton() {
+    val t = LocalUIDensityTokens.current
     val block = if (MaterialTheme.colorScheme.background.luminance() > 0.5f) {
         MaterialTheme.semanticColors.subtleBorder
     } else {
@@ -1985,14 +1992,14 @@ private fun FetchModelsSkeleton() {
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 360.dp),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+        verticalArrangement = Arrangement.spacedBy(t.sm)
     ) {
         repeat(3) {
             SkeletonBlock(
                 width = 80.dp,
                 height = 14.dp,
                 color = block,
-                modifier = Modifier.padding(horizontal = Spacing.md)
+                modifier = Modifier.padding(horizontal = t.md)
             )
             SettingsGroup {
                 repeat(3) { idx ->
@@ -2002,11 +2009,11 @@ private fun FetchModelsSkeleton() {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = Spacing.lg, vertical = 10.dp),
+                            .padding(horizontal = t.lg, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        SkeletonBlock(width = 24.dp, height = 24.dp, color = block, shape = RoundedCornerShape(8.dp))
-                        Spacer(Modifier.width(Spacing.md))
+                        SkeletonBlock(width = 24.dp, height = 24.dp, color = block, shape = RoundedCornerShape(t.rSm))
+                        Spacer(Modifier.width(t.md))
                         Column(
                             modifier = Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -2055,6 +2062,7 @@ private fun ProviderTextFieldRow(
     keyboardType: KeyboardType = KeyboardType.Text,
     trailing: (@Composable () -> Unit)? = null
 ) {
+    val t = LocalUIDensityTokens.current
     AppTextField(
         value = value,
         onValueChange = onValueChange,
@@ -2066,7 +2074,7 @@ private fun ProviderTextFieldRow(
         trailingIcon = trailing,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = Spacing.lg, vertical = Spacing.xs)
+            .padding(horizontal = t.lg, vertical = t.xs)
     )
 }
 
@@ -2078,10 +2086,11 @@ private fun ProviderSwitchRow(
     onCheckedChange: (Boolean) -> Unit,
     subtitle: String? = null
 ) {
+    val t = LocalUIDensityTokens.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = Spacing.lg, vertical = 11.dp),
+            .padding(horizontal = t.lg, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -2115,6 +2124,7 @@ private fun ProviderBalanceInfoRow(
     viewModel: SettingsViewModel,
     initialConfig: BalanceConfig
 ) {
+    val t = LocalUIDensityTokens.current
     var expand by remember { mutableStateOf(false) }
     var config by remember(initialConfig) { mutableStateOf(initialConfig) }
     val balanceResults by viewModel.balanceResults.collectAsStateWithLifecycle()
@@ -2141,7 +2151,7 @@ private fun ProviderBalanceInfoRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.lg, vertical = 11.dp),
+                .padding(horizontal = t.lg, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
@@ -2150,7 +2160,7 @@ private fun ProviderBalanceInfoRow(
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp)
             )
-            Spacer(Modifier.width(Spacing.sm))
+            Spacer(Modifier.width(t.sm))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.provider_balance_info_title),
@@ -2183,9 +2193,9 @@ private fun ProviderBalanceInfoRow(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = Spacing.lg)
-                    .padding(bottom = Spacing.md),
-                verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                    .padding(horizontal = t.lg)
+                    .padding(bottom = t.md),
+                verticalArrangement = Arrangement.spacedBy(t.sm)
             ) {
                 AppTextField(
                     value = config.urlTemplate,
@@ -2196,7 +2206,7 @@ private fun ProviderBalanceInfoRow(
                 config.headers.forEachIndexed { index, header ->
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+                        horizontalArrangement = Arrangement.spacedBy(t.xs)
                     ) {
                         AppTextField(
                             value = header.name,
@@ -2310,6 +2320,7 @@ private fun ProviderTypeSelectionSheet(
     onSelected: (ProviderType) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     val sheetState = rememberModalBottomSheetState()
     AdaptiveModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -2319,15 +2330,15 @@ private fun ProviderTypeSelectionSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = Spacing.xl)
+                .padding(bottom = t.xl)
         ) {
             Text(
                 text = stringResource(R.string.provider_section_type),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
-                    .padding(horizontal = Spacing.lg)
-                    .padding(bottom = Spacing.md)
+                    .padding(horizontal = t.lg)
+                    .padding(bottom = t.md)
             )
             ProviderType.entries.forEach { providerType ->
                 val isSelected = providerType == selected
@@ -2341,7 +2352,7 @@ private fun ProviderTypeSelectionSheet(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                            .padding(horizontal = t.lg, vertical = t.md),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
@@ -2396,6 +2407,7 @@ private fun ProviderKeysPage(
     onSetCooldownMinutes: (Int) -> Unit,
     onSetSwitchStatusCodes: (String) -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     // 行稳定 id：Key 值可被就地编辑，不能拿它当 LazyColumn 的 key，否则每敲一个字都换一次身份、输入框会失焦。
     val rowIds = remember { mutableStateListOf<Int>().apply { keys.indices.forEach { add(it) } } }
     var nextRowId by remember { mutableIntStateOf(keys.size) }
@@ -2467,8 +2479,8 @@ private fun ProviderKeysPage(
                 .fillMaxSize()
                 .padding(padding)
                 .imePadding(),
-            contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.xl),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+            contentPadding = PaddingValues(start = t.lg, end = t.lg, bottom = t.xl),
+            verticalArrangement = Arrangement.spacedBy(t.sm)
         ) {
             item {
                 SettingsGroupHeader(text = stringResource(R.string.provider_multi_key_list))
@@ -2623,6 +2635,7 @@ private fun ProviderKeyCard(
     onWeightChange: (Int) -> Unit,
     dragModifier: Modifier
 ) {
+    val t = LocalUIDensityTokens.current
     var valueVisible by remember { mutableStateOf(false) }
     val sortDescription = stringResource(R.string.provider_sort_long_press)
 
@@ -2631,7 +2644,7 @@ private fun ProviderKeyCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .then(dragModifier)
-                .padding(start = Spacing.lg, end = Spacing.md, top = 11.dp, bottom = 11.dp)
+                .padding(start = t.lg, end = t.md, top = 11.dp, bottom = 11.dp)
                 .semantics { contentDescription = sortDescription },
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -2645,17 +2658,17 @@ private fun ProviderKeyCard(
                     text = stringResource(R.string.provider_multi_key_weight_value, key.weight),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.semanticColors.subtleText,
-                    modifier = Modifier.padding(start = Spacing.xs)
+                    modifier = Modifier.padding(start = t.xs)
                 )
             } else if (key.weight <= 0) {
                 Text(
                     text = stringResource(R.string.provider_multi_key_disabled),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.semanticColors.warning,
-                    modifier = Modifier.padding(start = Spacing.xs)
+                    modifier = Modifier.padding(start = t.xs)
                 )
             }
-            Spacer(Modifier.width(Spacing.sm))
+            Spacer(Modifier.width(t.sm))
             Text(
                 text = key.value.maskedKeyPreview(),
                 style = MaterialTheme.typography.bodyMedium,
@@ -2718,7 +2731,7 @@ private fun ProviderKeyCard(
                     text = stringResource(R.string.provider_multi_key_weight_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.md)
+                    modifier = Modifier.padding(start = t.lg, end = t.lg, bottom = t.md)
                 )
             }
         }
@@ -2741,10 +2754,11 @@ private fun StepperRow(
     onDecrease: () -> Unit,
     onIncrease: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = Spacing.lg, end = Spacing.sm, top = 11.dp, bottom = 11.dp),
+            .padding(start = t.lg, end = t.sm, top = 11.dp, bottom = 11.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -2771,7 +2785,7 @@ private fun StepperRow(
             text = valueText,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = Spacing.xs)
+            modifier = Modifier.padding(horizontal = t.xs)
         )
         IconButton(onClick = onIncrease, modifier = Modifier.size(32.dp)) {
             Icon(
@@ -2791,6 +2805,7 @@ private fun ScriptPickerBottomSheet(
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     AdaptiveModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(),
@@ -2799,7 +2814,7 @@ private fun ScriptPickerBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = Spacing.xl)
+                .padding(bottom = t.xl)
         ) {
             Text(
                 text = stringResource(R.string.provider_dashboard_select_title),
@@ -2807,23 +2822,23 @@ private fun ScriptPickerBottomSheet(
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
-                    .padding(horizontal = Spacing.lg)
-                    .padding(bottom = Spacing.sm)
+                    .padding(horizontal = t.lg)
+                    .padding(bottom = t.sm)
             )
             Text(
                 text = stringResource(R.string.provider_dashboard_script_desc),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
-                    .padding(horizontal = Spacing.lg)
-                    .padding(bottom = Spacing.md)
+                    .padding(horizontal = t.lg)
+                    .padding(bottom = t.md)
             )
 
             if (scripts.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(Spacing.xl),
+                        .padding(t.xl),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -2841,7 +2856,7 @@ private fun ScriptPickerBottomSheet(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                                .padding(horizontal = t.lg, vertical = t.md),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
@@ -2850,7 +2865,7 @@ private fun ScriptPickerBottomSheet(
                                 modifier = Modifier.size(20.dp),
                                 tint = MaterialTheme.colorScheme.primary
                             )
-                            Spacer(Modifier.width(Spacing.md))
+                            Spacer(Modifier.width(t.md))
                             Text(
                                 text = scriptName,
                                 style = MaterialTheme.typography.bodyLarge,
@@ -2872,6 +2887,7 @@ private fun RawOutputBottomSheet(
     rawOutput: String,
     onDismiss: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     val clipboard = LocalClipboard.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -2886,9 +2902,9 @@ private fun RawOutputBottomSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = Spacing.lg)
-                .padding(bottom = Spacing.xl),
-            verticalArrangement = Arrangement.spacedBy(Spacing.md)
+                .padding(horizontal = t.lg)
+                .padding(bottom = t.xl),
+            verticalArrangement = Arrangement.spacedBy(t.md)
         ) {
             // 顶栏：标题 + 复制按钮
             Row(
@@ -2922,7 +2938,7 @@ private fun RawOutputBottomSheet(
 
             // 原始输出内容容器
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(t.rMdLarge),
                 color = MaterialTheme.semanticColors.mutedSurface,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -2932,7 +2948,7 @@ private fun RawOutputBottomSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
-                        .padding(Spacing.md)
+                        .padding(t.md)
                 ) {
                     Text(
                         text = rawOutput,
@@ -2954,6 +2970,7 @@ private fun DashboardTestResultBox(
     state: ProviderDashboardState,
     providerName: String = ""
 ) {
+    val t = LocalUIDensityTokens.current
     var lastSuccessResult by remember { mutableStateOf<ProviderDashboardResult?>(null) }
     var lastError by remember { mutableStateOf<String?>(null) }
     var lastRawOutput by remember { mutableStateOf("") }
@@ -2989,13 +3006,13 @@ private fun DashboardTestResultBox(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
-        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+            .padding(horizontal = t.lg, vertical = t.sm),
+        verticalArrangement = Arrangement.spacedBy(t.xs)
     ) {
         if (lastSuccessResult != null) {
             val card = lastSuccessResult!!.card
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(t.rMdLarge),
                 color = MaterialTheme.semanticColors.mutedSurface,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -3006,9 +3023,9 @@ private fun DashboardTestResultBox(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(t.rMdLarge))
                             .clickable { isExpanded = true }
-                            .padding(start = Spacing.md, top = 8.dp, bottom = 8.dp, end = Spacing.xs),
+                            .padding(start = t.md, top = 8.dp, bottom = 8.dp, end = t.xs),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (providerName.isNotBlank()) {
@@ -3017,7 +3034,7 @@ private fun DashboardTestResultBox(
                                 style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp),
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.padding(end = Spacing.md)
+                                modifier = Modifier.padding(end = t.md)
                             )
                         }
                         Box(modifier = Modifier.weight(1f)) {
@@ -3056,8 +3073,8 @@ private fun DashboardTestResultBox(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(Spacing.md),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                            .padding(t.md),
+                        verticalArrangement = Arrangement.spacedBy(t.sm)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -3108,10 +3125,10 @@ private fun DashboardTestResultBox(
         } else if (lastError != null) {
             Surface(
                 color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(t.rMdLarge),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(Spacing.md)) {
+                Column(modifier = Modifier.padding(t.md)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.Top,
@@ -3120,7 +3137,7 @@ private fun DashboardTestResultBox(
                         Row(
                             modifier = Modifier.weight(1f),
                             verticalAlignment = Alignment.Top,
-                            horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                            horizontalArrangement = Arrangement.spacedBy(t.sm)
                         ) {
                             Icon(
                                 imageVector = FeatherIcons.AlertCircle,
@@ -3164,9 +3181,9 @@ private fun DashboardTestResultBox(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = Spacing.xs),
+                    .padding(vertical = t.xs),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                horizontalArrangement = Arrangement.spacedBy(t.sm)
             ) {
                 CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                 Text(
@@ -3193,6 +3210,7 @@ private fun ProviderHeadersSheet(
     headers: SnapshotStateList<Pair<String, String>>,
     onDismiss: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val configuration = LocalConfiguration.current
     val screenHeight = configuration.screenHeightDp.dp
@@ -3261,12 +3279,12 @@ private fun ProviderHeadersSheet(
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = Spacing.md)
+                            .padding(vertical = t.md)
                     )
                 } else {
                     headers.forEachIndexed { index, (name, value) ->
                         Card(
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(t.rMdLarge),
                             colors = CardDefaults.cardColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
                             ),
@@ -3314,7 +3332,7 @@ private fun ProviderHeadersSheet(
                         }
                     }
                 }
-                Spacer(Modifier.height(Spacing.xs))
+                Spacer(Modifier.height(t.xs))
             }
 
             // 底部：添加一行 + 完成按钮。
@@ -3322,13 +3340,13 @@ private fun ProviderHeadersSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
-                    .padding(bottom = Spacing.xl)
+                    .padding(bottom = t.xl)
                     .navigationBarsPadding(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Surface(
                     onClick = { headers.add("" to "") },
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(t.rMd),
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -3343,7 +3361,7 @@ private fun ProviderHeadersSheet(
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(16.dp)
                         )
-                        Spacer(Modifier.width(Spacing.xs))
+                        Spacer(Modifier.width(t.xs))
                         Text(
                             text = stringResource(R.string.provider_headers_add),
                             style = MaterialTheme.typography.bodyMedium,
@@ -3356,7 +3374,7 @@ private fun ProviderHeadersSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(44.dp),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(t.rMdLarge)
                 ) {
                     Text(stringResource(R.string.common_done))
                 }
@@ -3372,6 +3390,7 @@ private fun ProviderScriptParamsSheet(
     params: SnapshotStateList<Pair<String, String>>,
     onDismiss: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val configuration = LocalConfiguration.current
     val screenHeight = configuration.screenHeightDp.dp
@@ -3440,12 +3459,12 @@ private fun ProviderScriptParamsSheet(
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = Spacing.md)
+                            .padding(vertical = t.md)
                     )
                 } else {
                     params.forEachIndexed { index, (k, v) ->
                         Card(
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(t.rMdLarge),
                             colors = CardDefaults.cardColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
                             ),
@@ -3493,7 +3512,7 @@ private fun ProviderScriptParamsSheet(
                         }
                     }
                 }
-                Spacer(Modifier.height(Spacing.xs))
+                Spacer(Modifier.height(t.xs))
             }
 
             // 底部：添加一行 + 完成按钮。
@@ -3501,13 +3520,13 @@ private fun ProviderScriptParamsSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
-                    .padding(bottom = Spacing.xl)
+                    .padding(bottom = t.xl)
                     .navigationBarsPadding(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Surface(
                     onClick = { params.add("" to "") },
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(t.rMd),
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -3522,7 +3541,7 @@ private fun ProviderScriptParamsSheet(
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(16.dp)
                         )
-                        Spacer(Modifier.width(Spacing.xs))
+                        Spacer(Modifier.width(t.xs))
                         Text(
                             text = stringResource(R.string.provider_script_param_add),
                             style = MaterialTheme.typography.bodyMedium,
@@ -3535,7 +3554,7 @@ private fun ProviderScriptParamsSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(44.dp),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(t.rMdLarge)
                 ) {
                     Text(stringResource(R.string.common_done))
                 }

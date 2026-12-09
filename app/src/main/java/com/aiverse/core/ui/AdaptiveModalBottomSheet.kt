@@ -139,7 +139,8 @@ fun AdaptiveModalBottomSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     sheetState: SheetState = rememberModalBottomSheetState(),
-    shape: Shape = BottomSheetDefaults.ExpandedShape,
+    // null 时按密度令牌回落 RoundedCornerShape(t.rXl)：默认参数里读不到 CompositionLocal。
+    shape: Shape? = null,
     containerColor: Color = glassOr(MaterialTheme.semanticColors.surfaceGlass, MaterialTheme.colorScheme.surface),
     contentColor: Color = contentColorFor(containerColor),
     tonalElevation: Dp = BottomSheetDefaults.Elevation,
@@ -152,13 +153,14 @@ fun AdaptiveModalBottomSheet(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val t = LocalUIDensityTokens.current
+    val resolvedShape = shape ?: RoundedCornerShape(t.rXl)
     if (isCompactWidth()) {
         val flingFix = rememberSheetFlingFix(sheetState)
         ModalBottomSheet(
             onDismissRequest = onDismissRequest,
             modifier = modifier,
             sheetState = sheetState,
-            shape = shape,
+            shape = resolvedShape,
             containerColor = containerColor,
             contentColor = contentColor,
             tonalElevation = tonalElevation,
@@ -184,9 +186,9 @@ fun AdaptiveModalBottomSheet(
             GlassBlurWindow()
             Surface(
                 modifier = modifier
-                    .widthIn(min = 280.dp, max = dialogMaxWidth)
+                    .widthIn(min = t.scale(280), max = dialogMaxWidth)
                     .fillMaxWidth()
-                    .padding(horizontal = Spacing.lg, vertical = Spacing.xl)
+                    .padding(horizontal = t.lg, vertical = t.xl)
                     .heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.85f).dp),
                 shape = RoundedCornerShape(t.rXl),
                 color = containerColor,
@@ -196,7 +198,7 @@ fun AdaptiveModalBottomSheet(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = Spacing.md)
+                        .padding(top = t.md)
                 ) {
                     content()
                 }

@@ -65,7 +65,7 @@ fun AppSwitch(
 
     // 滑块位移
     val thumbOffset by animateDpAsState(
-        targetValue = if (checked) (if (hyperOS) 22.dp else 20.dp) else 2.dp,
+        targetValue = if (checked) (if (hyperOS) t.scale(22) else t.scale(20)) else t.scale(2),
         animationSpec = spring(
             dampingRatio = 0.8f,
             stiffness = Spring.StiffnessMediumLow
@@ -90,7 +90,7 @@ fun AppSwitch(
         modifier = modifier
             .alpha(if (enabled) 1f else 0.4f)
             .then(toggleModifier)
-            .size(width = if (hyperOS) 50.dp else 42.dp, height = if (hyperOS) 30.dp else 24.dp)
+            .size(width = if (hyperOS) t.scale(50) else t.scale(42), height = if (hyperOS) t.scale(30) else t.scale(24))
             .clip(RoundedCornerShape(if (hyperOS) t.buttonCorner * 1.5f else t.rMdLarge))
             .background(animatedTrackColor),
         contentAlignment = Alignment.CenterStart
@@ -98,8 +98,8 @@ fun AppSwitch(
         Box(
             modifier = Modifier
                 .offset(x = thumbOffset)
-                .size(if (hyperOS) 26.dp else 20.dp)
-                .shadow(elevation = if (hyperOS) 1.dp else 2.dp, shape = CircleShape)
+                .size(if (hyperOS) t.scale(26) else t.scale(20))
+                .shadow(elevation = if (hyperOS) t.scale(1) else t.scale(2), shape = CircleShape)
                 .background(thumbColor, CircleShape)
         )
     }

@@ -1,5 +1,6 @@
 package com.aiverse.feature.git.presentation.component
 
+import com.aiverse.core.ui.AppTextField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -58,35 +59,35 @@ internal fun GitIssueCreateSheet(
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface
             )
-            OutlinedTextField(
+            AppTextField(
                 value = title,
                 onValueChange = { title = it },
-                label = { Text(stringResource(R.string.git_issue_create_name)) },
+                label = stringResource(R.string.git_issue_create_name),
                 singleLine = true,
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth()
             )
-            OutlinedTextField(
+            AppTextField(
                 value = body,
                 onValueChange = { body = it },
-                label = { Text(stringResource(R.string.git_issue_create_body)) },
+                label = stringResource(R.string.git_issue_create_body),
                 enabled = !busy,
                 minLines = 4,
                 maxLines = 8,
                 modifier = Modifier.fillMaxWidth()
             )
-            OutlinedTextField(
+            AppTextField(
                 value = labels,
                 onValueChange = { labels = it },
-                label = { Text(stringResource(R.string.git_issue_create_labels)) },
+                label = stringResource(R.string.git_issue_create_labels),
                 singleLine = true,
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth()
             )
-            OutlinedTextField(
+            AppTextField(
                 value = assignees,
                 onValueChange = { assignees = it },
-                label = { Text(stringResource(R.string.git_issue_create_assignees)) },
+                label = stringResource(R.string.git_issue_create_assignees),
                 singleLine = true,
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth()

@@ -1,5 +1,6 @@
 package com.aiverse.feature.settings.presentation.component
 
+import com.aiverse.core.theme.LocalUIDensityTokens
 import android.content.ClipData
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -127,6 +128,7 @@ internal fun LogSection(
     onLoadAiDetail: (Int) -> Unit,
     onRefresh: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     var showFileSheet by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var searchMode by remember { mutableStateOf(LogSearchMode.FILTER) }
@@ -192,13 +194,13 @@ internal fun LogSection(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = Spacing.lg, vertical = Spacing.xs),
-            verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                .padding(horizontal = t.lg, vertical = t.xs),
+            verticalArrangement = Arrangement.spacedBy(t.xs)
         ) {
             // ── 1. 文件选择 + 记录等级药丸 ──
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(t.sm),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 LogFilePickerPill(
@@ -217,7 +219,7 @@ internal fun LogSection(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+                horizontalArrangement = Arrangement.spacedBy(t.xs)
             ) {
                 ModelSearchField(
                     query = query,
@@ -258,7 +260,7 @@ internal fun LogSection(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                horizontalArrangement = Arrangement.spacedBy(t.sm)
             ) {
                 when (state.source) {
                     LogSourceTab.APP -> AppFilterChipsRow(
@@ -295,7 +297,7 @@ internal fun LogSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(t.rLg),
                 color = MaterialTheme.semanticColors.cardSurface,
                 border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
             ) {
@@ -310,7 +312,7 @@ internal fun LogSection(
                     state.error != null -> Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(Spacing.lg),
+                            .padding(t.lg),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -385,17 +387,18 @@ private fun LogFilePickerPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val t = LocalUIDensityTokens.current
     Surface(
         onClick = onClick,
         enabled = hasFiles,
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(t.rMdLarge),
         color = MaterialTheme.semanticColors.cardSurface
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.md, vertical = 9.dp),
+                .padding(horizontal = t.md, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
@@ -438,10 +441,11 @@ private fun LogLevelPill(
     level: LogLevel,
     onClick: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     val color = logLevelColor(level)
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(t.rMdLarge),
         color = MaterialTheme.semanticColors.cardSurface,
         border = BorderStroke(0.5.dp, color.copy(alpha = 0.35f))
     ) {
@@ -606,9 +610,10 @@ private fun FilterPillChip(
     accentColor: Color,
     onClick: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(Radius.pill),
+        shape = RoundedCornerShape(t.rPill),
         color = if (selected) accentColor.copy(alpha = 0.16f) else MaterialTheme.semanticColors.cardSurface,
         border = if (selected) BorderStroke(0.5.dp, accentColor.copy(alpha = 0.4f)) else null
     ) {
@@ -628,8 +633,9 @@ private fun RemovableFilterChip(
     label: String,
     onClear: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     Surface(
-        shape = RoundedCornerShape(Radius.pill),
+        shape = RoundedCornerShape(t.rPill),
         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
     ) {
         Row(
@@ -661,6 +667,7 @@ private fun RemovableFilterChip(
 /** 放在筛选行最右侧的紧凑复制按钮。 */
 @Composable
 private fun CompactCopyButton(text: String, enabled: Boolean) {
+    val t = LocalUIDensityTokens.current
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     var copied by remember { mutableStateOf(false) }
@@ -679,7 +686,7 @@ private fun CompactCopyButton(text: String, enabled: Boolean) {
                 }
             }
         },
-        shape = RoundedCornerShape(Radius.pill),
+        shape = RoundedCornerShape(t.rPill),
         color = if (copied) {
             MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
         } else {
@@ -734,6 +741,7 @@ private fun TextLogsViewport(
     onLoadEarlier: () -> Unit,
     onRefresh: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     val isAppSource = state.source == LogSourceTab.APP
     val hasActiveFilter = query.isNotBlank() ||
         state.filterServerName != null ||
@@ -833,9 +841,9 @@ private fun TextLogsViewport(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                    .padding(horizontal = t.md, vertical = t.sm),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+                horizontalArrangement = Arrangement.spacedBy(t.xs)
             ) {
                 Text(
                     text = summary,
@@ -912,14 +920,14 @@ private fun TextLogsViewport(
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(top = Spacing.xs, bottom = 76.dp)
+                contentPadding = PaddingValues(top = t.xs, bottom = 76.dp)
             ) {
                 itemsIndexed(entries) { index, entry ->
                     if (index > 0) {
                         HorizontalDivider(
                             thickness = 0.5.dp,
                             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f),
-                            modifier = Modifier.padding(horizontal = Spacing.md)
+                            modifier = Modifier.padding(horizontal = t.md)
                         )
                     }
                     // 若搜索命中了堆栈内容，自动展开方便定位，否则由用户点开
@@ -957,8 +965,8 @@ private fun TextLogsViewport(
         Column(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = Spacing.md, bottom = 76.dp),
-            verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                .padding(end = t.md, bottom = 76.dp),
+            verticalArrangement = Arrangement.spacedBy(t.xs)
         ) {
             AnimatedVisibility(visible = showScrollTop, enter = fadeIn(), exit = fadeOut()) {
                 FloatingJumpButton(
@@ -1044,13 +1052,14 @@ private fun AiLogsViewport(
     onLoadEarlier: () -> Unit,
     onLoadDetail: (Int) -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     val recordingDisabled = currentLevel.ordinal > LogLevel.DEBUG.ordinal
 
     if (blocks.isEmpty()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = Spacing.lg)
+                .padding(horizontal = t.lg)
                 .padding(bottom = 72.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
@@ -1063,10 +1072,10 @@ private fun AiLogsViewport(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             if (!filterActive && recordingDisabled) {
-                Spacer(Modifier.height(Spacing.sm))
+                Spacer(Modifier.height(t.sm))
                 Surface(
                     onClick = onOpenLevelSheet,
-                    shape = RoundedCornerShape(Radius.pill),
+                    shape = RoundedCornerShape(t.rPill),
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                 ) {
                     Text(
@@ -1096,9 +1105,9 @@ private fun AiLogsViewport(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                .padding(horizontal = t.md, vertical = t.sm),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+            horizontalArrangement = Arrangement.spacedBy(t.xs)
         ) {
             val countText = if (state.totalLines > state.shownLines) {
                 stringResource(R.string.log_show_last_lines, blocks.size, state.totalLines)
@@ -1125,7 +1134,7 @@ private fun AiLogsViewport(
                     .fillMaxWidth()
                     .background(LogLevelColors.Warn.copy(alpha = 0.10f))
                     .clickable(onClick = onOpenLevelSheet)
-                    .padding(horizontal = Spacing.md, vertical = 6.dp),
+                    .padding(horizontal = t.md, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -1143,8 +1152,8 @@ private fun AiLogsViewport(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = Spacing.sm, end = Spacing.sm, top = Spacing.sm, bottom = 76.dp),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+            contentPadding = PaddingValues(start = t.sm, end = t.sm, top = t.sm, bottom = 76.dp),
+            verticalArrangement = Arrangement.spacedBy(t.sm)
         ) {
             items(blocks.reversed(), key = { it.seq }) { block ->
                 val expanded = block.seq in expandedSeqs
@@ -1213,6 +1222,7 @@ private fun AiLogBlockCard(
     onCopy: (String) -> Unit,
     onOpenDetail: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     val statusColor = when {
         block.isError -> LogLevelColors.Error
         block.isStream -> LogLevelColors.Debug
@@ -1229,7 +1239,7 @@ private fun AiLogBlockCard(
     val highlightColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
 
     Surface(
-        shape = RoundedCornerShape(Radius.md),
+        shape = RoundedCornerShape(t.rMd),
         color = MaterialTheme.semanticColors.capsuleSurface.copy(alpha = 0.65f),
         border = BorderStroke(
             width = if (block.isError) 1.dp else 0.5.dp,
@@ -1241,12 +1251,12 @@ private fun AiLogBlockCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onToggleExpand)
-                    .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                    .padding(horizontal = t.md, vertical = t.sm),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+                horizontalArrangement = Arrangement.spacedBy(t.xs)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(4.dp),
+                    shape = RoundedCornerShape(t.rXs),
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
                 ) {
                     Text(
@@ -1279,7 +1289,7 @@ private fun AiLogBlockCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Surface(
-                    shape = RoundedCornerShape(4.dp),
+                    shape = RoundedCornerShape(t.rXs),
                     color = statusColor.copy(alpha = 0.14f)
                 ) {
                     Text(
@@ -1308,7 +1318,7 @@ private fun AiLogBlockCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = if (expanded) 3 else 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = Spacing.md, end = Spacing.md, bottom = Spacing.sm)
+                    modifier = Modifier.padding(start = t.md, end = t.md, bottom = t.sm)
                 )
             }
 
@@ -1321,7 +1331,7 @@ private fun AiLogBlockCard(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(Spacing.md),
+                            .padding(t.md),
                         contentAlignment = Alignment.Center
                     ) {
                         CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
@@ -1330,8 +1340,8 @@ private fun AiLogBlockCard(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(Spacing.md),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                            .padding(t.md),
+                        verticalArrangement = Arrangement.spacedBy(t.sm)
                     ) {
                         AiLogSectionBlock(
                             title = stringResource(R.string.log_ai_request_body),
@@ -1381,6 +1391,7 @@ private fun AiLogSectionBlock(
     accentError: Boolean = false,
     onCopy: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     var copied by remember { mutableStateOf(false) }
     LaunchedEffect(copied) {
         if (copied) {
@@ -1405,7 +1416,7 @@ private fun AiLogSectionBlock(
                     onCopy()
                     copied = true
                 },
-                shape = RoundedCornerShape(4.dp),
+                shape = RoundedCornerShape(t.rXs),
                 color = MaterialTheme.semanticColors.cardSurface
             ) {
                 Row(
@@ -1429,7 +1440,7 @@ private fun AiLogSectionBlock(
         }
 
         Surface(
-            shape = RoundedCornerShape(Radius.sm),
+            shape = RoundedCornerShape(t.rSm),
             color = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f),
             border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
         ) {
@@ -1447,7 +1458,7 @@ private fun AiLogSectionBlock(
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(Spacing.sm)
+                        .padding(t.sm)
                 )
             }
         }
@@ -1461,9 +1472,10 @@ private fun CompactToggleChip(
     dotColor: Color? = null,
     onClick: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(Radius.pill),
+        shape = RoundedCornerShape(t.rPill),
         color = if (active) {
             MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
         } else {
@@ -1541,6 +1553,7 @@ private fun GroupedLogItemView(
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     val highlightColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
     val rowBg = when {
         isActiveFindMatch -> MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
@@ -1559,7 +1572,7 @@ private fun GroupedLogItemView(
             .fillMaxWidth()
             .background(rowBg)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = Spacing.md, vertical = 6.dp)
+            .padding(horizontal = t.md, vertical = 6.dp)
     ) {
         if (entry.level != null) {
             // 头行：等级方标 + 时间 + Tag + 已复制图标
@@ -1584,11 +1597,11 @@ private fun GroupedLogItemView(
                     Spacer(Modifier.width(6.dp))
                     val tag = entry.tag
                     Surface(
-                        shape = RoundedCornerShape(4.dp),
+                        shape = RoundedCornerShape(t.rXs),
                         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
                         modifier = Modifier
                             .weight(1f, fill = false)
-                            .clip(RoundedCornerShape(4.dp))
+                            .clip(RoundedCornerShape(t.rXs))
                             .then(
                                 if (onTagClick != null) Modifier.clickable { onTagClick(tag) }
                                 else Modifier
@@ -1706,11 +1719,12 @@ private fun GroupedLogItemView(
 /** 单字母等级徽章（18dp × 16dp）。 */
 @Composable
 private fun LogLetterBadge(level: LogLevel) {
+    val t = LocalUIDensityTokens.current
     val color = logLevelColor(level)
     Box(
         modifier = Modifier
             .size(width = 18.dp, height = 16.dp)
-            .background(color.copy(alpha = 0.16f), RoundedCornerShape(4.dp)),
+            .background(color.copy(alpha = 0.16f), RoundedCornerShape(t.rXs)),
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -1734,6 +1748,7 @@ internal fun LogLevelSheet(
     onSelect: (LogLevel) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     AdaptiveModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -1742,7 +1757,7 @@ internal fun LogLevelSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.lg)
+                .padding(horizontal = t.lg)
         ) {
             Text(
                 text = stringResource(R.string.log_level),
@@ -1750,7 +1765,7 @@ internal fun LogLevelSheet(
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
-            Spacer(Modifier.height(Spacing.sm))
+            Spacer(Modifier.height(t.sm))
             LogLevel.entries.forEach { level ->
                 Row(
                     modifier = Modifier
@@ -1762,9 +1777,9 @@ internal fun LogLevelSheet(
                     Box(
                         modifier = Modifier
                             .size(10.dp)
-                            .background(logLevelColor(level), RoundedCornerShape(Radius.pill))
+                            .background(logLevelColor(level), RoundedCornerShape(t.rPill))
                     )
-                    Spacer(Modifier.width(Spacing.md))
+                    Spacer(Modifier.width(t.md))
                     Text(
                         text = level.name,
                         style = MaterialTheme.typography.bodyLarge,
@@ -1781,7 +1796,7 @@ internal fun LogLevelSheet(
                     }
                 }
             }
-            Spacer(Modifier.height(Spacing.xl))
+            Spacer(Modifier.height(t.xl))
         }
     }
 }
@@ -1796,6 +1811,7 @@ private fun LogFileSheet(
     onDelete: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     var pendingDeleteFile by remember { mutableStateOf<String?>(null) }
 
     AdaptiveModalBottomSheet(
@@ -1806,7 +1822,7 @@ private fun LogFileSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.lg)
+                .padding(horizontal = t.lg)
                 .verticalScroll(rememberScrollState())
         ) {
             Text(
@@ -1815,7 +1831,7 @@ private fun LogFileSheet(
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
-            Spacer(Modifier.height(Spacing.sm))
+            Spacer(Modifier.height(t.sm))
             files.forEach { item ->
                 val selected = item.fileName == selectedFileName
                 val confirming = pendingDeleteFile == item.fileName
@@ -1859,7 +1875,7 @@ private fun LogFileSheet(
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier
-                                .padding(horizontal = Spacing.xs)
+                                .padding(horizontal = t.xs)
                                 .size(18.dp)
                         )
                     }
@@ -1869,7 +1885,7 @@ private fun LogFileSheet(
                                 pendingDeleteFile = null
                                 onDelete(item.fileName)
                             },
-                            shape = RoundedCornerShape(Radius.pill),
+                            shape = RoundedCornerShape(t.rPill),
                             color = MaterialTheme.colorScheme.error.copy(alpha = 0.14f)
                         ) {
                             Text(
@@ -1895,7 +1911,7 @@ private fun LogFileSheet(
                     }
                 }
             }
-            Spacer(Modifier.height(Spacing.xl))
+            Spacer(Modifier.height(t.xl))
         }
     }
 }
@@ -1913,6 +1929,7 @@ private fun LogLineActionsSheet(
     onViewDetail: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     AdaptiveModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -1921,7 +1938,7 @@ private fun LogLineActionsSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.lg)
+                .padding(horizontal = t.lg)
         ) {
             Text(
                 text = stringResource(R.string.log_copy_menu_title),
@@ -1929,7 +1946,7 @@ private fun LogLineActionsSheet(
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
-            Spacer(Modifier.height(Spacing.sm))
+            Spacer(Modifier.height(t.sm))
             LogActionRow(
                 icon = FeatherIcons.Copy,
                 title = stringResource(R.string.log_copy_line),
@@ -1959,7 +1976,7 @@ private fun LogLineActionsSheet(
                 title = stringResource(R.string.log_view_detail),
                 onClick = onViewDetail
             )
-            Spacer(Modifier.height(Spacing.xl))
+            Spacer(Modifier.height(t.xl))
         }
     }
 }
@@ -2023,6 +2040,7 @@ private fun LogActionRow(
     title: String,
     onClick: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -2036,7 +2054,7 @@ private fun LogActionRow(
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(18.dp)
         )
-        Spacer(Modifier.width(Spacing.md))
+        Spacer(Modifier.width(t.md))
         Text(
             text = title,
             style = MaterialTheme.typography.bodyLarge,

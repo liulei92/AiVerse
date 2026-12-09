@@ -1,5 +1,6 @@
 package com.aiverse.feature.settings.presentation.component
 
+import com.aiverse.core.theme.LocalUIDensityTokens
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -85,6 +86,7 @@ internal fun SubAgentEditorScreen(
     onSaved: (String) -> Unit,
     onNavigateBack: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     var name by rememberSaveable { mutableStateOf(initial?.name ?: "") }
     var description by rememberSaveable { mutableStateOf(initial?.description ?: "") }
     var providerId by rememberSaveable { mutableStateOf(initial?.providerId ?: "") }
@@ -190,24 +192,24 @@ internal fun SubAgentEditorScreen(
                 .consumeWindowInsets(padding)
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = Spacing.lg)
-                .padding(bottom = Spacing.xl),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                .padding(horizontal = t.lg)
+                .padding(bottom = t.xl),
+            verticalArrangement = Arrangement.spacedBy(t.sm)
         ) {
             (saveState as? SubAgentSaveState.Failed)?.let { failed ->
                 Text(
                     text = stringResource(failed.error.messageRes()),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(top = Spacing.sm)
+                    modifier = Modifier.padding(top = t.sm)
                 )
             }
 
             SettingsGroupHeader(text = stringResource(R.string.subagent_editor_basic))
             SettingsGroup {
                 Column(
-                    modifier = Modifier.padding(horizontal = Spacing.lg, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.md)
+                    modifier = Modifier.padding(horizontal = t.lg, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(t.md)
                 ) {
                     AppTextField(
                         value = name,
@@ -227,7 +229,7 @@ internal fun SubAgentEditorScreen(
                     )
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                        horizontalArrangement = Arrangement.spacedBy(t.sm)
                     ) {
                         Text(
                             text = stringResource(R.string.subagent_editor_scope),
@@ -321,7 +323,7 @@ internal fun SubAgentEditorScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = Spacing.lg, vertical = 10.dp),
+                            .padding(horizontal = t.lg, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
@@ -360,7 +362,7 @@ internal fun SubAgentEditorScreen(
                     minLines = 8,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = Spacing.lg, vertical = 12.dp)
+                        .padding(horizontal = t.lg, vertical = 12.dp)
                 )
             }
         }
@@ -399,9 +401,9 @@ internal fun SubAgentEditorScreen(
                 modifier = Modifier
                     .nestedScroll(rememberSheetFlingFix(sheetState))
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = Spacing.lg)
-                    .padding(bottom = Spacing.xl),
-                verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                    .padding(horizontal = t.lg)
+                    .padding(bottom = t.xl),
+                verticalArrangement = Arrangement.spacedBy(t.sm)
             ) {
                 SettingsGroupHeader(text = stringResource(R.string.subagent_editor_effort))
                 SettingsGroup {
@@ -440,9 +442,9 @@ internal fun SubAgentEditorScreen(
                 modifier = Modifier
                     .nestedScroll(rememberSheetFlingFix(sheetState))
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = Spacing.lg)
-                    .padding(bottom = Spacing.xl),
-                verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                    .padding(horizontal = t.lg)
+                    .padding(bottom = t.xl),
+                verticalArrangement = Arrangement.spacedBy(t.sm)
             ) {
                 SettingsGroupHeader(text = stringResource(R.string.subagent_editor_mode))
                 SettingsGroup {
@@ -513,6 +515,7 @@ private fun ToolPickerSheet(
     onConfirm: (List<String>) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var query by remember { mutableStateOf("") }
     var picked by remember { mutableStateOf(selected.toSet()) }
@@ -527,9 +530,9 @@ private fun ToolPickerSheet(
     ) {
         Column(
             modifier = Modifier
-                .padding(horizontal = Spacing.lg)
-                .padding(bottom = Spacing.xl),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                .padding(horizontal = t.lg)
+                .padding(bottom = t.xl),
+            verticalArrangement = Arrangement.spacedBy(t.sm)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -595,11 +598,12 @@ private fun PickerRow(
     selected: Boolean,
     onClick: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = Spacing.lg, vertical = 11.dp),
+            .padding(horizontal = t.lg, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -613,7 +617,7 @@ private fun PickerRow(
             contentDescription = null,
             tint = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
             modifier = Modifier
-                .padding(start = Spacing.sm)
+                .padding(start = t.sm)
                 .size(18.dp)
         )
     }
@@ -621,6 +625,7 @@ private fun PickerRow(
 
 @Composable
 private fun ValueText(text: String) {
+    val t = LocalUIDensityTokens.current
     Text(
         text = text,
         style = MaterialTheme.typography.bodyMedium,
@@ -628,7 +633,7 @@ private fun ValueText(text: String) {
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         textAlign = TextAlign.End,
-        modifier = Modifier.padding(start = Spacing.sm)
+        modifier = Modifier.padding(start = t.sm)
     )
 }
 

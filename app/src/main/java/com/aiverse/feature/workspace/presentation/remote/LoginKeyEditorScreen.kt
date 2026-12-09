@@ -1,5 +1,6 @@
 package com.aiverse.feature.workspace.presentation.remote
 
+import com.aiverse.core.theme.LocalUIDensityTokens
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -72,6 +73,7 @@ fun LoginKeyEditorScreen(
     onSave: (name: String, passphrase: String, content: String) -> Unit,
     onNavigateBack: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     val isCreate = key == null
     var name by remember(key?.id) { mutableStateOf(key?.name.orEmpty()) }
     var passphrase by remember(key?.id) { mutableStateOf(key?.passphrase.orEmpty()) }
@@ -116,10 +118,10 @@ fun LoginKeyEditorScreen(
                 .padding(paddingValues)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = Spacing.lg)
-                .padding(top = Spacing.md)
+                .padding(horizontal = t.lg)
+                .padding(top = t.md)
                 .imePadding(),
-            verticalArrangement = Arrangement.spacedBy(Spacing.md)
+            verticalArrangement = Arrangement.spacedBy(t.md)
         ) {
             if (key != null) {
                 SettingsGroup {
@@ -165,7 +167,7 @@ fun LoginKeyEditorScreen(
                     textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
                 )
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                Column(verticalArrangement = Arrangement.spacedBy(t.xs)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
@@ -183,7 +185,7 @@ fun LoginKeyEditorScreen(
                     }
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(Radius.mdLarge),
+                        shape = RoundedCornerShape(t.rMdLarge),
                         color = MaterialTheme.semanticColors.cardSurface,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                     ) {
@@ -196,7 +198,7 @@ fun LoginKeyEditorScreen(
                                 .fillMaxWidth()
                                 .height(200.dp)
                                 .verticalScroll(rememberScrollState())
-                                .padding(Spacing.md)
+                                .padding(t.md)
                         )
                     }
                 }
@@ -207,10 +209,10 @@ fun LoginKeyEditorScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(44.dp),
-                shape = RoundedCornerShape(Radius.mdLarge)
+                shape = RoundedCornerShape(t.rMdLarge)
             ) {
                 Icon(FeatherIcons.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(Spacing.sm))
+                Spacer(modifier = Modifier.width(t.sm))
                 Text(
                     stringResource(R.string.common_save),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)

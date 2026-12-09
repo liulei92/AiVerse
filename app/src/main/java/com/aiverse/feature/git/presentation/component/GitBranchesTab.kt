@@ -1,5 +1,6 @@
 package com.aiverse.feature.git.presentation.component
 
+import com.aiverse.core.theme.LocalUIDensityTokens
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -97,6 +98,7 @@ internal fun BranchesTab(
     onCreateTag: (String) -> Unit,
     onDeleteTag: (String) -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     LaunchedEffect(Unit) {
         if (!branchesLoaded && !branchesLoading) {
             onLoadBranches()
@@ -212,7 +214,8 @@ internal fun BranchesTab(
                     )
                     ExposedDropdownMenu(
                         expanded = expanded,
-                        onDismissRequest = { expanded = false }
+                        onDismissRequest = { expanded = false },
+                        shape = t.fieldShape
                     ) {
                         localBranchNames.forEach { name ->
                             DropdownMenuItem(

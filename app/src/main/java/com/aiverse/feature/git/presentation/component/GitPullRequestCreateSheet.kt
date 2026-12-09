@@ -1,5 +1,6 @@
 package com.aiverse.feature.git.presentation.component
 
+import com.aiverse.core.ui.AppTextField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -95,53 +96,53 @@ internal fun GitPullRequestCreateSheet(
                     label = { Text(stringResource(R.string.git_pr_create_mode_worktree)) }
                 )
             }
-            OutlinedTextField(
+            AppTextField(
                 value = title,
                 onValueChange = { title = it },
-                label = { Text(stringResource(R.string.git_pr_create_name)) },
+                label = stringResource(R.string.git_pr_create_name),
                 singleLine = true,
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth()
             )
-            OutlinedTextField(
+            AppTextField(
                 value = body,
                 onValueChange = { body = it },
-                label = { Text(stringResource(R.string.git_pr_create_desc)) },
+                label = stringResource(R.string.git_pr_create_desc),
                 enabled = !busy,
                 minLines = 3,
                 maxLines = 6,
                 modifier = Modifier.fillMaxWidth()
             )
-            OutlinedTextField(
+            AppTextField(
                 value = base,
                 onValueChange = { base = it },
-                label = { Text(stringResource(R.string.git_pr_create_base)) },
+                label = stringResource(R.string.git_pr_create_base),
                 singleLine = true,
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth()
             )
             if (branchMode) {
-                OutlinedTextField(
+                AppTextField(
                     value = head,
                     onValueChange = { head = it },
-                    label = { Text(stringResource(R.string.git_pr_create_head)) },
+                    label = stringResource(R.string.git_pr_create_head),
                     singleLine = true,
                     enabled = !busy,
                     modifier = Modifier.fillMaxWidth()
                 )
             } else {
-                OutlinedTextField(
+                AppTextField(
                     value = newBranch,
                     onValueChange = { newBranch = it },
-                    label = { Text(stringResource(R.string.git_pr_create_new_branch)) },
+                    label = stringResource(R.string.git_pr_create_new_branch),
                     singleLine = true,
                     enabled = !busy,
                     modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedTextField(
+                AppTextField(
                     value = commitMessage,
                     onValueChange = { commitMessage = it },
-                    label = { Text(stringResource(R.string.git_pr_create_commit_message)) },
+                    label = stringResource(R.string.git_pr_create_commit_message),
                     enabled = !busy,
                     minLines = 2,
                     maxLines = 4,

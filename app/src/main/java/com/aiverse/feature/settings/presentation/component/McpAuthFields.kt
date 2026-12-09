@@ -1,5 +1,6 @@
 package com.aiverse.feature.settings.presentation.component
 
+import com.aiverse.core.theme.LocalUIDensityTokens
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -78,6 +79,7 @@ internal fun McpAuthFields(
     onLogout: (String) -> Unit,
     onCancel: (String) -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     // 授权状态按 server 隔离：只展示属于当前 server 的进行中/失败信息，避免 A 的报错串到 B。
     val state = if (authState.serverName == serverName) authState else McpAuthUiState()
     var advancedExpanded by remember {
@@ -86,7 +88,7 @@ internal fun McpAuthFields(
 
     // ── 1. OAuth 认证主开关卡片 ──
     Card(
-        shape = RoundedCornerShape(Radius.mdLarge),
+        shape = RoundedCornerShape(t.rMdLarge),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
         ),
@@ -96,7 +98,7 @@ internal fun McpAuthFields(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
-                .padding(horizontal = Spacing.lg, vertical = 10.dp),
+                .padding(horizontal = t.lg, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -108,7 +110,7 @@ internal fun McpAuthFields(
                         } else {
                             MaterialTheme.colorScheme.surfaceVariant
                         },
-                        shape = RoundedCornerShape(Radius.sm)
+                        shape = RoundedCornerShape(t.rSm)
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -124,7 +126,7 @@ internal fun McpAuthFields(
                 )
             }
 
-            Spacer(modifier = Modifier.width(Spacing.md))
+            Spacer(modifier = Modifier.width(t.md))
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -139,7 +141,7 @@ internal fun McpAuthFields(
                 )
             }
 
-            Spacer(modifier = Modifier.width(Spacing.sm))
+            Spacer(modifier = Modifier.width(t.sm))
             AppSwitch(checked = enabled, onCheckedChange = onEnabledChange)
         }
     }
@@ -147,12 +149,12 @@ internal fun McpAuthFields(
     AnimatedVisibility(visible = enabled) {
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(Spacing.md)
+            verticalArrangement = Arrangement.spacedBy(t.md)
         ) {
             // ── 2. 授权状态与操作面板 ──
             if (serverName == null) {
                 Card(
-                    shape = RoundedCornerShape(Radius.mdLarge),
+                    shape = RoundedCornerShape(t.rMdLarge),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
                     ),
@@ -161,7 +163,7 @@ internal fun McpAuthFields(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = Spacing.md, vertical = 12.dp),
+                            .padding(horizontal = t.md, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
@@ -181,7 +183,7 @@ internal fun McpAuthFields(
             } else {
                 val isAuthorized = state.success || connected
                 Card(
-                    shape = RoundedCornerShape(Radius.lg),
+                    shape = RoundedCornerShape(t.rLg),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
                     ),
@@ -190,8 +192,8 @@ internal fun McpAuthFields(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(Spacing.lg),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.md)
+                            .padding(t.lg),
+                        verticalArrangement = Arrangement.spacedBy(t.md)
                     ) {
                         // 顶部状态栏：左侧标题，右侧状态胶囊
                         Row(
@@ -224,7 +226,7 @@ internal fun McpAuthFields(
 
                             Row(
                                 modifier = Modifier
-                                    .background(statusBg, RoundedCornerShape(Radius.pill))
+                                    .background(statusBg, RoundedCornerShape(t.rPill))
                                     .padding(horizontal = 10.dp, vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -264,9 +266,9 @@ internal fun McpAuthFields(
                                     .fillMaxWidth()
                                     .background(
                                         color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f),
-                                        shape = RoundedCornerShape(Radius.md)
+                                        shape = RoundedCornerShape(t.rMd)
                                     )
-                                    .padding(horizontal = Spacing.md, vertical = 10.dp),
+                                    .padding(horizontal = t.md, vertical = 10.dp),
                                 verticalAlignment = Alignment.Top,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
@@ -294,9 +296,9 @@ internal fun McpAuthFields(
                                     .fillMaxWidth()
                                     .background(
                                         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
-                                        shape = RoundedCornerShape(Radius.mdLarge)
+                                        shape = RoundedCornerShape(t.rMdLarge)
                                     )
-                                    .padding(Spacing.md),
+                                    .padding(t.md),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Row(
@@ -329,7 +331,7 @@ internal fun McpAuthFields(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(40.dp),
-                                    shape = RoundedCornerShape(Radius.md),
+                                    shape = RoundedCornerShape(t.rMd),
                                     border = BorderStroke(
                                         1.dp,
                                         MaterialTheme.colorScheme.error.copy(alpha = 0.5f)
@@ -363,7 +365,7 @@ internal fun McpAuthFields(
                                     modifier = Modifier
                                         .weight(1f)
                                         .height(42.dp),
-                                    shape = RoundedCornerShape(Radius.mdLarge)
+                                    shape = RoundedCornerShape(t.rMdLarge)
                                 ) {
                                     Icon(
                                         imageVector = if (isAuthorized) FeatherIcons.RefreshCw else FeatherIcons.ExternalLink,
@@ -386,7 +388,7 @@ internal fun McpAuthFields(
                                 OutlinedButton(
                                     onClick = { onLogout(serverName) },
                                     modifier = Modifier.height(42.dp),
-                                    shape = RoundedCornerShape(Radius.mdLarge),
+                                    shape = RoundedCornerShape(t.rMdLarge),
                                     border = BorderStroke(
                                         1.dp,
                                         MaterialTheme.colorScheme.outlineVariant
@@ -408,7 +410,7 @@ internal fun McpAuthFields(
 
             // ── 3. 可折叠高级认证配置（client_id / 授权服务器）──
             Card(
-                shape = RoundedCornerShape(Radius.lg),
+                shape = RoundedCornerShape(t.rLg),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
                 ),
@@ -418,9 +420,9 @@ internal fun McpAuthFields(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(Radius.lg))
+                            .clip(RoundedCornerShape(t.rLg))
                             .clickable { advancedExpanded = !advancedExpanded }
-                            .padding(horizontal = Spacing.lg, vertical = 12.dp),
+                            .padding(horizontal = t.lg, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
@@ -448,12 +450,12 @@ internal fun McpAuthFields(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg),
-                            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                                .padding(start = t.lg, end = t.lg, bottom = t.lg),
+                            verticalArrangement = Arrangement.spacedBy(t.sm)
                         ) {
                             HorizontalDivider(
                                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                                modifier = Modifier.padding(bottom = Spacing.xs)
+                                modifier = Modifier.padding(bottom = t.xs)
                             )
                             AppTextField(
                                 value = clientId,

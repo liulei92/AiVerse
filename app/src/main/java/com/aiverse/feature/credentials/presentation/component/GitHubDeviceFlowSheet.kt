@@ -1,5 +1,6 @@
 package com.aiverse.feature.credentials.presentation.component
 
+import com.aiverse.core.theme.LocalUIDensityTokens
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
@@ -82,6 +83,7 @@ internal fun GitHubDeviceFlowSheet(
     onRetry: () -> Unit,
     onSuccessDismiss: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
@@ -102,9 +104,9 @@ internal fun GitHubDeviceFlowSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.lg)
-                .padding(bottom = Spacing.xl),
-            verticalArrangement = Arrangement.spacedBy(Spacing.lg)
+                .padding(horizontal = t.lg)
+                .padding(bottom = t.xl),
+            verticalArrangement = Arrangement.spacedBy(t.lg)
         ) {
             // 顶部 Header：GitHub 品牌标识与标题
             DeviceFlowHeader()
@@ -177,17 +179,18 @@ internal fun GitHubDeviceFlowSheet(
 /** 顶部品牌 Header */
 @Composable
 private fun DeviceFlowHeader() {
+    val t = LocalUIDensityTokens.current
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.md)
+        horizontalArrangement = Arrangement.spacedBy(t.md)
     ) {
         Box(
             modifier = Modifier
                 .size(42.dp)
                 .background(
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                    shape = RoundedCornerShape(Radius.mdLarge)
+                    shape = RoundedCornerShape(t.rMdLarge)
                 ),
             contentAlignment = Alignment.Center
         ) {
@@ -219,18 +222,19 @@ private fun DeviceFlowHeader() {
 /** 申请设备码中的过渡态 */
 @Composable
 private fun RequestingCodeContent() {
+    val t = LocalUIDensityTokens.current
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(Radius.lg),
+        shape = RoundedCornerShape(t.rLg),
         color = MaterialTheme.semanticColors.cardSurface,
         shadowElevation = 0.dp
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(Spacing.xl),
+                .padding(t.xl),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.md)
+            horizontalArrangement = Arrangement.spacedBy(t.md)
         ) {
             CircularProgressIndicator(
                 modifier = Modifier.size(22.dp),
@@ -255,6 +259,7 @@ private fun AwaitingContent(
     onCopyCode: () -> Unit,
     onAuthorizeAndOpen: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     var justCopied by remember { mutableStateOf(false) }
 
     LaunchedEffect(justCopied) {
@@ -264,31 +269,31 @@ private fun AwaitingContent(
         }
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+    Column(verticalArrangement = Arrangement.spacedBy(t.md)) {
         // 核心验证码展示卡片（支持点击直接复制）
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(Radius.xl))
+                .clip(RoundedCornerShape(t.rXl))
                 .border(
                     width = 1.dp,
                     color = MaterialTheme.semanticColors.subtleBorder.copy(alpha = 0.7f),
-                    shape = RoundedCornerShape(Radius.xl)
+                    shape = RoundedCornerShape(t.rXl)
                 )
                 .clickable {
                     justCopied = true
                     onCopyCode()
                 },
-            shape = RoundedCornerShape(Radius.xl),
+            shape = RoundedCornerShape(t.rXl),
             color = MaterialTheme.semanticColors.cardSurface,
             shadowElevation = 0.dp
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = Spacing.lg, vertical = Spacing.xl),
+                    .padding(horizontal = t.lg, vertical = t.xl),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                verticalArrangement = Arrangement.spacedBy(t.sm)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -310,9 +315,9 @@ private fun AwaitingContent(
                                 } else {
                                     MaterialTheme.semanticColors.mutedSurface
                                 },
-                                shape = RoundedCornerShape(Radius.pill)
+                                shape = RoundedCornerShape(t.rPill)
                             )
-                            .padding(horizontal = Spacing.sm, vertical = 2.dp)
+                            .padding(horizontal = t.sm, vertical = 2.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -355,7 +360,7 @@ private fun AwaitingContent(
                     ),
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(vertical = Spacing.xs)
+                    modifier = Modifier.padding(vertical = t.xs)
                 )
 
                 Text(
@@ -370,14 +375,14 @@ private fun AwaitingContent(
         // 步骤提示条
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(Radius.lg),
+            shape = RoundedCornerShape(t.rLg),
             color = MaterialTheme.semanticColors.mutedSurface.copy(alpha = 0.5f)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = Spacing.lg, vertical = Spacing.md),
-                verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                    .padding(horizontal = t.lg, vertical = t.md),
+                verticalArrangement = Arrangement.spacedBy(t.xs)
             ) {
                 Text(
                     text = stringResource(R.string.credential_device_step_1),
@@ -398,14 +403,14 @@ private fun AwaitingContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(46.dp),
-            shape = RoundedCornerShape(Radius.mdLarge)
+            shape = RoundedCornerShape(t.rMdLarge)
         ) {
             Icon(
                 imageVector = FeatherIcons.ExternalLink,
                 contentDescription = null,
                 modifier = Modifier.size(16.dp)
             )
-            Spacer(Modifier.width(Spacing.sm))
+            Spacer(Modifier.width(t.sm))
             Text(
                 text = stringResource(R.string.credential_device_authorize_and_open),
                 style = MaterialTheme.typography.bodyMedium,
@@ -419,14 +424,14 @@ private fun AwaitingContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(44.dp),
-            shape = RoundedCornerShape(Radius.mdLarge)
+            shape = RoundedCornerShape(t.rMdLarge)
         ) {
             Icon(
                 imageVector = FeatherIcons.Copy,
                 contentDescription = null,
                 modifier = Modifier.size(16.dp)
             )
-            Spacer(Modifier.width(Spacing.sm))
+            Spacer(Modifier.width(t.sm))
             Text(
                 text = stringResource(R.string.credential_device_copy_code),
                 style = MaterialTheme.typography.bodyMedium
@@ -437,7 +442,7 @@ private fun AwaitingContent(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = Spacing.xs),
+                .padding(top = t.xs),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
@@ -446,7 +451,7 @@ private fun AwaitingContent(
                 strokeWidth = 2.dp,
                 color = MaterialTheme.colorScheme.primary
             )
-            Spacer(Modifier.width(Spacing.sm))
+            Spacer(Modifier.width(t.sm))
             Text(
                 text = stringResource(R.string.credential_device_waiting),
                 style = MaterialTheme.typography.bodySmall,
@@ -464,21 +469,22 @@ private fun SuccessContent(
     context: Context,
     onSuccessDismiss: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(Spacing.md)
+        verticalArrangement = Arrangement.spacedBy(t.md)
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(Radius.xl),
+            shape = RoundedCornerShape(t.rXl),
             color = MaterialTheme.semanticColors.cardSurface
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(Spacing.xl),
+                    .padding(t.xl),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Spacing.md)
+                verticalArrangement = Arrangement.spacedBy(t.md)
             ) {
                 Box(
                     modifier = Modifier
@@ -516,7 +522,7 @@ private fun SuccessContent(
         if (needsInstall) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(Radius.lg),
+                shape = RoundedCornerShape(t.rLg),
                 color = MaterialTheme.semanticColors.warningContainer.copy(alpha = 0.4f),
                 border = androidx.compose.foundation.BorderStroke(
                     1.dp,
@@ -526,8 +532,8 @@ private fun SuccessContent(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(Spacing.lg),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.md)
+                        .padding(t.lg),
+                    verticalArrangement = Arrangement.spacedBy(t.md)
                 ) {
                     Text(
                         text = stringResource(R.string.credential_device_install_required, username),
@@ -537,7 +543,7 @@ private fun SuccessContent(
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                        horizontalArrangement = Arrangement.spacedBy(t.sm)
                     ) {
                         Button(
                             onClick = {
@@ -548,7 +554,7 @@ private fun SuccessContent(
                                 }
                             },
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(Radius.mdLarge)
+                            shape = RoundedCornerShape(t.rMdLarge)
                         ) {
                             Text(stringResource(R.string.credential_device_install_now))
                         }
@@ -573,17 +579,18 @@ private fun FailedContent(
     onRetry: () -> Unit,
     onCancel: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(Radius.xl),
+        shape = RoundedCornerShape(t.rXl),
         color = MaterialTheme.semanticColors.cardSurface
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(Spacing.xl),
+                .padding(t.xl),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Spacing.md)
+            verticalArrangement = Arrangement.spacedBy(t.md)
         ) {
             Box(
                 modifier = Modifier
@@ -616,23 +623,23 @@ private fun FailedContent(
                 textAlign = TextAlign.Center
             )
 
-            Spacer(Modifier.height(Spacing.xs))
+            Spacer(Modifier.height(t.xs))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                horizontalArrangement = Arrangement.spacedBy(t.sm)
             ) {
                 Button(
                     onClick = onRetry,
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(Radius.mdLarge)
+                    shape = RoundedCornerShape(t.rMdLarge)
                 ) {
                     Text(stringResource(R.string.common_retry))
                 }
                 OutlinedButton(
                     onClick = onCancel,
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(Radius.mdLarge)
+                    shape = RoundedCornerShape(t.rMdLarge)
                 ) {
                     Text(stringResource(R.string.common_close))
                 }

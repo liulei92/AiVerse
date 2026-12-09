@@ -1,5 +1,6 @@
 package com.aiverse.feature.workspace.presentation.remote
 
+import com.aiverse.core.theme.LocalUIDensityTokens
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -134,12 +135,13 @@ private fun CompactSegments(
     tabs: List<String>,
     modifier: Modifier = Modifier
 ) {
+    val t = LocalUIDensityTokens.current
     Row(
         modifier = modifier
             .fillMaxWidth()
             .background(
                 MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                RoundedCornerShape(12.dp)
+                RoundedCornerShape(t.rMdLarge)
             )
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp)
@@ -149,7 +151,7 @@ private fun CompactSegments(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(t.rSm))
                     .background(if (isSelected) MaterialTheme.colorScheme.surface else Color.Transparent)
                     .clickable { onSelect(index) }
                     .padding(vertical = 8.dp),
@@ -174,6 +176,7 @@ private fun SheetSaveButton(
     enabled: Boolean,
     onClick: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -188,7 +191,7 @@ private fun SheetSaveButton(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(44.dp),
-            shape = RoundedCornerShape(12.dp)
+            shape = RoundedCornerShape(t.rMdLarge)
         ) {
             Icon(FeatherIcons.Check, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(8.dp))
@@ -209,6 +212,7 @@ fun AddRemoteConnectionDialog(
     onAdd: (String, String, String, String, RemoteAuth, RemoteProtocol) -> Unit,
     onTestConnection: (String, String, String, RemoteAuth, RemoteProtocol, (Boolean, String) -> Unit) -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     val context = androidx.compose.ui.platform.LocalContext.current
     var name by remember(initialConnection) { mutableStateOf(initialConnection?.name ?: "") }
     var host by remember(initialConnection) { mutableStateOf(initialConnection?.host ?: "") }
@@ -338,7 +342,8 @@ fun AddRemoteConnectionDialog(
                             ExposedDropdownMenu(
                                 expanded = keyExpanded,
                                 onDismissRequest = { keyExpanded = false },
-                                modifier = Modifier.background(MaterialTheme.colorScheme.surface)
+                                modifier = Modifier.background(MaterialTheme.colorScheme.surface),
+                                shape = t.fieldShape
                             ) {
                                 if (loginKeys.isEmpty()) {
                                     DropdownMenuItem(
@@ -460,6 +465,7 @@ fun AddRemoteMountDialog(
     onAdd: (String, String, String, Boolean) -> Unit,
     onListDirectories: (String, String, (Boolean, List<String>, String) -> Unit) -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     val context = androidx.compose.ui.platform.LocalContext.current
     var selectedConnectionId by remember(initialMount) { mutableStateOf(initialMount?.connectionId ?: connections.firstOrNull()?.id ?: "") }
     var remotePath by remember(initialMount) { mutableStateOf(initialMount?.remotePath ?: "/") }
@@ -523,7 +529,8 @@ fun AddRemoteMountDialog(
                         ExposedDropdownMenu(
                             expanded = connExpanded,
                             onDismissRequest = { connExpanded = false },
-                            modifier = Modifier.background(MaterialTheme.colorScheme.surface)
+                            modifier = Modifier.background(MaterialTheme.colorScheme.surface),
+                            shape = t.fieldShape
                         ) {
                             connections.forEach { conn ->
                                 DropdownMenuItem(
@@ -569,7 +576,8 @@ fun AddRemoteMountDialog(
                         ExposedDropdownMenu(
                             expanded = wsExpanded,
                             onDismissRequest = { wsExpanded = false },
-                            modifier = Modifier.background(MaterialTheme.colorScheme.surface)
+                            modifier = Modifier.background(MaterialTheme.colorScheme.surface),
+                            shape = t.fieldShape
                         ) {
                             workspaces.forEach { ws ->
                                 DropdownMenuItem(

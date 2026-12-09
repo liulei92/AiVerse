@@ -62,10 +62,10 @@ fun SegmentedTabs(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(if (hyperOS) 40.dp else 42.dp)
+            .height(if (hyperOS) t.scale(40) else t.scale(42))
             .clip(RoundedCornerShape(trackRadius))
             .background(trackColor)
-            .padding(3.dp)
+            .padding(t.scale(3))
             .alpha(if (enabled) 1f else 0.55f)
     ) {
         val thumbWidth = maxWidth / labels.size
@@ -82,7 +82,7 @@ fun SegmentedTabs(
                 .fillMaxHeight(),
             shape = RoundedCornerShape(thumbRadius),
             color = thumbColor,
-            shadowElevation = 2.dp,
+            shadowElevation = t.scale(2),
             content = {}
         )
         Row(modifier = Modifier.fillMaxSize()) {

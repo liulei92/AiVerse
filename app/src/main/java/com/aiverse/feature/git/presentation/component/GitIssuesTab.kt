@@ -1,5 +1,8 @@
 package com.aiverse.feature.git.presentation.component
 
+import com.aiverse.core.ui.AppTextField
+import com.aiverse.core.ui.AppDropdownMenu
+import com.aiverse.core.ui.AppMenuItem
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -218,11 +221,11 @@ internal fun IssuesTab(
             onDismissRequest = { labelDialogVisible = false },
             title = { Text(stringResource(R.string.git_issue_bulk_label_hint)) },
             text = {
-                OutlinedTextField(
+                AppTextField(
                     value = labelInput,
                     onValueChange = { labelInput = it },
                     singleLine = true,
-                    label = { Text(stringResource(R.string.git_issue_label_names)) },
+                    label = stringResource(R.string.git_issue_label_names),
                     modifier = Modifier.fillMaxWidth()
                 )
             },
@@ -247,11 +250,11 @@ internal fun IssuesTab(
             onDismissRequest = { assigneeDialogVisible = false },
             title = { Text(stringResource(R.string.git_issue_bulk_assign_hint)) },
             text = {
-                OutlinedTextField(
+                AppTextField(
                     value = assigneeInput,
                     onValueChange = { assigneeInput = it },
                     singleLine = true,
-                    label = { Text(stringResource(R.string.git_issue_bulk_assign_label)) },
+                    label = stringResource(R.string.git_issue_bulk_assign_label),
                     modifier = Modifier.fillMaxWidth()
                 )
             },
@@ -312,28 +315,28 @@ private fun BulkActionBar(
                     IconButton(onClick = { menuExpanded = true }) {
                         Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.common_more))
                     }
-                    DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.git_issue_bulk_close)) },
+                    AppDropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                        AppMenuItem(
+                            label = stringResource(R.string.git_issue_bulk_close),
                             onClick = { menuExpanded = false; onBulkClose() },
                             enabled = !busy && selectedCount > 0
                         )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.git_issue_bulk_add_label)) },
+                        AppMenuItem(
+                            label = stringResource(R.string.git_issue_bulk_add_label),
                             onClick = { menuExpanded = false; onBulkAddLabel() },
                             enabled = !busy && selectedCount > 0
                         )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.git_issue_bulk_assign)) },
+                        AppMenuItem(
+                            label = stringResource(R.string.git_issue_bulk_assign),
                             onClick = { menuExpanded = false; onBulkAssign() },
                             enabled = !busy && selectedCount > 0
                         )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.git_issue_select_all)) },
+                        AppMenuItem(
+                            label = stringResource(R.string.git_issue_select_all),
                             onClick = { menuExpanded = false; onSelectAll() }
                         )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.git_issue_clear_selection)) },
+                        AppMenuItem(
+                            label = stringResource(R.string.git_issue_clear_selection),
                             onClick = { menuExpanded = false; onClear() }
                         )
                     }
@@ -362,7 +365,7 @@ private fun SortDropdown(current: String, onSelect: (String) -> Unit) {
                 modifier = Modifier.size(18.dp)
             )
         }
-        DropdownMenu(
+        AppDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false }
         ) {
@@ -382,13 +385,9 @@ private fun SortMenuItem(
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    DropdownMenuItem(
-        text = {
-            Text(
-                text = stringResource(labelRes),
-                color = if (current == value) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-            )
-        },
+    AppMenuItem(
+        label = stringResource(labelRes),
+        textColor = if (current == value) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
         onClick = {
             onDismiss()
             onSelect(value)

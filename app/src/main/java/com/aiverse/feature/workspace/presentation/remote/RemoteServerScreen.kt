@@ -1,5 +1,6 @@
 package com.aiverse.feature.workspace.presentation.remote
 
+import com.aiverse.core.theme.LocalUIDensityTokens
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -86,6 +87,7 @@ fun RemoteServerScreen(
     viewModel: RemoteServerViewModel = hiltViewModel(),
     onNavigateBack: () -> Unit = {}
 ) {
+    val t = LocalUIDensityTokens.current
     val coroutineScope = rememberCoroutineScope()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     // 长按拖拽排序的触感反馈（与「供应商」页一致：进入拖拽与松手各一次）
@@ -194,10 +196,10 @@ fun RemoteServerScreen(
                             state = connListState,
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(horizontal = Spacing.lg),
+                                .padding(horizontal = t.lg),
                             // 底部预留 tab 栏高度，最后一行可完全滚到悬浮 tab 栏之上
-                            contentPadding = PaddingValues(top = Spacing.sm, bottom = 70.dp),
-                            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                            contentPadding = PaddingValues(top = t.sm, bottom = 70.dp),
+                            verticalArrangement = Arrangement.spacedBy(t.sm)
                         ) {
                             itemsIndexed(
                                 items = uiState.connections,
@@ -218,7 +220,7 @@ fun RemoteServerScreen(
                                         label = "connectionDragElevation"
                                     )
                                     Surface(
-                                        shape = RoundedCornerShape(Radius.lg),
+                                        shape = RoundedCornerShape(t.rLg),
                                         color = MaterialTheme.semanticColors.cardSurface,
                                         shadowElevation = dragElevation,
                                         modifier = Modifier
@@ -466,10 +468,11 @@ private fun EmptyState(
     desc: String,
     onAdd: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(Spacing.xl),
+            .padding(t.xl),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -482,7 +485,7 @@ private fun EmptyState(
             text = desc,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = Spacing.xs, bottom = Spacing.lg)
+            modifier = Modifier.padding(top = t.xs, bottom = t.lg)
         )
         Button(onClick = onAdd) {
             Text(stringResource(R.string.common_add))
@@ -497,11 +500,12 @@ private fun SettingsList(
     scrollState: ScrollState,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(scrollState)
-            .padding(horizontal = Spacing.lg)
+            .padding(horizontal = t.lg)
             .padding(bottom = 70.dp)
     ) {
         SettingsGroup(content = content)

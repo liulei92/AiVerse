@@ -1,5 +1,7 @@
 package com.aiverse.feature.git.presentation.component
 
+import com.aiverse.core.ui.AppDropdownMenu
+import com.aiverse.core.ui.AppMenuItem
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -204,7 +206,7 @@ private fun PrSortDropdown(current: String, onSelect: (String) -> Unit) {
                 modifier = Modifier.size(18.dp)
             )
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        AppDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             PrSortMenuItem("newest", R.string.git_issue_sort_newest, current, onSelect) { expanded = false }
             PrSortMenuItem("oldest", R.string.git_issue_sort_oldest, current, onSelect) { expanded = false }
             PrSortMenuItem("updated", R.string.git_issue_sort_updated, current, onSelect) { expanded = false }
@@ -220,13 +222,9 @@ private fun PrSortMenuItem(
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    DropdownMenuItem(
-        text = {
-            Text(
-                text = stringResource(labelRes),
-                color = if (current == value) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-            )
-        },
+    AppMenuItem(
+        label = stringResource(labelRes),
+        textColor = if (current == value) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
         onClick = {
             onDismiss()
             onSelect(value)

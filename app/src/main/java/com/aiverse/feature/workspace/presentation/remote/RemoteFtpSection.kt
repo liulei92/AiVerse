@@ -1,5 +1,6 @@
 package com.aiverse.feature.workspace.presentation.remote
 
+import com.aiverse.core.theme.LocalUIDensityTokens
 import android.content.ClipData
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -56,6 +57,7 @@ fun WiFiFtpServerSection(
     viewModel: RemoteServerViewModel,
     scrollState: ScrollState
 ) {
+    val t = LocalUIDensityTokens.current
     val isRunning by viewModel.ftpServerManager.isRunning.collectAsStateWithLifecycle()
     val serverUrl by viewModel.ftpServerManager.serverUrl.collectAsStateWithLifecycle()
     val port by viewModel.ftpServerManager.port.collectAsStateWithLifecycle()
@@ -79,16 +81,16 @@ fun WiFiFtpServerSection(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(scrollState)
-            .padding(horizontal = Spacing.lg)
+            .padding(horizontal = t.lg)
             .padding(bottom = 70.dp),
-        verticalArrangement = Arrangement.spacedBy(Spacing.md)
+        verticalArrangement = Arrangement.spacedBy(t.md)
     ) {
         SettingsGroupHeader(text = stringResource(R.string.ftp_usage_title))
         SettingsGroup {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = Spacing.lg, vertical = 11.dp),
+                    .padding(horizontal = t.lg, vertical = 11.dp),
                 verticalAlignment = Alignment.Top
             ) {
                 Icon(
@@ -97,7 +99,7 @@ fun WiFiFtpServerSection(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(16.dp).padding(top = 2.dp)
                 )
-                Spacer(modifier = Modifier.width(Spacing.md))
+                Spacer(modifier = Modifier.width(t.md))
                 Column {
                     Text(
                         text = "• " + stringResource(R.string.ftp_usage_item_1),
@@ -125,7 +127,7 @@ fun WiFiFtpServerSection(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = Spacing.lg, vertical = 11.dp),
+                    .padding(horizontal = t.lg, vertical = 11.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -136,7 +138,7 @@ fun WiFiFtpServerSection(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(16.dp)
                     )
-                    Spacer(modifier = Modifier.width(Spacing.md))
+                    Spacer(modifier = Modifier.width(t.md))
                     Column {
                         Text(
                             text = stringResource(R.string.remote_tab_ftp),
@@ -193,7 +195,7 @@ fun WiFiFtpServerSection(
                     text = context.getString(R.string.ftp_error, error),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.sm)
+                    modifier = Modifier.padding(start = t.lg, end = t.lg, bottom = t.sm)
                 )
             }
         }
@@ -203,7 +205,7 @@ fun WiFiFtpServerSection(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = Spacing.lg, vertical = 12.dp),
+                    .padding(horizontal = t.lg, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 AppTextField(
@@ -270,7 +272,7 @@ fun WiFiFtpServerSection(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(44.dp),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(t.rMdLarge)
                 ) {
                     Text(stringResource(R.string.ftp_save_config))
                 }
