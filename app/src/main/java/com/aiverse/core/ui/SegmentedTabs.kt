@@ -54,18 +54,18 @@ fun SegmentedTabs(
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val hyperOS = LocalHyperOSStyle.current
     val t = LocalUIDensityTokens.current
-    val trackRadius = if (hyperOS) t.rLg * 1.43f else t.rMdLarge
-    val thumbRadius = if (hyperOS) t.rLg * 1.21f else t.buttonCorner
+    val trackRadius = if (hyperOS) RoundedCornerShape(t.rLg) * 1.43f else RoundedCornerShape(t.rMdLarge)
+    val thumbRadius = if (hyperOS) RoundedCornerShape(t.rLg) * 1.21f else t.buttonCorner
     val trackColor = MaterialTheme.semanticColors.mutedSurface
     val thumbColor = if (dark) MaterialTheme.semanticColors.capsuleSurface else MaterialTheme.semanticColors.cardSurface
 
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(if (hyperOS) 40.dp else 42.dp)
+            .height(if (hyperOS) t.scale(40) else t.scale(42))
             .clip(RoundedCornerShape(trackRadius))
             .background(trackColor)
-            .padding(3.dp)
+            .padding(t.scale(3))
             .alpha(if (enabled) 1f else 0.55f)
     ) {
         val thumbWidth = maxWidth / labels.size
@@ -82,7 +82,7 @@ fun SegmentedTabs(
                 .fillMaxHeight(),
             shape = RoundedCornerShape(thumbRadius),
             color = thumbColor,
-            shadowElevation = 2.dp,
+            shadowElevation = t.scale(2),
             content = {}
         )
         Row(modifier = Modifier.fillMaxSize()) {

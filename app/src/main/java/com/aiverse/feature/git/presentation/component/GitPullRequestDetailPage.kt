@@ -1,5 +1,6 @@
 package com.aiverse.feature.git.presentation.component
 
+import com.aiverse.core.ui.AppTextField
 import android.content.ClipData
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -724,13 +725,12 @@ private fun PullRequestDetailContent(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
             ) {
-                OutlinedTextField(
+                AppTextField(
                     value = commentInput,
                     onValueChange = { commentInput = it },
-                    placeholder = { Text(stringResource(R.string.git_pr_comment_placeholder)) },
+                    placeholder = stringResource(R.string.git_pr_comment_placeholder),
                     enabled = !actionBusy,
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(Radius.md)
+                    modifier = Modifier.weight(1f)
                 )
                 TextButton(
                     onClick = {

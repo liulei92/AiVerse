@@ -1,5 +1,6 @@
 package com.aiverse.feature.settings.presentation.component
 
+import com.aiverse.core.theme.LocalUIDensityTokens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -51,6 +52,7 @@ internal fun ProviderPresetSheet(
     onSelectCustom: () -> Unit,
     onSelectOfficial: (ProviderPreset) -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     // 纯本地内存/磁盘/assets 同步直读，零延迟零等待，绝无任何网络加载与转圈
@@ -65,7 +67,7 @@ internal fun ProviderPresetSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = Spacing.xl)
+                .padding(bottom = t.xl)
                 .height(sheetContentHeight)
         ) {
             Text(
@@ -74,8 +76,8 @@ internal fun ProviderPresetSheet(
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
-                    .padding(horizontal = Spacing.lg)
-                    .padding(bottom = Spacing.md)
+                    .padding(horizontal = t.lg)
+                    .padding(bottom = t.md)
             )
 
             // ── 供应商列表：自定义 + 内置官方（同一列表，同一样式）──
@@ -83,27 +85,27 @@ internal fun ProviderPresetSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
-                contentPadding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.xs)
+                contentPadding = PaddingValues(horizontal = t.lg, vertical = t.xs)
             ) {
                 // 自定义提供商：作为列表第一项，样式与内置提供商一致。
                 item(key = "__custom__") {
                     Surface(
                         onClick = onSelectCustom,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(t.rMdLarge),
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 3.dp)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = Spacing.md, vertical = 10.dp),
+                            modifier = Modifier.padding(horizontal = t.md, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             ModelLogoIcon(
                                 modelName = "openai",
                                 size = 28.dp
                             )
-                            Spacer(Modifier.width(Spacing.md))
+                            Spacer(Modifier.width(t.md))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = stringResource(R.string.provider_custom),
@@ -127,7 +129,7 @@ internal fun ProviderPresetSheet(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = Spacing.xl),
+                                .padding(vertical = t.xl),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
@@ -141,21 +143,21 @@ internal fun ProviderPresetSheet(
                     items(officialPresets, key = { it.id }) { preset ->
                         Surface(
                             onClick = { onSelectOfficial(preset) },
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(t.rMdLarge),
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 3.dp)
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = Spacing.md, vertical = 10.dp),
+                                modifier = Modifier.padding(horizontal = t.md, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 ModelLogoIcon(
                                     modelName = preset.name,
                                     size = 28.dp
                                 )
-                                Spacer(Modifier.width(Spacing.md))
+                                Spacer(Modifier.width(t.md))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(
@@ -165,7 +167,7 @@ internal fun ProviderPresetSheet(
                                             color = MaterialTheme.colorScheme.onSurface
                                         )
                                         if (!preset.badge.isNullOrBlank()) {
-                                            Spacer(Modifier.width(Spacing.xs))
+                                            Spacer(Modifier.width(t.xs))
                                             McpPill(
                                                 text = preset.badge,
                                                 textColor = MaterialTheme.colorScheme.primary,
@@ -176,7 +178,7 @@ internal fun ProviderPresetSheet(
                                     Spacer(Modifier.height(2.dp))
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+                                        horizontalArrangement = Arrangement.spacedBy(t.xs)
                                     ) {
                                         McpPill(
                                             text = preset.type.lowercase(),
@@ -188,11 +190,11 @@ internal fun ProviderPresetSheet(
                                                 modifier = Modifier
                                                     .border(
                                                         BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
-                                                        RoundedCornerShape(com.aiverse.core.theme.Radius.pill)
+                                                        RoundedCornerShape(t.rPill)
                                                     )
                                                     .background(
                                                         MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
-                                                        RoundedCornerShape(com.aiverse.core.theme.Radius.pill)
+                                                        RoundedCornerShape(t.rPill)
                                                     )
                                                     .padding(horizontal = 8.dp, vertical = 2.dp)
                                             ) {
@@ -210,7 +212,7 @@ internal fun ProviderPresetSheet(
                                         onClick = {
                                             runCatching { uriHandler.openUri(preset.websiteUrl) }
                                         },
-                                        shape = RoundedCornerShape(8.dp),
+                                        shape = RoundedCornerShape(t.rSm),
                                         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                                     ) {
                                         Row(

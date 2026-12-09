@@ -191,7 +191,8 @@ private fun ProviderTypeDropdown(providerType: String, onChange: (String) -> Uni
             )
             ExposedDropdownMenu(
                 expanded = expanded,
-                onDismissRequest = { expanded = false }
+                onDismissRequest = { expanded = false },
+                shape = t.fieldShape
             ) {
                 options.forEach { (type, label) ->
                     DropdownMenuItem(

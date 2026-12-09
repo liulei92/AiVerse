@@ -87,12 +87,13 @@ internal fun CollapsibleGroupHeader(
     /** 标题右侧、折叠箭头左侧的可选内容（如余额）。 */
     trailing: (@Composable () -> Unit)? = null
 ) {
+    val t = LocalUIDensityTokens.current
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(Radius.sm))
+            .clip(t.chipShape)
             .clickable(onClick = onToggle)
-            .padding(start = Spacing.md, end = Spacing.sm, top = Spacing.sm, bottom = Spacing.xs),
+            .padding(start = t.md, end = t.sm, top = t.sm, bottom = t.xs),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -103,7 +104,7 @@ internal fun CollapsibleGroupHeader(
         )
         if (trailing != null) {
             trailing()
-            Spacer(Modifier.width(Spacing.xs))
+            Spacer(Modifier.width(t.xs))
         }
         ExpandableChevronIcon(
             expanded = expanded,
@@ -122,12 +123,13 @@ internal fun settingsPageBackground(): Color =
 /** 分组小标题：卡片上方灰色小字，左对齐。 */
 @Composable
 internal fun SettingsGroupHeader(text: String) {
+    val t = LocalUIDensityTokens.current
     Text(
         text = text,
         style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
         fontWeight = FontWeight.Normal,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = Spacing.md, top = Spacing.lg, bottom = Spacing.sm)
+        modifier = Modifier.padding(start = t.md, top = t.lg, bottom = t.sm)
     )
 }
 
@@ -272,25 +274,26 @@ internal fun SettingsRow(
     /** 自定义左侧内容（如带底色的头像）；给出时优先于 [icon]，缩进与图标行一致。 */
     leading: (@Composable () -> Unit)? = null
 ) {
+    val t = LocalUIDensityTokens.current
     val baseModifier = modifier
         .fillMaxWidth()
         .let { if (onClick != null && enabled) it.clickable { onClick() } else it }
-        .padding(horizontal = Spacing.lg, vertical = 11.dp)
+        .padding(horizontal = t.lg, vertical = t.scale(11))
     Row(
         modifier = baseModifier.alpha(if (enabled) 1f else 0.5f),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (leading != null) {
             leading()
-            Spacer(Modifier.width(Spacing.md))
+            Spacer(Modifier.width(t.md))
         } else if (icon != null) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = if (LocalIconColorful.current) settingsIconTint(icon) else MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(16.dp)
+                modifier = Modifier.size(t.iconSm)
             )
-            Spacer(Modifier.width(Spacing.md))
+            Spacer(Modifier.width(t.md))
         }
         Column(modifier = Modifier.weight(1f)) {
             // 标题保持单行：右侧值（模型名等）较长时会压缩左侧宽度，
@@ -317,12 +320,12 @@ internal fun SettingsRow(
         }
         trailing?.invoke(this)
         if (onClick != null && enabled && showEndChevron) {
-            Spacer(Modifier.width(Spacing.xs))
+            Spacer(Modifier.width(t.xs))
             Icon(
                 imageVector = FeatherIcons.ChevronRight,
                 contentDescription = null,
                 tint = MaterialTheme.semanticColors.subtleText,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(t.iconMd)
             )
         }
     }
@@ -331,8 +334,9 @@ internal fun SettingsRow(
 /** 分组内行间分隔线：左右两端均缩进对齐行内容，末行不显示。 */
 @Composable
 internal fun SettingsDivider() {
+    val t = LocalUIDensityTokens.current
     HorizontalDivider(
-        modifier = Modifier.padding(horizontal = Spacing.lg),
+        modifier = Modifier.padding(horizontal = t.lg),
         thickness = 0.5.dp,
         color = MaterialTheme.semanticColors.subtleBorder
     )
@@ -359,17 +363,17 @@ internal fun ModelSearchField(
             // 行高固定：尾部控件（清除按钮的 IconButton 自带 48dp 最小触摸目标）比正文行高更高，
             // 若由内容撑高，有无尾部控件时高度不一致，输入后整条搜索框会突然变高。
             modifier = Modifier
-                .heightIn(min = 40.dp)
-                .padding(horizontal = Spacing.md),
+                .heightIn(min = t.scale(40))
+                .padding(horizontal = t.md),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 FeatherIcons.Search,
                 contentDescription = null,
                 tint = MaterialTheme.semanticColors.subtleText,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(t.iconMd)
             )
-            Spacer(Modifier.width(Spacing.sm))
+            Spacer(Modifier.width(t.sm))
             Box(modifier = Modifier.weight(1f)) {
                 if (query.isEmpty()) {
                     Text(

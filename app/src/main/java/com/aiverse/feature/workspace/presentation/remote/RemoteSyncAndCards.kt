@@ -1,5 +1,8 @@
 package com.aiverse.feature.workspace.presentation.remote
 
+import com.aiverse.core.ui.AppDropdownMenu
+import com.aiverse.core.ui.AppMenuItem
+import com.aiverse.core.theme.LocalUIDensityTokens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -78,6 +81,7 @@ fun SyncSettingsSheet(
     onMaxSyncBatchSizeChange: (Int) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     var maxBatchSizeText by remember(maxSyncBatchSize) { mutableStateOf(maxSyncBatchSize.toString()) }
     var editUseGitIgnore by remember(useGitIgnore) { mutableStateOf(useGitIgnore) }
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -103,7 +107,7 @@ fun SyncSettingsSheet(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = Spacing.lg, vertical = 11.dp),
+                        .padding(horizontal = t.lg, vertical = 11.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -126,7 +130,7 @@ fun SyncSettingsSheet(
                     )
                 }
                 SettingsDivider()
-                Column(modifier = Modifier.padding(horizontal = Spacing.lg, vertical = 12.dp)) {
+                Column(modifier = Modifier.padding(horizontal = t.lg, vertical = 12.dp)) {
                     Text(
                         text = stringResource(R.string.sync_max_batch_size),
                         style = MaterialTheme.typography.bodyLarge,
@@ -148,7 +152,7 @@ fun SyncSettingsSheet(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(Spacing.md))
+            Spacer(modifier = Modifier.height(t.md))
             Button(
                 onClick = {
                     onUseGitIgnoreChange(editUseGitIgnore)
@@ -159,7 +163,7 @@ fun SyncSettingsSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(44.dp),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(t.rMdLarge)
             ) {
                 Text(stringResource(R.string.sync_save_settings))
             }
@@ -183,12 +187,13 @@ private fun EditRowButton(onEdit: () -> Unit) {
 /** 行内通用图标方块：40dp 圆角浅底容器 + 居中 22dp 线条图标。 */
 @Composable
 private fun RowIconBox(icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    val t = LocalUIDensityTokens.current
     Box(
         modifier = Modifier
             .size(40.dp)
             .background(
                 color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = RoundedCornerShape(8.dp)
+                shape = RoundedCornerShape(t.rSm)
             )
     ) {
         Icon(
@@ -205,13 +210,14 @@ private fun RowIconBox(icon: androidx.compose.ui.graphics.vector.ImageVector) {
 /** 协议徽章：SFTP/FTP 用不同颜色区分（样式同容器镜像来源徽章）。 */
 @Composable
 private fun ProtocolBadge(protocol: RemoteProtocol) {
+    val t = LocalUIDensityTokens.current
     val color = when (protocol) {
         RemoteProtocol.SFTP -> MaterialTheme.colorScheme.primary
         RemoteProtocol.FTP -> MaterialTheme.colorScheme.tertiary
     }
     Box(
         modifier = Modifier
-            .background(color.copy(alpha = 0.12f), RoundedCornerShape(Radius.pill))
+            .background(color.copy(alpha = 0.12f), RoundedCornerShape(t.rPill))
             .padding(horizontal = 8.dp, vertical = 2.dp)
     ) {
         Text(
@@ -235,6 +241,7 @@ fun RemoteConnectionCard(
     onDelete: (RemoteConnection) -> Unit,
     dragModifier: Modifier = Modifier
 ) {
+    val t = LocalUIDensityTokens.current
     val sortDescription = stringResource(R.string.remote_connection_sort_long_press)
     val fileTreeDescription = stringResource(R.string.remote_file_tree_show_desc)
     SwipeToDeleteRow(
@@ -244,7 +251,7 @@ fun RemoteConnectionCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.lg, vertical = 12.dp),
+                .padding(horizontal = t.lg, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
@@ -255,7 +262,7 @@ fun RemoteConnectionCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 RowIconBox(FeatherIcons.Server)
-                Spacer(modifier = Modifier.width(Spacing.md))
+                Spacer(modifier = Modifier.width(t.md))
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -266,7 +273,7 @@ fun RemoteConnectionCard(
                             maxLines = 1,
                             modifier = Modifier.weight(1f, fill = false)
                         )
-                        Spacer(modifier = Modifier.width(Spacing.xs))
+                        Spacer(modifier = Modifier.width(t.xs))
                         ProtocolBadge(conn.protocol)
                     }
                     Text(
@@ -280,7 +287,7 @@ fun RemoteConnectionCard(
             if (conn.protocol == RemoteProtocol.SFTP) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.padding(horizontal = Spacing.xs)
+                    modifier = Modifier.padding(horizontal = t.xs)
                 ) {
                     Text(
                         text = stringResource(R.string.remote_file_tree_label),
@@ -313,17 +320,18 @@ fun RemoteMountCard(
     onConnect: (RemoteMount) -> Unit,
     onDisconnect: (RemoteMount) -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     var actionsExpanded by remember { mutableStateOf(false) }
     SwipeToDeleteRow(onDelete = { onDelete(mount) }) {
         Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.lg, vertical = 12.dp),
+                .padding(horizontal = t.lg, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             RowIconBox(FeatherIcons.Folder)
-            Spacer(modifier = Modifier.width(Spacing.md))
+            Spacer(modifier = Modifier.width(t.md))
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -341,9 +349,9 @@ fun RemoteMountCard(
                         isFailed -> stringResource(R.string.status_connection_failed) to MaterialTheme.colorScheme.error
                         else -> stringResource(R.string.status_disconnected) to MaterialTheme.semanticColors.warning
                     }
-                    Spacer(modifier = Modifier.width(Spacing.xs))
+                    Spacer(modifier = Modifier.width(t.xs))
                     Surface(
-                        shape = RoundedCornerShape(Radius.pill),
+                        shape = RoundedCornerShape(t.rPill),
                         color = statusColor.copy(alpha = 0.15f)
                     ) {
                         Text(
@@ -369,7 +377,7 @@ fun RemoteMountCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.sm, bottom = Spacing.sm),
+                    .padding(start = t.lg, end = t.lg, top = t.sm, bottom = t.sm),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (mount.isActive) {
@@ -378,7 +386,7 @@ fun RemoteMountCard(
                         modifier = Modifier
                             .weight(1f)
                             .height(32.dp),
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(t.rSm),
                         colors = ButtonDefaults.outlinedButtonColors(
                             contentColor = MaterialTheme.colorScheme.error
                         )
@@ -390,7 +398,7 @@ fun RemoteMountCard(
                         modifier = Modifier
                             .weight(1f)
                             .height(32.dp),
-                        shape = RoundedCornerShape(8.dp)
+                        shape = RoundedCornerShape(t.rSm)
                     ) {
                         Text(
                             stringResource(R.string.sync_upload_changes),
@@ -403,7 +411,7 @@ fun RemoteMountCard(
                         modifier = Modifier
                             .weight(1f)
                             .height(32.dp),
-                        shape = RoundedCornerShape(8.dp)
+                        shape = RoundedCornerShape(t.rSm)
                     ) {
                         Text(
                             stringResource(R.string.sync_download_all),
@@ -423,19 +431,19 @@ fun RemoteMountCard(
                                 modifier = Modifier.size(18.dp)
                             )
                         }
-                        DropdownMenu(
+                        AppDropdownMenu(
                             expanded = actionsExpanded,
                             onDismissRequest = { actionsExpanded = false }
                         ) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.sync_upload_full)) },
+                            AppMenuItem(
+                                label = stringResource(R.string.sync_upload_full),
                                 onClick = {
                                     actionsExpanded = false
                                     onUploadFull(mount)
                                 }
                             )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.sync_clear_index)) },
+                            AppMenuItem(
+                                label = stringResource(R.string.sync_clear_index),
                                 onClick = {
                                     actionsExpanded = false
                                     onClearIndex(mount)
@@ -449,7 +457,7 @@ fun RemoteMountCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(40.dp),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(t.rMdLarge)
                     ) {
                         Icon(FeatherIcons.Play, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))

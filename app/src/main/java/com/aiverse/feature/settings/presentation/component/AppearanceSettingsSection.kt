@@ -187,8 +187,8 @@ internal fun AppearanceSettingsSection(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = Spacing.md)
-            .padding(bottom = Spacing.xl),
+            .padding(horizontal = t.md)
+            .padding(bottom = t.xl),
         verticalArrangement = Arrangement.spacedBy(t.sm)
     ) {
         SettingsGroupHeader(text = stringResource(R.string.settings_appearance_general))
@@ -425,11 +425,12 @@ private fun FontSizeSliderRow(
     max: Int,
     onSet: (Int) -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     var local by remember(value) { mutableStateOf(value) }
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = Spacing.md, vertical = Spacing.sm)
+            .padding(horizontal = t.md, vertical = t.sm)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
@@ -438,7 +439,7 @@ private fun FontSizeSliderRow(
                 tint = if (LocalIconColorful.current) settingsIconTint(icon) else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(16.dp)
             )
-            Spacer(Modifier.width(Spacing.sm))
+            Spacer(Modifier.width(t.sm))
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
@@ -509,11 +510,12 @@ private fun ScaleSliderRow(
     value: Float,
     onSet: (Float) -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     var local by remember(value) { mutableStateOf(value) }
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = Spacing.md, vertical = Spacing.sm)
+            .padding(horizontal = t.md, vertical = t.sm)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
@@ -522,7 +524,7 @@ private fun ScaleSliderRow(
                 tint = if (LocalIconColorful.current) settingsIconTint(icon) else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(16.dp)
             )
-            Spacer(Modifier.width(Spacing.sm))
+            Spacer(Modifier.width(t.sm))
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
@@ -580,10 +582,11 @@ private fun InlineSegmentedRow(
     onSelect: (Int) -> Unit,
     subtitle: String? = null
 ) {
+    val t = LocalUIDensityTokens.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = Spacing.md, vertical = Spacing.sm)
+            .padding(horizontal = t.md, vertical = t.sm)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
@@ -592,21 +595,21 @@ private fun InlineSegmentedRow(
                 tint = if (LocalIconColorful.current) settingsIconTint(icon) else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(16.dp)
             )
-            Spacer(Modifier.width(Spacing.sm))
+            Spacer(Modifier.width(t.sm))
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge
             )
         }
         if (subtitle != null) {
-            Spacer(Modifier.height(Spacing.xs))
+            Spacer(Modifier.height(t.xs))
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.semanticColors.subtleText
             )
         }
-        Spacer(Modifier.height(Spacing.sm))
+        Spacer(Modifier.height(t.sm))
         SegmentedTabs(
             selected = selected.coerceIn(0, labels.lastIndex),
             labels = labels,

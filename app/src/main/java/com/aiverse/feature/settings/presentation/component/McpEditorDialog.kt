@@ -1,5 +1,6 @@
 package com.aiverse.feature.settings.presentation.component
 
+import com.aiverse.core.theme.LocalUIDensityTokens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -87,6 +88,7 @@ fun McpServerEditDialog(
     onDismiss: () -> Unit,
     onSave: (McpServerConfig, McpScope) -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     var selectedTab by remember { mutableIntStateOf(0) } // 0: 基础设置, 1: 工具
 
     var name by remember { mutableStateOf(initial?.name ?: "") }
@@ -279,7 +281,7 @@ fun McpServerEditDialog(
 
                             // 是否启用 Card
                             Card(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(t.rMdLarge),
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -446,7 +448,7 @@ fun McpServerEditDialog(
                                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                                         color = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier
-                                            .clip(RoundedCornerShape(4.dp))
+                                            .clip(RoundedCornerShape(t.rXs))
                                             .clickable { disabledToolsSet.clear() }
                                             .padding(horizontal = 6.dp, vertical = 4.dp)
                                     )
@@ -455,7 +457,7 @@ fun McpServerEditDialog(
                                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier
-                                            .clip(RoundedCornerShape(4.dp))
+                                            .clip(RoundedCornerShape(t.rXs))
                                             .clickable {
                                                 disabledToolsSet.clear()
                                                 disabledToolsSet.addAll(tools.map { it.name })
@@ -495,7 +497,7 @@ fun McpServerEditDialog(
                                     var descriptionExpanded by remember(tool.name) { mutableStateOf(false) }
 
                                     Card(
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = RoundedCornerShape(t.rMdLarge),
                                         colors = CardDefaults.cardColors(
                                             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
                                         ),
@@ -594,7 +596,7 @@ fun McpServerEditDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(44.dp),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(t.rMdLarge)
                     ) {
                         Icon(FeatherIcons.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))

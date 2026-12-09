@@ -1,5 +1,8 @@
 package com.aiverse.feature.git.presentation.component
 
+import com.aiverse.core.ui.AppTextField
+import com.aiverse.core.ui.AppDropdownMenu
+import com.aiverse.core.ui.AppMenuItem
 import android.content.ClipData
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -261,21 +264,21 @@ private fun IssueDetailContent(
                         ) {
                             Text(stringResource(R.string.git_issue_action_close))
                         }
-                        DropdownMenu(
+                        AppDropdownMenu(
                             expanded = closeMenuExpanded,
                             onDismissRequest = { closeMenuExpanded = false }
                         ) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.git_issue_close_reason_completed)) },
-                                leadingIcon = { Icon(Icons.Filled.CheckCircle, contentDescription = null) },
+                            AppMenuItem(
+                                label = stringResource(R.string.git_issue_close_reason_completed),
+                                icon = Icons.Filled.CheckCircle,
                                 onClick = {
                                     closeMenuExpanded = false
                                     onClose("completed")
                                 }
                             )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.git_issue_close_reason_not_planned)) },
-                                leadingIcon = { Icon(Icons.Filled.RemoveCircleOutline, contentDescription = null) },
+                            AppMenuItem(
+                                label = stringResource(R.string.git_issue_close_reason_not_planned),
+                                icon = Icons.Filled.RemoveCircleOutline,
                                 onClick = {
                                     closeMenuExpanded = false
                                     onClose("not_planned")
@@ -486,13 +489,12 @@ private fun IssueDetailContent(
         // 评论输入
         item {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                OutlinedTextField(
+                AppTextField(
                     value = commentInput,
                     onValueChange = { commentInput = it },
-                    placeholder = { Text(stringResource(R.string.git_issue_comment_placeholder)) },
+                    placeholder = stringResource(R.string.git_issue_comment_placeholder),
                     enabled = !actionBusy,
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(Radius.md)
+                    modifier = Modifier.weight(1f)
                 )
                 TextButton(
                     onClick = {
@@ -586,11 +588,11 @@ private fun LabelEditDialog(
                         }
                     }
                 }
-                OutlinedTextField(
+                AppTextField(
                     value = input,
                     onValueChange = { input = it },
                     singleLine = true,
-                    label = { Text(stringResource(R.string.git_issue_label_names)) },
+                    label = stringResource(R.string.git_issue_label_names),
                     enabled = !actionBusy,
                     modifier = Modifier.fillMaxWidth()
                 )

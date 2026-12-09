@@ -1,5 +1,6 @@
 package com.aiverse.feature.credentials.presentation.component
 
+import com.aiverse.core.theme.LocalUIDensityTokens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -82,6 +83,7 @@ fun CredentialScreen(
     viewModel: CredentialViewModel,
     onNavigateBack: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -146,7 +148,7 @@ fun CredentialScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .verticalScroll(identityScrollState)
-                            .padding(horizontal = Spacing.lg)
+                            .padding(horizontal = t.lg)
                             // 底部留出悬浮 tab 栏高度：滚动时内容可滚过 tab 区域被蒙版渐隐，
                             // 滚到底时最后一项停在 tab 上方不被遮挡。
                             .padding(bottom = floatingTabBarContentBottomPadding())
@@ -159,7 +161,7 @@ fun CredentialScreen(
                             onSave = viewModel::saveUserIdentity
                         )
                         if (state.isRemote) {
-                            Spacer(Modifier.height(Spacing.md))
+                            Spacer(Modifier.height(t.md))
                             SettingsGroup {
                                 SettingsRow(
                                     icon = FeatherIcons.Key,
@@ -182,15 +184,15 @@ fun CredentialScreen(
                             hint = stringResource(R.string.credential_empty_desc),
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(horizontal = Spacing.xl)
+                                .padding(horizontal = t.xl)
                                 .padding(bottom = floatingTabBarContentBottomPadding())
                         )
                     } else {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
                             state = credentialListState,
-                            contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, bottom = floatingTabBarContentBottomPadding()),
-                            verticalArrangement = Arrangement.spacedBy(Spacing.md)
+                            contentPadding = PaddingValues(start = t.lg, end = t.lg, bottom = floatingTabBarContentBottomPadding()),
+                            verticalArrangement = Arrangement.spacedBy(t.md)
                         ) {
                             item(key = "header") {
                                 SectionHeader(stringResource(R.string.git_credentials_count, state.credentials.size))
@@ -292,12 +294,13 @@ private fun CredentialItem(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     SwipeToDeleteRow(
         onDelete = onDelete,
         onClick = onEdit
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = Spacing.lg, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = t.lg, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // 左侧图标方块：与容器/远程连接行一致，图标按 host 显示平台 logo（github/gitee），其余回退 Key。
@@ -306,7 +309,7 @@ private fun CredentialItem(
                     .size(40.dp)
                     .background(
                         color = MaterialTheme.colorScheme.surfaceVariant,
-                        shape = RoundedCornerShape(8.dp)
+                        shape = RoundedCornerShape(t.rSm)
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -315,7 +318,7 @@ private fun CredentialItem(
                     modifier = Modifier.size(22.dp)
                 )
             }
-            Spacer(Modifier.width(Spacing.md))
+            Spacer(Modifier.width(t.md))
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -327,7 +330,7 @@ private fun CredentialItem(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
                     )
-                    Spacer(Modifier.width(Spacing.xs))
+                    Spacer(Modifier.width(t.xs))
                     HostBadge(host = credential.host)
                 }
                 Text(
@@ -369,11 +372,12 @@ private fun PlatformIcon(host: String, modifier: Modifier = Modifier) {
 /** 远程主机品牌徽章：按 host 识别常见 Git 托管服务并显示品牌名，未知取 host 首段域名。 */
 @Composable
 private fun HostBadge(host: String) {
+    val t = LocalUIDensityTokens.current
     val label = remember(host) { hostBadgeLabel(host) }
     val color = MaterialTheme.colorScheme.primary
     Box(
         modifier = Modifier
-            .background(color.copy(alpha = 0.12f), RoundedCornerShape(Radius.pill))
+            .background(color.copy(alpha = 0.12f), RoundedCornerShape(t.rPill))
             .padding(horizontal = 8.dp, vertical = 2.dp)
     ) {
         Text(

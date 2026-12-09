@@ -23,18 +23,8 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE_ROOT = 'app/src/main/java';
 
-/** 未迁移的 P2 文件：Git / 远程表单下拉，形状跟随输入框，收益低。 */
-const ALLOWLIST = [
-  'feature/git/presentation/component/GitPullRequestsTab.kt',
-  'feature/git/presentation/component/GitIssuesTab.kt',
-  'feature/git/presentation/component/GitIssueDetailPage.kt',
-  'feature/git/presentation/component/GitBranchesTab.kt',
-  'feature/workspace/presentation/remote/RemoteSyncAndCards.kt',
-  'feature/workspace/presentation/remote/RemoteDialogs.kt',
-  'feature/settings/presentation/component/ContainerSettingsSection.kt',
-  'feature/settings/presentation/component/WelcomeEntriesSettings.kt',
-  'feature/settings/presentation/component/TtsSettingsSection.kt',
-];
+/** 未迁移的 P2 文件白名单（只减不增）：Git / 远程表单下拉已全部收口，名单清空。 */
+const ALLOWLIST = [];
 
 const MENU_CALL = /(?<![A-Za-z0-9_])(DropdownMenu|ExposedDropdownMenu)\(/g;
 const APP_MENU_CALL = /(?<![A-Za-z0-9_])(?<!fun )AppDropdownMenu\(/g;

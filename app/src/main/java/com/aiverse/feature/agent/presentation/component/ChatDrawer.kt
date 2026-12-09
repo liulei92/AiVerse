@@ -307,6 +307,7 @@ fun ChatDrawerContent(
     onLoadDirectoryInfo: (String, (DirectoryInfo?) -> Unit) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
+    val t = LocalUIDensityTokens.current
     // tab 与展开状态进 saveable：大屏下侧栏收起后整棵子树会离开组合（见 MainActivity 的
     // SaveableStateProvider），用 remember 存会让每次回到聊天页都重置回「会话」页。
     var selectedTab by rememberSaveable { mutableStateOf(0) }
@@ -383,7 +384,7 @@ fun ChatDrawerContent(
         }
     }
 
-    // 底部在导航栏 / 键盘之上再留一段呼吸间距，避免最后一行贴着系统栏（Spacing.xl 与 FloatingTabBar 一致）。
+    // 底部在导航栏 / 键盘之上再留一段呼吸间距，避免最后一行贴着系统栏（t.xl 与 FloatingTabBar 一致）。
     val imeInset = rememberImeBottomInset()
     Column(
         modifier = modifier
@@ -394,9 +395,9 @@ fun ChatDrawerContent(
                     WindowInsetsSides.Horizontal + WindowInsetsSides.Top
                 )
             )
-            .padding(horizontal = Spacing.lg)
-            .padding(bottom = imeInset + Spacing.xl),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+            .padding(horizontal = t.lg)
+            .padding(bottom = imeInset + t.xl),
+        verticalArrangement = Arrangement.spacedBy(t.sm)
     ) {
         // 顶部 Tab 切换
         SegmentedTabs(
@@ -422,7 +423,7 @@ fun ChatDrawerContent(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp)
-                            .padding(horizontal = Spacing.md),
+                            .padding(horizontal = t.md),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         IconButton(
@@ -439,7 +440,7 @@ fun ChatDrawerContent(
                                 tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
-                        Spacer(Modifier.width(Spacing.sm))
+                        Spacer(Modifier.width(t.sm))
                         Text(
                             text = stringResource(R.string.chat_sessions_selected_count, selectedSessionIds.size),
                             style = MaterialTheme.typography.labelLarge,
@@ -464,7 +465,7 @@ fun ChatDrawerContent(
                                     selectedSessionIds.addAll(allSessionIds)
                                 }
                             },
-                            contentPadding = PaddingValues(horizontal = Spacing.sm, vertical = 0.dp),
+                            contentPadding = PaddingValues(horizontal = t.sm, vertical = 0.dp),
                             modifier = Modifier.height(32.dp)
                         ) {
                             Text(
@@ -472,7 +473,7 @@ fun ChatDrawerContent(
                                 style = MaterialTheme.typography.labelMedium
                             )
                         }
-                        Spacer(Modifier.width(Spacing.xs))
+                        Spacer(Modifier.width(t.xs))
                         IconButton(
                             onClick = { onExportSessions?.invoke(selectedSessionIds.toSet()) },
                             enabled = selectedSessionIds.isNotEmpty() && onExportSessions != null,
@@ -504,7 +505,7 @@ fun ChatDrawerContent(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                horizontalArrangement = Arrangement.spacedBy(t.sm)
             ) {
                 ChatSearchField(
                     query = searchQuery,
@@ -883,6 +884,7 @@ private fun SessionListContent(
     onSelect: (ChatSession) -> Unit,
     onLongClick: (ChatSession) -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     if (sessions.isEmpty() && pluginSessionGroups.isEmpty()) {
         Box(
             modifier = Modifier.fillMaxSize(),
@@ -892,7 +894,7 @@ private fun SessionListContent(
                 stringResource(R.string.chat_no_sessions_hint),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = Spacing.md)
+                modifier = Modifier.padding(horizontal = t.md)
             )
         }
         return
@@ -1007,7 +1009,7 @@ private fun SessionListContent(
                     )
                 ) {
                     if (index > 0) {
-                        if (group.groupKey == "pinned") Spacer(Modifier.height(Spacing.sm)) else SettingsDivider()
+                        if (group.groupKey == "pinned") Spacer(Modifier.height(t.sm)) else SettingsDivider()
                     }
                     val state = agentStates[session.id]
                     val isExecuting = state is AgentUIState.Loading || state is AgentUIState.Streaming
@@ -1069,7 +1071,7 @@ private fun SessionListContent(
                         Column {
                             subSessions.forEach { sub ->
                                 val subState = agentStates[sub.id]
-                                Row(modifier = Modifier.padding(start = Spacing.lg)) {
+                                Row(modifier = Modifier.padding(start = t.lg)) {
                                     ChatSessionRow(
                                         session = sub,
                                         selected = if (selectionMode) false else sub.id == currentSessionId,
@@ -1140,6 +1142,7 @@ internal fun ChatSearchResults(
     state: ChatSearchState,
     onOpenHit: (ChatSearchHit) -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     when {
         state.hits.isEmpty() && state.loading -> {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -1156,7 +1159,7 @@ internal fun ChatSearchResults(
                     text = stringResource(R.string.chat_search_no_result),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = Spacing.md)
+                    modifier = Modifier.padding(horizontal = t.md)
                 )
             }
         }
@@ -1182,12 +1185,13 @@ internal fun ChatSearchResultRow(
     query: String,
     onClick: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(t.rMd))
             .clickable(onClick = onClick)
-            .padding(horizontal = Spacing.lg, vertical = Spacing.sm)
+            .padding(horizontal = t.lg, vertical = t.sm)
     ) {
         Text(
             text = hit.sessionTitle,
@@ -1235,11 +1239,12 @@ private fun SubAgentExpandToggle(
     count: Int,
     onToggle: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(Radius.pill))
+            .clip(RoundedCornerShape(t.rPill))
             .clickable(onClick = onToggle)
-            .padding(horizontal = Spacing.sm, vertical = 2.dp),
+            .padding(horizontal = t.sm, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -1311,6 +1316,7 @@ private fun FileBrowserTab(
     onBatchDelete: (String) -> Unit,
     onLoadDirectoryInfo: (String, (DirectoryInfo?) -> Unit) -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     // 编辑模式：点击编辑按钮进入，行前置复选框可勾选；选中后可批量分享/导出/移动/删除
     var editMode by remember { mutableStateOf(false) }
     var selectedPaths by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -1496,7 +1502,7 @@ private fun FileBrowserTab(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = Spacing.xs, vertical = Spacing.xs),
+                    .padding(horizontal = t.xs, vertical = t.xs),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 FileTreeBreadcrumb(
@@ -1517,7 +1523,7 @@ private fun FileBrowserTab(
                 }
                 if (fileOpPaths.isNotEmpty()) {
                     DrawerProgressIndicator(
-                        modifier = Modifier.padding(horizontal = Spacing.xs).size(16.dp),
+                        modifier = Modifier.padding(horizontal = t.xs).size(16.dp),
                         strokeWidth = 2.dp,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -1525,7 +1531,7 @@ private fun FileBrowserTab(
                 if (editMode) {
                     TextButton(
                         onClick = { exitSelection() },
-                        contentPadding = PaddingValues(horizontal = Spacing.sm, vertical = 0.dp),
+                        contentPadding = PaddingValues(horizontal = t.sm, vertical = 0.dp),
                         modifier = Modifier.height(32.dp)
                     ) {
                         Text(stringResource(R.string.common_done))
@@ -1655,7 +1661,7 @@ private fun FileBrowserTab(
                     placeholder = stringResource(R.string.file_browser_search_hint),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = Spacing.md),
+                        .padding(horizontal = t.md),
                     trailing = {
                         IconButton(
                             onClick = {
@@ -1693,7 +1699,7 @@ private fun FileBrowserTab(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = Spacing.md)
+                    modifier = Modifier.padding(horizontal = t.md)
                 )
             }
 
@@ -1816,15 +1822,15 @@ private fun FileBrowserTab(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = Spacing.xs, vertical = Spacing.xs),
+                        .padding(horizontal = t.xs, vertical = t.xs),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+                    horizontalArrangement = Arrangement.spacedBy(t.xs)
                 ) {
                     Text(
                         text = stringResource(R.string.file_browser_selected_count, selectedPaths.size),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = Spacing.xs)
+                        modifier = Modifier.padding(horizontal = t.xs)
                     )
                     IconButton(onClick = {
                         onShareEntries(selectedPaths)
@@ -1908,7 +1914,7 @@ private fun FileBrowserTab(
                             stringResource(R.string.file_browser_batch_delete_confirm, selectedPaths.size)
                         )
                         if (parentTargets.isNotEmpty()) {
-                            Spacer(Modifier.height(Spacing.sm))
+                            Spacer(Modifier.height(t.sm))
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Checkbox(
                                     checked = deleteParentFolders,
@@ -1918,7 +1924,7 @@ private fun FileBrowserTab(
                                         uncheckedColor = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 )
-                                Spacer(Modifier.width(Spacing.sm))
+                                Spacer(Modifier.width(t.sm))
                                 Text(
                                     stringResource(
                                         R.string.file_browser_batch_delete_parent_checkbox,
@@ -1966,7 +1972,7 @@ private fun FileBrowserTab(
                 color = MaterialTheme.colorScheme.primaryContainer
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = t.md, vertical = t.sm),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
@@ -2223,6 +2229,7 @@ private fun FileTreeBreadcrumb(
     onNavigate: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val t = LocalUIDensityTokens.current
     val segments = buildBreadcrumbSegments(focusPath, workspaceRoot, rootLabel)
     Row(
         modifier = modifier.horizontalScroll(rememberScrollState()),
@@ -2247,7 +2254,7 @@ private fun FileTreeBreadcrumb(
                 modifier = Modifier
                     .clip(RoundedCornerShape(6.dp))
                     .clickable(enabled = !isLast) { onNavigate(path) }
-                    .padding(horizontal = Spacing.xs, vertical = 2.dp)
+                    .padding(horizontal = t.xs, vertical = 2.dp)
             )
         }
     }
@@ -2301,6 +2308,7 @@ private fun FileTreeActionSheet(
     onProps: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     AdaptiveModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(),
@@ -2309,7 +2317,7 @@ private fun FileTreeActionSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = Spacing.xl)
+                .padding(bottom = t.xl)
         ) {
             Text(
                 text = node.displayName,
@@ -2318,8 +2326,8 @@ private fun FileTreeActionSheet(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
-                    .padding(horizontal = Spacing.lg)
-                    .padding(bottom = Spacing.md)
+                    .padding(horizontal = t.lg)
+                    .padding(bottom = t.md)
             )
             // 剪切板非空且当前节点是目录 / 根：优先提供「粘贴到此处」。
             if (clipboard != null && node.entry.isDirectory) {
@@ -2436,8 +2444,8 @@ private fun FileTreeActionSheet(
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
-                        .padding(horizontal = Spacing.lg)
-                        .padding(top = Spacing.md, bottom = Spacing.sm)
+                        .padding(horizontal = t.lg)
+                        .padding(top = t.md, bottom = t.sm)
                 )
                 pluginEntries.forEach { entry ->
                     SheetActionRow(
@@ -2474,6 +2482,7 @@ private fun FileTreeRow(
     onToggleSelect: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val t = LocalUIDensityTokens.current
     // 展开加载态加最小延迟：本地模式列目录极快，避免每次展开都闪一下转圈。
     var showExpanding by remember { mutableStateOf(false) }
     LaunchedEffect(expanding) {
@@ -2499,16 +2508,16 @@ private fun FileTreeRow(
         modifier = modifier
             .width(rowWidth)
             .background(if (selectionState > 0) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
-            .clip(RoundedCornerShape(Radius.md))
+            .clip(RoundedCornerShape(t.rMd))
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(vertical = Spacing.xs + 2.dp)
-            .padding(start = Spacing.sm, end = Spacing.md),
+            .padding(vertical = t.xs + 2.dp)
+            .padding(start = t.sm, end = t.md),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (inSelectionMode && (node.root is FileTreeRoot.LocalFolder || node.root is FileTreeRoot.RemoteServer)) {
             // 挂载根/SSH 根不参与多选：不显示复选框，用等宽占位保持右侧内容对齐
             Spacer(Modifier.width(18.dp))
-            Spacer(Modifier.width(Spacing.xs))
+            Spacer(Modifier.width(t.xs))
         }
         if (inSelectionMode && node.root !is FileTreeRoot.LocalFolder && node.root !is FileTreeRoot.RemoteServer) {
             val checked = selectionState == 1
@@ -2516,14 +2525,14 @@ private fun FileTreeRow(
             Box(
                 modifier = Modifier
                     .size(18.dp)
-                    .clip(RoundedCornerShape(4.dp))
+                    .clip(RoundedCornerShape(t.rXs))
                     .background(
                         if (checked || partial) MaterialTheme.colorScheme.primary else Color.Transparent
                     )
                     .border(
                         1.dp,
                         if (checked || partial) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                        RoundedCornerShape(4.dp)
+                        RoundedCornerShape(t.rXs)
                     )
                     .clickable { onToggleSelect() },
                 contentAlignment = Alignment.Center
@@ -2538,7 +2547,7 @@ private fun FileTreeRow(
                 }
                 // 部分选中：蓝色实心方块无符号（仅文件夹）
             }
-            Spacer(Modifier.width(Spacing.xs))
+            Spacer(Modifier.width(t.xs))
         }
         Spacer(Modifier.width(indentWidth * node.depth))
         if (node.entry.isDirectory) {
@@ -2562,7 +2571,7 @@ private fun FileTreeRow(
         } else {
             Spacer(Modifier.width(16.dp))
         }
-        Spacer(Modifier.width(Spacing.xs))
+        Spacer(Modifier.width(t.xs))
         if (busy) {
             DrawerProgressIndicator(
                 modifier = Modifier.size(20.dp),
@@ -2572,7 +2581,7 @@ private fun FileTreeRow(
         } else {
             FileTreeIcon(node = node, decorationColor = decorationColor)
         }
-        Spacer(Modifier.width(Spacing.sm))
+        Spacer(Modifier.width(t.sm))
         Text(
             text = node.displayName,
             style = MaterialTheme.typography.bodyMedium,
@@ -2696,6 +2705,7 @@ private fun SessionActionSheet(
     onDelete: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     val sheetState = rememberModalBottomSheetState()
     AdaptiveModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -2705,7 +2715,7 @@ private fun SessionActionSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = Spacing.xl)
+                .padding(bottom = t.xl)
         ) {
             Text(
                 text = session.title,
@@ -2714,8 +2724,8 @@ private fun SessionActionSheet(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
-                    .padding(horizontal = Spacing.lg)
-                    .padding(bottom = Spacing.md)
+                    .padding(horizontal = t.lg)
+                    .padding(bottom = t.md)
             )
             SheetActionRow(
                 icon = Icons.Outlined.PushPin,
@@ -2769,8 +2779,8 @@ private fun SessionActionSheet(
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
-                        .padding(horizontal = Spacing.lg)
-                        .padding(top = Spacing.md, bottom = Spacing.sm)
+                        .padding(horizontal = t.lg)
+                        .padding(top = t.md, bottom = t.sm)
                 )
                 pluginEntries.forEach { entry ->
                     SheetActionRow(
@@ -2797,11 +2807,12 @@ private fun SheetActionRow(
     tint: Color,
     onClick: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     Surface(onClick = onClick, color = Color.Transparent) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                .padding(horizontal = t.lg, vertical = t.md),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
@@ -2810,7 +2821,7 @@ private fun SheetActionRow(
                 modifier = Modifier.size(20.dp),
                 tint = tint
             )
-            Spacer(Modifier.width(Spacing.lg))
+            Spacer(Modifier.width(t.lg))
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyLarge,
@@ -2831,6 +2842,7 @@ internal fun FilePropertiesSheet(
     onDismiss: () -> Unit,
     onLoadDirectoryInfo: (String, (DirectoryInfo?) -> Unit) -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     var dirInfo by remember(path) { mutableStateOf<DirectoryInfo?>(null) }
     var dirLoaded by remember(path) { mutableStateOf(false) }
     LaunchedEffect(path) {
@@ -2871,7 +2883,7 @@ internal fun FilePropertiesSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = Spacing.xl)
+                .padding(bottom = t.xl)
         ) {
             Text(
                 text = displayName,
@@ -2880,8 +2892,8 @@ internal fun FilePropertiesSheet(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
-                    .padding(horizontal = Spacing.lg)
-                    .padding(bottom = Spacing.md)
+                    .padding(horizontal = t.lg)
+                    .padding(bottom = t.md)
             )
             PropertyRow(
                 label = stringResource(R.string.file_properties_type),
@@ -2921,7 +2933,7 @@ private fun PropertyRow(label: String, value: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+            .padding(horizontal = t.lg, vertical = t.sm),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(

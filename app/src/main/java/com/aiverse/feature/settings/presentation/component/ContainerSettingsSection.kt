@@ -795,7 +795,8 @@ private fun ProfileEditSheet(
                             )
                             ExposedDropdownMenu(
                                 expanded = connExpanded,
-                                onDismissRequest = { connExpanded = false }
+                                onDismissRequest = { connExpanded = false },
+                                shape = t.fieldShape
                             ) {
                                 if (sshConnections.isEmpty()) {
                                     DropdownMenuItem(

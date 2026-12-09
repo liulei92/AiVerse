@@ -1,5 +1,6 @@
 package com.aiverse.feature.settings.presentation.component
 
+import com.aiverse.core.theme.LocalUIDensityTokens
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.widget.Toast
@@ -71,6 +72,7 @@ internal fun PromptEditorScreen(
     onSave: (number: Int, title: String, scope: PromptFragmentSource, content: String) -> Unit,
     onNavigateBack: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     var numberText by rememberSaveable { mutableStateOf(if (isNew) "" else "%02d".format(initialNumber)) }
     var title by rememberSaveable { mutableStateOf(initialTitle) }
     var description by rememberSaveable { mutableStateOf(initialDescription) }
@@ -158,15 +160,15 @@ internal fun PromptEditorScreen(
                 .consumeWindowInsets(padding)
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = Spacing.lg)
-                .padding(bottom = Spacing.xl),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                .padding(horizontal = t.lg)
+                .padding(bottom = t.xl),
+            verticalArrangement = Arrangement.spacedBy(t.sm)
         ) {
             SettingsGroupHeader(text = stringResource(R.string.prompts_field_basic))
             SettingsGroup {
                 Column(
-                    modifier = Modifier.padding(horizontal = Spacing.lg, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.md)
+                    modifier = Modifier.padding(horizontal = t.lg, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(t.md)
                 ) {
                     AppTextField(
                         value = numberText,
@@ -184,7 +186,7 @@ internal fun PromptEditorScreen(
                     )
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                        horizontalArrangement = Arrangement.spacedBy(t.sm)
                     ) {
                         Text(
                             text = stringResource(R.string.subagent_editor_scope),
@@ -215,7 +217,7 @@ internal fun PromptEditorScreen(
                     singleLine = false,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = Spacing.lg, vertical = 12.dp)
+                        .padding(horizontal = t.lg, vertical = 12.dp)
                 )
             }
 
@@ -224,7 +226,7 @@ internal fun PromptEditorScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = Spacing.lg, end = Spacing.lg, top = 8.dp),
+                        .padding(start = t.lg, end = t.lg, top = 8.dp),
                     horizontalArrangement = Arrangement.End
                 ) {
                     TextButton(
@@ -237,7 +239,7 @@ internal fun PromptEditorScreen(
                             contentDescription = null,
                             modifier = Modifier.size(18.dp)
                         )
-                        Spacer(modifier = Modifier.width(Spacing.xs))
+                        Spacer(modifier = Modifier.width(t.xs))
                         Text(stringResource(R.string.prompts_import))
                     }
                 }
@@ -249,7 +251,7 @@ internal fun PromptEditorScreen(
                     minLines = 8,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = Spacing.lg, vertical = 12.dp)
+                        .padding(horizontal = t.lg, vertical = 12.dp)
                 )
             }
         }

@@ -107,7 +107,7 @@ fun ToolDetailScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
-                    .padding(Spacing.xl),
+                    .padding(t.xl),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -156,7 +156,7 @@ fun ToolUnavailableScreen(onBack: () -> Unit) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(Spacing.xl),
+                .padding(t.xl),
             contentAlignment = Alignment.Center
         ) {
             Text(

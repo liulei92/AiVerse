@@ -118,7 +118,7 @@ fun AllToolsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = Spacing.lg)
+                .padding(horizontal = t.lg)
         ) {
             // 搜索栏
             AppTextField(
@@ -126,7 +126,7 @@ fun AllToolsScreen(
                 onValueChange = { searchQuery = it },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = Spacing.sm),
+                    .padding(vertical = t.sm),
                 placeholder = stringResource(R.string.plugins_search_tools),
                 leadingIcon = {
                     Icon(
@@ -138,13 +138,13 @@ fun AllToolsScreen(
                 }
             )
 
-            Spacer(modifier = Modifier.height(Spacing.sm))
+            Spacer(modifier = Modifier.height(t.sm))
 
             if (filteredTools.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(Spacing.xl),
+                        .padding(t.xl),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -156,7 +156,7 @@ fun AllToolsScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = Spacing.xl),
+                    contentPadding = PaddingValues(bottom = t.xl),
                     verticalArrangement = Arrangement.spacedBy(t.scale(10))
                 ) {
                     items(items = filteredTools, key = { it.key }) { tool ->
@@ -185,7 +185,8 @@ private fun AllToolItemRow(
     onRemove: () -> Unit,
     onClick: () -> Unit
 ) {
-    val cardShape = RoundedCornerShape(Radius.mdLarge)
+    val t = LocalUIDensityTokens.current
+    val cardShape = RoundedCornerShape(t.rMdLarge)
     if (isAdded) {
         SwipeToDeleteRow(
             onDelete = onRemove,
@@ -223,16 +224,16 @@ private fun AllToolCard(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(Radius.mdLarge))
+            .clip(RoundedCornerShape(t.rMdLarge))
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
-        shape = RoundedCornerShape(Radius.mdLarge),
+        shape = RoundedCornerShape(t.rMdLarge),
         color = MaterialTheme.semanticColors.cardSurface,
         tonalElevation = t.scale(1)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.md, vertical = t.scale(14)),
+                .padding(horizontal = t.md, vertical = t.scale(14)),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // 类别/图标
@@ -242,7 +243,7 @@ private fun AllToolCard(
                     .size(t.scale(44))
                     .background(
                         color = iconColor.copy(alpha = 0.12f),
-                        shape = RoundedCornerShape(Radius.md)
+                        shape = RoundedCornerShape(t.rMd)
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -254,7 +255,7 @@ private fun AllToolCard(
                 )
             }
 
-            Spacer(modifier = Modifier.width(Spacing.md))
+            Spacer(modifier = Modifier.width(t.md))
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -275,7 +276,7 @@ private fun AllToolCard(
                 )
             }
 
-            Spacer(modifier = Modifier.width(Spacing.sm))
+            Spacer(modifier = Modifier.width(t.sm))
 
             if (isAdded) {
                 Box(

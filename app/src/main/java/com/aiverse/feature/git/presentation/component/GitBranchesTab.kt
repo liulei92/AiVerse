@@ -212,7 +212,8 @@ internal fun BranchesTab(
                     )
                     ExposedDropdownMenu(
                         expanded = expanded,
-                        onDismissRequest = { expanded = false }
+                        onDismissRequest = { expanded = false },
+                        shape = t.fieldShape
                     ) {
                         localBranchNames.forEach { name ->
                             DropdownMenuItem(

@@ -1,5 +1,6 @@
 package com.aiverse.feature.credentials.presentation.component
 
+import com.aiverse.core.theme.LocalUIDensityTokens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -53,6 +54,7 @@ internal fun CredentialEditorSheet(
     onDismiss: () -> Unit,
     onSave: (GitCredential) -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var host by remember(initial) { mutableStateOf(initial?.host ?: "") }
     var username by remember(initial) { mutableStateOf(initial?.username ?: "") }
@@ -80,10 +82,10 @@ internal fun CredentialEditorSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.lg)
-                .padding(bottom = Spacing.xl)
+                .padding(horizontal = t.lg)
+                .padding(bottom = t.xl)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+            verticalArrangement = Arrangement.spacedBy(t.sm)
         ) {
             Text(
                 text = if (initial == null) stringResource(R.string.credential_add) else stringResource(R.string.credential_edit),
@@ -91,7 +93,7 @@ internal fun CredentialEditorSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = Spacing.xs)
+                    .padding(bottom = t.xs)
             )
 
             CredentialField(
@@ -129,7 +131,7 @@ internal fun CredentialEditorSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(44.dp),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(t.rMdLarge)
             ) {
                 Icon(FeatherIcons.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))

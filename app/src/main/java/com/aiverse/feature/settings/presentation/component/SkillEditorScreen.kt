@@ -1,5 +1,6 @@
 package com.aiverse.feature.settings.presentation.component
 
+import com.aiverse.core.theme.LocalUIDensityTokens
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -63,6 +64,7 @@ internal fun SkillEditorScreen(
     onNavigateBack: () -> Unit,
     defaultScope: SkillScope = SkillScope.GLOBAL
 ) {
+    val t = LocalUIDensityTokens.current
     var name by rememberSaveable { mutableStateOf(initial?.name ?: "") }
     var description by rememberSaveable { mutableStateOf(initial?.description ?: "") }
     var instructions by rememberSaveable { mutableStateOf(initial?.instructions ?: "") }
@@ -132,24 +134,24 @@ internal fun SkillEditorScreen(
                 .consumeWindowInsets(padding)
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = Spacing.lg)
-                .padding(bottom = Spacing.xl),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                .padding(horizontal = t.lg)
+                .padding(bottom = t.xl),
+            verticalArrangement = Arrangement.spacedBy(t.sm)
         ) {
             (saveState as? SkillSaveState.Failed)?.let { failed ->
                 Text(
                     text = stringResource(failed.error.messageRes()),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(top = Spacing.sm)
+                    modifier = Modifier.padding(top = t.sm)
                 )
             }
 
             SettingsGroupHeader(text = stringResource(R.string.skills_editor_basic))
             SettingsGroup {
                 Column(
-                    modifier = Modifier.padding(horizontal = Spacing.lg, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.md)
+                    modifier = Modifier.padding(horizontal = t.lg, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(t.md)
                 ) {
                     AppTextField(
                         value = name,
@@ -169,7 +171,7 @@ internal fun SkillEditorScreen(
                     )
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                        horizontalArrangement = Arrangement.spacedBy(t.sm)
                     ) {
                         Text(
                             text = stringResource(R.string.skills_editor_scope),
@@ -203,7 +205,7 @@ internal fun SkillEditorScreen(
                     minLines = 8,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = Spacing.lg, vertical = 12.dp)
+                        .padding(horizontal = t.lg, vertical = 12.dp)
                 )
             }
         }

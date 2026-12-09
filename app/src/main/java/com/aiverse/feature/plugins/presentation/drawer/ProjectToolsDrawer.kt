@@ -80,7 +80,7 @@ fun ProjectToolsDrawer(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(vertical = Spacing.md)
+                .padding(vertical = t.md)
         ) {
             // 顶部卡片：当前项目路径与设置按钮
             ProjectHeaderCard(
@@ -88,7 +88,7 @@ fun ProjectToolsDrawer(
                 onOpenSettings = onOpenAllTools
             )
 
-            Spacer(modifier = Modifier.height(Spacing.sm))
+            Spacer(modifier = Modifier.height(t.sm))
 
             if (tools.isEmpty()) {
                 EmptyToolsView(onAddTools = onOpenAllTools)
@@ -96,7 +96,7 @@ fun ProjectToolsDrawer(
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.xs),
+                    contentPadding = PaddingValues(horizontal = t.md, vertical = t.xs),
                     verticalArrangement = Arrangement.spacedBy(t.scale(10))
                 ) {
                     items(items = tools, key = { it.toolKey }) { item ->
@@ -127,15 +127,15 @@ private fun ProjectHeaderCard(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = Spacing.md),
-        shape = RoundedCornerShape(Radius.mdLarge),
+            .padding(horizontal = t.md),
+        shape = RoundedCornerShape(t.rMdLarge),
         color = MaterialTheme.semanticColors.cardSurface,
         tonalElevation = t.scale(1)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.md, vertical = Spacing.md),
+                .padding(horizontal = t.md, vertical = t.md),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -143,7 +143,7 @@ private fun ProjectHeaderCard(
                     .size(t.scale(36))
                     .background(
                         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                        shape = RoundedCornerShape(Radius.sm)
+                        shape = RoundedCornerShape(t.rSm)
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -155,7 +155,7 @@ private fun ProjectHeaderCard(
                 )
             }
 
-            Spacer(modifier = Modifier.width(Spacing.sm))
+            Spacer(modifier = Modifier.width(t.sm))
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -196,16 +196,16 @@ private fun ToolListItemRow(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(Radius.mdLarge))
+            .clip(RoundedCornerShape(t.rMdLarge))
             .clickable(enabled = available, onClick = onClick),
-        shape = RoundedCornerShape(Radius.mdLarge),
+        shape = RoundedCornerShape(t.rMdLarge),
         color = MaterialTheme.semanticColors.cardSurface,
         tonalElevation = t.scale(1)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.md, vertical = Spacing.md),
+                .padding(horizontal = t.md, vertical = t.md),
             verticalAlignment = Alignment.CenterVertically
         ) {
             val iconColor = if (available) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
@@ -214,7 +214,7 @@ private fun ToolListItemRow(
                     .size(t.scale(40))
                     .background(
                         color = iconColor.copy(alpha = 0.12f),
-                        shape = RoundedCornerShape(Radius.md)
+                        shape = RoundedCornerShape(t.rMd)
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -226,7 +226,7 @@ private fun ToolListItemRow(
                 )
             }
 
-            Spacer(modifier = Modifier.width(Spacing.md))
+            Spacer(modifier = Modifier.width(t.md))
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -270,12 +270,12 @@ private fun EmptyToolsView(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(Spacing.xl),
+            .padding(t.xl),
         contentAlignment = Alignment.Center
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+            verticalArrangement = Arrangement.spacedBy(t.sm)
         ) {
             Text(
                 text = stringResource(R.string.plugins_no_project_tools),
@@ -284,7 +284,7 @@ private fun EmptyToolsView(
             )
             Button(
                 onClick = onAddTools,
-                shape = RoundedCornerShape(Radius.mdLarge),
+                shape = RoundedCornerShape(t.rMdLarge),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary
                 )

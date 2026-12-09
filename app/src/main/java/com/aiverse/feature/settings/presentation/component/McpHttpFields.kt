@@ -1,5 +1,6 @@
 package com.aiverse.feature.settings.presentation.component
 
+import com.aiverse.core.theme.LocalUIDensityTokens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,6 +41,7 @@ internal fun McpHttpFields(
     onUrlChange: (String) -> Unit,
     headers: SnapshotStateList<Pair<String, String>>
 ) {
+    val t = LocalUIDensityTokens.current
     AppTextField(
         value = url,
         onValueChange = onUrlChange,
@@ -66,7 +68,7 @@ internal fun McpHttpFields(
     } else {
         headers.forEachIndexed { index, (k, v) ->
             Card(
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(t.rLg),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -118,7 +120,7 @@ internal fun McpHttpFields(
     Row {
         Surface(
             onClick = { headers.add("" to "") },
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(t.rMdLarge),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
         ) {
             Row(

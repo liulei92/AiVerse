@@ -301,6 +301,7 @@ fun SettingsScreen(
     onOpenSessionInChat: (String) -> Unit = {},
     onSessionsMutated: () -> Unit = {}
 ) {
+    val t = LocalUIDensityTokens.current
     val providers by viewModel.providers.collectAsStateWithLifecycle()
     val syncAllState by viewModel.syncAllState.collectAsStateWithLifecycle()
     val logLevel by viewModel.logLevel.collectAsStateWithLifecycle()
@@ -2486,7 +2487,7 @@ fun SettingsScreen(
         }
         Dialog(onDismissRequest = dismiss) {
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(t.rXl),
                 color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -2509,7 +2510,7 @@ fun SettingsScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .verticalScroll(rememberScrollState())
-                                .padding(top = 8.dp, bottom = Spacing.lg)
+                                .padding(top = 8.dp, bottom = t.lg)
                         ) {
                             MarkdownContent(
                                 text = containerAnnouncementText,
@@ -2534,7 +2535,7 @@ fun SettingsScreen(
                             .fillMaxWidth()
                             .height(44.dp)
                             .padding(top = 4.dp),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(t.rMdLarge)
                     ) {
                         Text(stringResource(R.string.container_announcement_got_it))
                     }
@@ -2551,7 +2552,7 @@ fun SettingsScreen(
         }
         Dialog(onDismissRequest = dismiss) {
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(t.rXl),
                 color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -2574,7 +2575,7 @@ fun SettingsScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .verticalScroll(rememberScrollState())
-                                .padding(top = 8.dp, bottom = Spacing.lg)
+                                .padding(top = 8.dp, bottom = t.lg)
                         ) {
                             MarkdownContent(
                                 text = promptsAnnouncementText,
@@ -2599,7 +2600,7 @@ fun SettingsScreen(
                             .fillMaxWidth()
                             .height(44.dp)
                             .padding(top = 4.dp),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(t.rMdLarge)
                     ) {
                         Text(stringResource(R.string.common_got_it))
                     }
@@ -2652,8 +2653,8 @@ internal fun SettingsMenu(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(scrollState)
-            .padding(horizontal = Spacing.md)
-            .padding(bottom = Spacing.xl),
+            .padding(horizontal = t.md)
+            .padding(bottom = t.xl),
         verticalArrangement = Arrangement.spacedBy(t.sm)
     ) {
         // ── 通用设置 ──
@@ -2942,6 +2943,7 @@ private fun PluginSettingsRows(
 /** 导入结果弹窗：导入中显示转圈；完成时展示成功数量与逐个跳过原因（整体失败则直接报错误）。 */
 @Composable
 private fun SkillImportResultDialog(state: SkillImportState, onDismiss: () -> Unit) {
+    val t = LocalUIDensityTokens.current
     when (state) {
         SkillImportState.Idle -> Unit
         SkillImportState.Running -> AlertDialog(
@@ -2960,7 +2962,7 @@ private fun SkillImportResultDialog(state: SkillImportState, onDismiss: () -> Un
                 onDismissRequest = onDismiss,
                 title = { Text(stringResource(R.string.skills_import_result_title)) },
                 text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(t.xs)) {
                         val fatal = report.fatal
                         if (fatal != null) {
                             Text(stringResource(fatal.messageRes()))
@@ -3001,12 +3003,13 @@ private fun GithubSkillImportDialog(
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     var url by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.skills_import_github_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            Column(verticalArrangement = Arrangement.spacedBy(t.sm)) {
                 Text(
                     text = stringResource(R.string.skills_import_github_desc),
                     style = MaterialTheme.typography.bodyMedium,

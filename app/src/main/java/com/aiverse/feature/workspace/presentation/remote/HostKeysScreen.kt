@@ -1,5 +1,6 @@
 package com.aiverse.feature.workspace.presentation.remote
 
+import com.aiverse.core.theme.LocalUIDensityTokens
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -79,6 +80,7 @@ fun HostKeysScreen(
     onRemoveLoginKey: (String) -> Unit,
     onNavigateBack: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     val pagerState = rememberPagerState(initialPage = 0) { 2 }
     // 系统返回键与顶栏返回箭头一致：回到远程服务器列表，而不是被外层设置页拦截直接跳回首页。
     BackHandler { onNavigateBack() }
@@ -159,7 +161,7 @@ fun HostKeysScreen(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .verticalScroll(keysScrollState)
-                                .padding(horizontal = Spacing.lg)
+                                .padding(horizontal = t.lg)
                                 .padding(bottom = 70.dp)
                         ) {
                             SettingsGroup {
@@ -184,7 +186,7 @@ fun HostKeysScreen(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .verticalScroll(fingerprintsScrollState)
-                                .padding(horizontal = Spacing.lg)
+                                .padding(horizontal = t.lg)
                                 .padding(bottom = 70.dp)
                         ) {
                             SettingsGroup {
@@ -202,7 +204,7 @@ fun HostKeysScreen(
                                         Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .padding(horizontal = Spacing.lg, vertical = 12.dp),
+                                                .padding(horizontal = t.lg, vertical = 12.dp),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Column(modifier = Modifier.weight(1f)) {
@@ -221,7 +223,7 @@ fun HostKeysScreen(
                                                     overflow = TextOverflow.Ellipsis
                                                 )
                                             }
-                                            Spacer(modifier = Modifier.width(Spacing.xs))
+                                            Spacer(modifier = Modifier.width(t.xs))
                                             Icon(
                                                 imageVector = FeatherIcons.ChevronRight,
                                                 contentDescription = null,
@@ -294,10 +296,11 @@ fun HostKeysScreen(
 /** 居中空态提示。 */
 @Composable
 private fun EmptyCenterHint(text: String) {
+    val t = LocalUIDensityTokens.current
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(Spacing.xl),
+            .padding(t.xl),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -316,12 +319,13 @@ private fun LoginKeyRow(
     onDelete: () -> Unit,
     onClick: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     val light = settingsLightMode()
     SwipeToDeleteRow(onDelete = onDelete, onClick = onClick) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.lg, vertical = 12.dp),
+                .padding(horizontal = t.lg, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -329,7 +333,7 @@ private fun LoginKeyRow(
                     .size(40.dp)
                     .background(
                         color = MaterialTheme.colorScheme.surfaceVariant,
-                        shape = RoundedCornerShape(8.dp)
+                        shape = RoundedCornerShape(t.rSm)
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -340,7 +344,7 @@ private fun LoginKeyRow(
                     modifier = Modifier.size(22.dp)
                 )
             }
-            Spacer(modifier = Modifier.width(Spacing.md))
+            Spacer(modifier = Modifier.width(t.md))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = key.name,
@@ -357,7 +361,7 @@ private fun LoginKeyRow(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            Spacer(modifier = Modifier.width(Spacing.xs))
+            Spacer(modifier = Modifier.width(t.xs))
             Icon(
                 imageVector = FeatherIcons.ChevronRight,
                 contentDescription = null,
@@ -376,6 +380,7 @@ private fun AddLoginKeyMethodSheet(
     onPickFile: () -> Unit,
     onPaste: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     AdaptiveModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(),
@@ -384,15 +389,15 @@ private fun AddLoginKeyMethodSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.lg)
-                .padding(bottom = Spacing.xl)
+                .padding(horizontal = t.lg)
+                .padding(bottom = t.xl)
         ) {
             Text(
                 text = stringResource(R.string.ssh_login_key_add_method_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(bottom = Spacing.sm)
+                modifier = Modifier.padding(bottom = t.sm)
             )
             SettingsGroup {
                 SettingsRow(

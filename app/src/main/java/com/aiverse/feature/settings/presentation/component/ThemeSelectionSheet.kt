@@ -1,5 +1,6 @@
 package com.aiverse.feature.settings.presentation.component
 
+import com.aiverse.core.theme.LocalUIDensityTokens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -66,6 +67,7 @@ internal fun ThemeSelectionSheet(
     onIconColorChanged: (Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     val sheetState = rememberModalBottomSheetState()
     val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val activePreset = AppThemePreset.findById(selectedPresetId)
@@ -78,7 +80,7 @@ internal fun ThemeSelectionSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = Spacing.xl)
+                .padding(bottom = t.xl)
         ) {
             SectionLabel(stringResource(R.string.theme_mode_section))
 
@@ -91,7 +93,7 @@ internal fun ThemeSelectionSheet(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                            .padding(horizontal = t.lg, vertical = t.md),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
@@ -113,19 +115,19 @@ internal fun ThemeSelectionSheet(
                 }
             }
 
-            Spacer(Modifier.height(Spacing.sm))
+            Spacer(Modifier.height(t.sm))
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-            Spacer(Modifier.height(Spacing.md))
+            Spacer(Modifier.height(t.md))
 
             SectionLabel(stringResource(R.string.theme_preset_section))
 
             FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = Spacing.lg)
+                    .padding(horizontal = t.lg)
                     .alpha(if (dynamicColorEnabled) 0.4f else 1f),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                horizontalArrangement = Arrangement.spacedBy(t.sm),
+                verticalArrangement = Arrangement.spacedBy(t.sm)
             ) {
                 AppThemePreset.ALL_PRESETS.forEach { preset ->
                     PresetChip(
@@ -138,13 +140,13 @@ internal fun ThemeSelectionSheet(
                 }
             }
 
-            Spacer(Modifier.height(Spacing.lg))
+            Spacer(Modifier.height(t.lg))
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                    .padding(horizontal = t.lg, vertical = t.md),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -165,7 +167,7 @@ internal fun ThemeSelectionSheet(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Spacer(Modifier.width(Spacing.md))
+                Spacer(Modifier.width(t.md))
                 AppSwitch(
                     checked = dynamicColorEnabled && isDynamicColorSupported,
                     onCheckedChange = onDynamicColorChanged,
@@ -178,7 +180,7 @@ internal fun ThemeSelectionSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                    .padding(horizontal = t.lg, vertical = t.md),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -193,7 +195,7 @@ internal fun ThemeSelectionSheet(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Spacer(Modifier.width(Spacing.md))
+                Spacer(Modifier.width(t.md))
                 AppSwitch(
                     checked = iconColorEnabled,
                     onCheckedChange = onIconColorChanged
@@ -205,6 +207,7 @@ internal fun ThemeSelectionSheet(
 
 @Composable
 private fun SectionLabel(text: String) {
+    val t = LocalUIDensityTokens.current
     Text(
         text = text,
         style = MaterialTheme.typography.titleSmall,
@@ -212,8 +215,8 @@ private fun SectionLabel(text: String) {
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier
-            .padding(horizontal = Spacing.lg)
-            .padding(bottom = Spacing.sm)
+            .padding(horizontal = t.lg)
+            .padding(bottom = t.sm)
     )
 }
 
@@ -226,8 +229,9 @@ private fun PresetChip(
     enabled: Boolean,
     onSelect: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     val (accentColor, canvasColor) = preset.previewColors(darkTheme)
-    val shape = RoundedCornerShape(Radius.pill)
+    val shape = RoundedCornerShape(t.rPill)
 
     Surface(
         modifier = Modifier
@@ -250,7 +254,7 @@ private fun PresetChip(
         }
     ) {
         Row(
-            modifier = Modifier.padding(start = Spacing.sm, end = 14.dp, top = 7.dp, bottom = 7.dp),
+            modifier = Modifier.padding(start = t.sm, end = 14.dp, top = 7.dp, bottom = 7.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
@@ -269,7 +273,7 @@ private fun PresetChip(
                         .background(accentColor)
                 )
             }
-            Spacer(Modifier.width(Spacing.sm))
+            Spacer(Modifier.width(t.sm))
             Text(
                 text = stringResource(preset.nameRes),
                 style = MaterialTheme.typography.bodyMedium,

@@ -541,7 +541,8 @@ internal fun WelcomeEntryEditSheet(
                 )
                 ExposedDropdownMenu(
                     expanded = actionExpanded,
-                    onDismissRequest = { actionExpanded = false }
+                    onDismissRequest = { actionExpanded = false },
+                    shape = t.fieldShape
                 ) {
                     actionOptions.forEach { (entryAction, label) ->
                         DropdownMenuItem(

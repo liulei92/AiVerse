@@ -165,7 +165,7 @@ internal fun SessionManagementSectionHost(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = Spacing.lg)
+                .padding(horizontal = t.lg)
                 // 多选时底部浮动操作栏会遮住内容，额外留出避让空间。
                 .padding(bottom = selectionListBottomContentPadding(selection.isActive)),
             verticalArrangement = Arrangement.spacedBy(t.listCellGap)
@@ -522,9 +522,9 @@ internal fun SessionDetailSectionHost(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = Spacing.lg),
+            .padding(horizontal = t.lg),
         verticalArrangement = Arrangement.spacedBy(t.listCellGap),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = Spacing.xl)
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = t.xl)
     ) {
         item(key = "meta") {
             SessionDetailMetaCard(
@@ -638,10 +638,11 @@ internal fun SessionDetailSectionHost(
 /** 空态行：整行灰字，左右内边距对齐卡片内容。 */
 @Composable
 private fun SessionEmptyRow(text: String) {
+    val t = LocalUIDensityTokens.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = Spacing.md, vertical = Spacing.lg),
+            .padding(horizontal = t.md, vertical = t.lg),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -671,7 +672,7 @@ private fun CollapsibleBucketHeader(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                .padding(horizontal = t.md, vertical = t.sm),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
@@ -680,7 +681,7 @@ private fun CollapsibleBucketHeader(
                 tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(16.dp)
             )
-            Spacer(Modifier.width(Spacing.sm))
+            Spacer(Modifier.width(t.sm))
             Text(
                 text = bucket.name,
                 style = MaterialTheme.typography.labelLarge,
@@ -693,10 +694,10 @@ private fun CollapsibleBucketHeader(
                 text = stringResource(R.string.session_mgmt_msg_count, bucket.sessions.size),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.semanticColors.subtleText,
-                modifier = Modifier.padding(horizontal = Spacing.sm)
+                modifier = Modifier.padding(horizontal = t.sm)
             )
             SourceTagChip(source = bucket.source)
-            Spacer(Modifier.width(Spacing.xs))
+            Spacer(Modifier.width(t.xs))
             Icon(
                 imageVector = FeatherIcons.ChevronRight,
                 contentDescription = null,
@@ -722,7 +723,7 @@ private fun SourceTagChip(source: WorkspaceBucketSource) {
             text = text,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.semanticColors.subtleText,
-            modifier = Modifier.padding(horizontal = Spacing.sm, vertical = 7.dp)
+            modifier = Modifier.padding(horizontal = t.sm, vertical = 7.dp)
         )
     }
 }
@@ -762,7 +763,7 @@ private fun ManagedSessionCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.md, vertical = Spacing.md),
+                .padding(horizontal = t.md, vertical = t.md),
             verticalAlignment = Alignment.CenterVertically
         ) {
             when {
@@ -773,7 +774,7 @@ private fun ManagedSessionCard(
                             .clip(RoundedCornerShape(t.rPill))
                             .background(MaterialTheme.semanticColors.success)
                     )
-                    Spacer(Modifier.width(Spacing.sm))
+                    Spacer(Modifier.width(t.sm))
                 }
                 isPinned -> {
                     Icon(
@@ -782,7 +783,7 @@ private fun ManagedSessionCard(
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(14.dp)
                     )
-                    Spacer(Modifier.width(Spacing.sm))
+                    Spacer(Modifier.width(t.sm))
                 }
             }
             Column(modifier = Modifier.weight(1f)) {
@@ -794,7 +795,7 @@ private fun ManagedSessionCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(Modifier.height(Spacing.xs))
+                Spacer(Modifier.height(t.xs))
                 Text(
                     text = buildMetaLine(session, messageCount),
                     style = MaterialTheme.typography.labelMedium,
@@ -803,7 +804,7 @@ private fun ManagedSessionCard(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            Spacer(Modifier.width(Spacing.sm))
+            Spacer(Modifier.width(t.sm))
             SourceTagChipInline(text = sourceTag)
         }
     }
@@ -821,7 +822,7 @@ private fun SourceTagChipInline(text: String) {
             text = text,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.semanticColors.subtleText,
-            modifier = Modifier.padding(horizontal = Spacing.sm, vertical = 7.dp)
+            modifier = Modifier.padding(horizontal = t.sm, vertical = 7.dp)
         )
     }
 }
@@ -861,6 +862,7 @@ private fun ManagedSessionActionSheet(
     onExport: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     val canOpenInChat = bucket?.workspace != null && bucket.isAvailable
     AdaptiveModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -901,14 +903,14 @@ private fun ManagedSessionActionSheet(
                 text = stringResource(R.string.chat_export_session),
                 onClick = onExport
             )
-            HorizontalDivider(modifier = Modifier.padding(vertical = Spacing.sm))
+            HorizontalDivider(modifier = Modifier.padding(vertical = t.sm))
             SessionActionSheetItem(
                 icon = FeatherIcons.Trash2,
                 text = stringResource(R.string.chat_delete_session),
                 danger = true,
                 onClick = onDelete
             )
-            Spacer(Modifier.height(Spacing.lg))
+            Spacer(Modifier.height(t.lg))
         }
     )
 }
@@ -927,7 +929,7 @@ private fun SessionActionSheetItem(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onClick() }
-            .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+            .padding(horizontal = t.lg, vertical = t.md),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
@@ -936,7 +938,7 @@ private fun SessionActionSheetItem(
             tint = tint,
             modifier = Modifier.size(18.dp)
         )
-        Spacer(Modifier.width(Spacing.md))
+        Spacer(Modifier.width(t.md))
         Text(
             text = text,
             style = MaterialTheme.typography.bodyLarge,
@@ -1002,7 +1004,7 @@ private fun TargetWorkspacePickerSheet(
             Text(
                 text = stringResource(R.string.chat_move_workspace_sheet_title),
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md)
+                modifier = Modifier.padding(horizontal = t.lg, vertical = t.md)
             )
             LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
                 items(buckets, key = { it.path }) { bucket ->
@@ -1011,7 +1013,7 @@ private fun TargetWorkspacePickerSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable(enabled = !isSource) { onPick(bucket) }
-                            .padding(horizontal = Spacing.lg, vertical = Spacing.md)
+                            .padding(horizontal = t.lg, vertical = t.md)
                             .alpha(if (isSource) 0.5f else 1f),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -1021,7 +1023,7 @@ private fun TargetWorkspacePickerSheet(
                             tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(18.dp)
                         )
-                        Spacer(Modifier.width(Spacing.md))
+                        Spacer(Modifier.width(t.md))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = bucket.name,
@@ -1046,7 +1048,7 @@ private fun TargetWorkspacePickerSheet(
                         )
                     }
                 }
-                item { Spacer(Modifier.height(Spacing.lg)) }
+                item { Spacer(Modifier.height(t.lg)) }
             }
         }
     )
@@ -1072,7 +1074,7 @@ private fun SessionMessageHitRow(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.md, vertical = Spacing.md)
+                .padding(horizontal = t.md, vertical = t.md)
         ) {
             Text(
                 text = hit.sessionTitle,
@@ -1081,7 +1083,7 @@ private fun SessionMessageHitRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Spacer(Modifier.height(Spacing.xs))
+            Spacer(Modifier.height(t.xs))
             Text(
                 text = hit.snippet,
                 style = MaterialTheme.typography.bodyMedium,
@@ -1120,7 +1122,7 @@ private fun SessionDetailMetaCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(Spacing.lg)
+                .padding(t.lg)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -1132,12 +1134,12 @@ private fun SessionDetailMetaCard(
                     modifier = Modifier.weight(1f)
                 )
                 if (bucket != null) {
-                    Spacer(Modifier.width(Spacing.sm))
+                    Spacer(Modifier.width(t.sm))
                     SourceTagChip(source = bucket.source)
                 }
             }
             if (!bucket?.path.isNullOrBlank()) {
-                Spacer(Modifier.height(Spacing.xs))
+                Spacer(Modifier.height(t.xs))
                 Text(
                     text = bucket!!.path,
                     style = MaterialTheme.typography.labelMedium,
@@ -1146,7 +1148,7 @@ private fun SessionDetailMetaCard(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            Spacer(Modifier.height(Spacing.sm))
+            Spacer(Modifier.height(t.sm))
             Text(
                 text = buildDetailMetaLine(session, messageCount, subAgentCount),
                 style = MaterialTheme.typography.labelMedium,
@@ -1154,9 +1156,9 @@ private fun SessionDetailMetaCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Spacer(Modifier.height(Spacing.md))
+            Spacer(Modifier.height(t.md))
             // 操作 pill 行：横向滚动，不换行。
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(t.sm)) {
                 item {
                     DetailPillButton(
                         text = stringResource(R.string.session_mgmt_open_in_chat),
@@ -1197,7 +1199,7 @@ private fun SessionDetailMetaCard(
                 }
             }
             if (bucket != null && !bucket.isAvailable) {
-                Spacer(Modifier.height(Spacing.md))
+                Spacer(Modifier.height(t.md))
                 Text(
                     text = stringResource(R.string.session_mgmt_offline_readonly_hint),
                     style = MaterialTheme.typography.labelMedium,
@@ -1205,7 +1207,7 @@ private fun SessionDetailMetaCard(
                 )
             }
             if (loading) {
-                Spacer(Modifier.height(Spacing.sm))
+                Spacer(Modifier.height(t.sm))
                 androidx.compose.material3.CircularProgressIndicator(
                     modifier = Modifier.size(18.dp),
                     strokeWidth = 2.dp
@@ -1264,7 +1266,7 @@ private fun DetailPillButton(
             .clickable(enabled = enabled) { onClick() }
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = Spacing.md, vertical = 7.dp),
+            modifier = Modifier.padding(horizontal = t.md, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
@@ -1273,7 +1275,7 @@ private fun DetailPillButton(
                 tint = fg,
                 modifier = Modifier.size(16.dp)
             )
-            Spacer(Modifier.width(Spacing.xs))
+            Spacer(Modifier.width(t.xs))
             Text(
                 text = text,
                 style = MaterialTheme.typography.labelMedium,
@@ -1323,7 +1325,7 @@ private fun SessionDetailMessageCard(message: AgentUIMessage) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(Spacing.md)
+                .padding(t.md)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -1332,7 +1334,7 @@ private fun SessionDetailMessageCard(message: AgentUIMessage) {
                     fontWeight = FontWeight.Medium,
                     color = roleColor
                 )
-                Spacer(Modifier.width(Spacing.sm))
+                Spacer(Modifier.width(t.sm))
                 Text(
                     text = remember(message.timestamp) { formatMessageTime(message.timestamp) },
                     style = MaterialTheme.typography.labelSmall,
@@ -1357,7 +1359,7 @@ private fun SessionDetailMessageCard(message: AgentUIMessage) {
 
             // TOOL 消息：执行的指令（等宽）。
             if (!message.toolArgs.isNullOrBlank()) {
-                Spacer(Modifier.height(Spacing.xs))
+                Spacer(Modifier.height(t.xs))
                 Text(
                     text = message.toolArgs!!,
                     style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
@@ -1369,7 +1371,7 @@ private fun SessionDetailMessageCard(message: AgentUIMessage) {
 
             // 思考过程：可折叠。
             if (!message.reasoning.isNullOrBlank()) {
-                Spacer(Modifier.height(Spacing.xs))
+                Spacer(Modifier.height(t.xs))
                 Text(
                     text = stringResource(
                         if (showReasoning) R.string.session_mgmt_hide_reasoning
@@ -1380,7 +1382,7 @@ private fun SessionDetailMessageCard(message: AgentUIMessage) {
                     modifier = Modifier.clickable { showReasoning = !showReasoning }
                 )
                 if (showReasoning) {
-                    Spacer(Modifier.height(Spacing.xs))
+                    Spacer(Modifier.height(t.xs))
                     Text(
                         text = message.reasoning!!,
                         style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
@@ -1391,7 +1393,7 @@ private fun SessionDetailMessageCard(message: AgentUIMessage) {
 
             // 正文：TOOL 等宽最多 12 行，其余正常显示。
             if (message.content.isNotBlank()) {
-                Spacer(Modifier.height(Spacing.xs))
+                Spacer(Modifier.height(t.xs))
                 Text(
                     text = message.content,
                     style = if (message.role == MessageRole.TOOL) {
