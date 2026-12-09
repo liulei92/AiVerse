@@ -1404,7 +1404,9 @@ fun AIChatPanel(
             totalInputTokens = currentSession?.totalInputTokens ?: 0,
             totalOutputTokens = currentSession?.totalOutputTokens ?: 0,
             modelContextTokens = activeModelMetadata?.contextTokens ?: 0,
-            modelMaxInputTokens = activeModelMetadata?.inputTokens ?: 0,
+            // inputTokens 留空表示输入窗口与总窗口共享（#576），这里回退到总窗口，避免给插件传 0。
+            modelMaxInputTokens = activeModelMetadata?.inputTokens?.takeIf { it > 0 }
+                ?: activeModelMetadata?.contextTokens ?: 0,
             modelMaxOutputTokens = activeModelMetadata?.outputTokens ?: 0,
             modelInputCostUsdPerM = activeModelMetadata?.inputCostUsdPerM ?: 0.0,
             modelOutputCostUsdPerM = activeModelMetadata?.outputCostUsdPerM ?: 0.0,
