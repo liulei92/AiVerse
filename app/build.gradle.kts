@@ -436,8 +436,8 @@ dependencies {
     // Kotlin 序列化
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")
 
-    // QuickJS JS 引擎（脚本插件系统）：每插件一个隔离运行时，注入 ctx API，含 arm64-v8a + x86_64 .so
-    implementation("io.github.taoweiji.quickjs:quickjs-android:1.4.6")
+    // 注：旧脚本插件系统用的 quickjs-android 已移除（新插件宿主在容器内以 node 子进程运行，
+    // 宿主侧不再需要 JS 引擎；该依赖含两个 ABI 的 libquickjs.so，白占约 3MB 包体）。
 
     // YAML 解析 (用于 Skill Frontmatter)
     implementation("org.yaml:snakeyaml:2.2")
