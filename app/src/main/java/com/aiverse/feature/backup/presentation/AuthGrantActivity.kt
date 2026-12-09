@@ -139,6 +139,9 @@ class AuthGrantActivity : ComponentActivity() {
             .setPackage(HandoffProtocol.BETA_PACKAGE)
             .putExtra(HandoffProtocol.EXTRA_REQUEST_ID, requestId)
             .putExtra(HandoffProtocol.EXTRA_HANDOFF_URI, uri.toString())
+            // FLAG_GRANT_READ_URI_PERMISSION 只对 intent 的 data / ClipData 生效，不会扫描 String extra。
+            // 只把 URI 塞进 extra 会导致 beta 侧 openInputStream 报 Permission Denial（provider not exported）。
+            .setClipData(android.content.ClipData.newRawUri("handoff", uri))
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         startActivity(intent)
     }
