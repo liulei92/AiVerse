@@ -767,21 +767,24 @@ internal fun ChatInputBar(
                     Column(
                         horizontalAlignment = Alignment.Start
                     ) {
-                        if (clipboardImageReady) {
-                            IconButton(
-                                onClick = {
-                                    clipboardImageReady = false
-                                    view.post { onPasteImageFromMenu() }
+                        // 常驻入口：剪贴板有图时高亮，没图时点一下由宿主给提示，避免按钮时有时无找不着。
+                        IconButton(
+                            onClick = {
+                                clipboardImageReady = false
+                                view.post { onPasteImageFromMenu() }
+                            },
+                            modifier = Modifier.size(densityTokens.scale(32))
+                        ) {
+                            Icon(
+                                FeatherIcons.Copy,
+                                contentDescription = pasteImageLabel,
+                                tint = if (clipboardImageReady) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
                                 },
-                                modifier = Modifier.size(densityTokens.scale(32))
-                            ) {
-                                Icon(
-                                    FeatherIcons.Copy,
-                                    contentDescription = pasteImageLabel,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(densityTokens.scale(18))
-                                )
-                            }
+                                modifier = Modifier.size(densityTokens.scale(18))
+                            )
                         }
                         IconButton(
                             onClick = { showFullScreenInput = true },
@@ -1424,19 +1427,21 @@ private fun FullScreenInputDialog(
                         color = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.weight(1f)
                     )
-                    if (clipboardImageReady) {
-                        IconButton(
-                            onClick = {
-                                clipboardImageReady = false
-                                onPasteImageFromMenu()
-                            }
-                        ) {
-                            Icon(
-                                FeatherIcons.Copy,
-                                contentDescription = pasteImageLabel,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
+                    IconButton(
+                        onClick = {
+                            clipboardImageReady = false
+                            onPasteImageFromMenu()
                         }
+                    ) {
+                        Icon(
+                            FeatherIcons.Copy,
+                            contentDescription = pasteImageLabel,
+                            tint = if (clipboardImageReady) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            }
+                        )
                     }
                     IconButton(onClick = onDismiss) {
                         Icon(
