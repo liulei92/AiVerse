@@ -169,16 +169,6 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      # 临时：导出 Room 自动生成的 schema，供补提交 app/schemas/72.json 使用。
-      - name: Upload room schemas
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: room-schemas
-          path: app/schemas
-          if-no-files-found: ignore
-          retention-days: 3
-
   unit-test:
     name: Unit tests
     runs-on: ubuntu-latest
