@@ -68,7 +68,7 @@ SDK 只做进程侧；页面侧类型通过 `@jieapi/plugin-sdk/page` 与 `@jiea
 | 内容 | 地址 |
 | --- | --- |
 | 商店索引（JSON，含每个插件的 `id` / `version` / `package_url`） | `https://raw.githubusercontent.com/yhdmgf/aiverserules/main/index.json`（国内可在插件商店的镜像设置里配置 CDN 前缀） |
-| 已打包的插件压缩包 | 仓库 `packages/` 目录，如 `aiverse.dev-tools_1.1.1.zip` |
+| 已打包的插件压缩包 | 仓库 `packages/` 目录，如 `aicode.dev-tools_1.1.1.zip` |
 | 插件图标 | 仓库 `icons/` 目录 |
 
 压缩包就是最终安装到手机里的形态（根目录含 `plugin.json`），结构比源码仓库更直接，适合让 AI「解压一个、照着改」。在本地容器的终端里，或在对话里直接让 AI 执行：
@@ -79,7 +79,7 @@ curl -L https://cdn.gh-proxy.org/https://raw.githubusercontent.com/yhdmgf/aivers
 
 # 2. 下载并解压到开发目录（以 dev-tools 为例），目录名随意
 mkdir -p ~/.aiverse/plugin-dev/my-plugin && cd ~/.aiverse/plugin-dev/my-plugin
-curl -L -o pkg.zip https://cdn.gh-proxy.org/https://raw.githubusercontent.com/yhdmgf/aiverserules/main/packages/aiverse.dev-tools_1.1.1.zip
+curl -L -o pkg.zip https://cdn.gh-proxy.org/https://raw.githubusercontent.com/yhdmgf/aiverserules/main/packages/aicode.dev-tools_1.1.1.zip
 unzip -o pkg.zip && rm pkg.zip
 
 # 3. 改 plugin.json 里的 id / name / version（id 必须与原插件不同），再按需改 main.js 与页面
