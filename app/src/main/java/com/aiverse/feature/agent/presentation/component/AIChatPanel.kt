@@ -378,7 +378,7 @@ private val ToolGroupMemberPadding = PaddingValues(start = 16.dp)
  * 上下文压缩失败/摘要、后台通知这些 TOOL 消息各有专用渲染分支（见 [AgentMessageItem] 的早退），
  * 混进分组会被当成普通工具行，故一并排除；普通消息（用户/助手）天然打断分组。
  *
- * **带附件的工具（`sendFile` / `generateImage`）也不分组**：它们产出的文件行就是结果本身，
+ * **带附件的工具（`sendFile` / `generateImage` / `editImage`）也不分组**：它们产出的文件行就是结果本身，
  * 折进「N 次工具调用」后随分组默认收起，等于把发来的文件藏起来；留作顶层 item 才常显。
  */
 private fun AgentUIMessage.isGroupableTool(): Boolean =
@@ -616,7 +616,7 @@ private fun splitChatTurns(messages: List<AgentUIMessage>): Pair<List<AgentUIMes
 /**
  * 该消息在整轮折叠里是否「常显」——不参与过程折叠，无论轮展开与否都显示。
  *
- * 仅限带附件的工具（sendFile / generateImage 产出的文件行）与任务结果卡片：文件行就是结果本身，
+ * 仅限带附件的工具（sendFile / generateImage / editImage 产出的文件行）与任务结果卡片：文件行就是结果本身，
  * 结果卡片是用户主动命令插入的内容，折进「N 次工具调用」或整轮折叠都等于把产出物藏起来。
  * 后台通知与压缩卡片是过程性提示，随过程一起折叠（见 [isSystemCardInTurn]）。
  */

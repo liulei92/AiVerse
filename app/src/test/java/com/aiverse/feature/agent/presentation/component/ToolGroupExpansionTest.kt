@@ -154,7 +154,7 @@ class ToolGroupExpansionTest {
 
     @Test
     fun toolWithAttachments_isNotGrouped() {
-        // sendFile / generateImage 产出的文件行就是结果本身：不参与「N 次工具调用」折叠，
+        // sendFile / generateImage / editImage 产出的文件行就是结果本身：不参与「N 次工具调用」折叠，
         // 也不参与整轮折叠（常显）。它自己是一级 item，同时把左右两批工具切开。
         val file = AgentAttachment(
             fileName = "report.pdf",
