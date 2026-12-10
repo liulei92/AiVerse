@@ -1189,6 +1189,8 @@
     <string name="about_update_settings">Update settings</string>
     <string name="about_update_settings_desc">Auto-check, update channel and download mirror</string>
     <string name="about_license">Open Source License</string>
+    <string name="about_qq_group">QQ Group</string>
+    <string name="about_qq_group_copied">Group ID copied — search it in QQ to join</string>
     <string name="about_feedback">Feedback</string>
     <string name="about_description">Universal AI Coding Agent for Android · Linux dev environment · Local &amp; remote SSH</string>
     <string name="about_check_update">Check for updates</string>

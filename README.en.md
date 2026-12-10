@@ -127,6 +127,7 @@ If AiVerse is helpful to you, give it a [Star](https://github.com/yhdmgf/AiVerse
 
 ## Feedback & Contribution
 
+- **Community**: QQ group **1139652342** (search the group number in QQ to join) for usage tips and questions
 - **Bug reports**: open an [Issue](https://github.com/yhdmgf/AiVerse/issues) with reproduction steps, device model and OS version
 - **Feature requests**: discuss your ideas in [Issues](https://github.com/yhdmgf/AiVerse/issues)
 - **Contributing**: submit a [Pull Request](https://github.com/yhdmgf/AiVerse/pulls)

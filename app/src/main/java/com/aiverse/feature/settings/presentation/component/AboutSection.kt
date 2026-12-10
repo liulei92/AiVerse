@@ -1,5 +1,10 @@
 package com.aiverse.feature.settings.presentation.component
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.widget.Toast
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -230,6 +235,17 @@ internal fun AboutSection(
                 icon = FeatherIcons.MessageCircle,
                 title = stringResource(R.string.about_feedback),
                 onClick = { openUrl(context, FEEDBACK_URL) }
+            )
+            SettingsDivider()
+            SettingsRow(
+                icon = FeatherIcons.Users,
+                title = stringResource(R.string.about_qq_group),
+                subtitle = QQ_GROUP_ID,
+                onClick = {
+                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                    clipboard?.setPrimaryClip(ClipData.newPlainText("qq-group", QQ_GROUP_ID))
+                    Toast.makeText(context, R.string.about_qq_group_copied, Toast.LENGTH_SHORT).show()
+                }
             )
         }
 
@@ -518,6 +534,7 @@ internal fun splitVersion(v: String): Pair<String, String> {
 private data class AppVersion(val name: String, val code: Long)
 
 private const val GITHUB_REPO_URL = "https://github.com/yhdmgf/AiVerse"
+private const val QQ_GROUP_ID = "1139652342"
 private const val LICENSE_URL = "https://github.com/yhdmgf/AiVerse/blob/main/LICENSE"
 private const val FEEDBACK_URL = "https://github.com/yhdmgf/AiVerse/issues/new"
 private const val CONTRIBUTE_URL = "https://github.com/yhdmgf/AiVerse/fork"
