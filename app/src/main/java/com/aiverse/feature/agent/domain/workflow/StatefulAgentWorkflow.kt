@@ -160,6 +160,8 @@ class StatefulAgentWorkflow @Inject constructor(
         /** 模型直出图片落盘目录（与 GenerateImageTool 保持一致）。 */
         const val GENERATED_IMAGE_DIR = "~/.aiverse/generated-images"
         const val MAX_GENERATED_IMAGE_BYTES = 20L * 1024 * 1024
+        /** 结果里带 `files` 数组（文件卡片元数据）的展示型工具：附件挂在工具消息上供 UI 渲染。 */
+        val ATTACHMENT_TOOL_NAMES = setOf("sendFile", "generateImage", "editImage")
     }
 
     /**
@@ -1459,7 +1461,7 @@ class StatefulAgentWorkflow @Inject constructor(
             // 同步文件/网络 IO 阻塞主线程。依赖主线程的工具（浏览器）在自身实现内已切回 Main。
             withContext(Dispatchers.IO) {
                 val result = tool.executeWithContext(toolCall.arguments, context)
-                val attachments = if (name == "sendFile" || name == "generateImage") extractAttachments(result) else emptyList()
+                val attachments = if (name in ATTACHMENT_TOOL_NAMES) extractAttachments(result) else emptyList()
                 val images = if (result is ToolResult.Success) result.images else emptyList()
                 val transportResult = if (attachments.isNotEmpty()) stripAttachments(result) else result
                 val processed = toolOutputStore.process(name, toolCall.id, transportResult)
@@ -1895,7 +1897,9 @@ class StatefulAgentWorkflow @Inject constructor(
     }
 
     /**
-     * 从 sendFile 工具结果的 `files` 数组提取文件卡片元数据（含宿主本地路径，供 UI 打开文件用）。
+     * 从展示型工具（sendFile / generateImage / editImage）结果的 `files` 数组提取文件卡片元数据
+     * （含宿主本地路径，供 UI 打开文件用）。三者字段形状一致，均出自 AbstractImageTool.persistImageBytes
+     * 与 SendFileTool 的同名构造。
      * 任一文件缺关键字段则整体返回空（与 sendFile 的原子语义一致）。
      */
     private fun extractAttachments(result: ToolResult): List<AgentAttachment> {
@@ -1919,7 +1923,7 @@ class StatefulAgentWorkflow @Inject constructor(
         return if (attachments.size == files.size) attachments else emptyList()
     }
 
-    /** 从回传给模型的 sendFile 结果中剥离宿主本地路径（模型只应看到容器路径）。 */
+    /** 从回传给模型的展示型工具结果（sendFile / generateImage / editImage）里剥离宿主本地路径（模型只应看到容器路径）。 */
     private fun toolResultSuccessData(raw: String): JsonElement? {
         val obj = runCatching { Json.parseToJsonElement(raw) as? JsonObject }.getOrNull() ?: return null
         if ((obj["status"] as? JsonPrimitive)?.contentOrNull != "success") return null

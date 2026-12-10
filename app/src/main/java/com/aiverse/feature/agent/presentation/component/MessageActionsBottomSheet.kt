@@ -28,6 +28,7 @@ import com.aiverse.core.theme.Radius
 import com.aiverse.core.theme.Spacing
 import com.aiverse.feature.agent.presentation.AgentAttachment
 import com.aiverse.feature.agent.presentation.AgentUIMessage
+import com.aiverse.feature.agent.presentation.MessageRole
 import com.aiverse.feature.agent.presentation.hasVisibleContent
 import compose.icons.FeatherIcons
 import compose.icons.feathericons.Bookmark
@@ -89,10 +90,14 @@ internal fun MessageActionsBottomSheet(
                     modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs)
                 )
                 imageAttachments.forEach { attachment ->
+                    // 一次生图可以出 4 张，三项动作同名会排成 12 行，靠文件名分辨是哪一张；
+                    // 单张时卡片下方已有名称，不再重复一行，文件名为空也不占副标题行。
+                    val actionSubtitle = attachment.fileName.takeIf { imageAttachments.size > 1 && it.isNotBlank() }
                     if (onSaveImage != null) {
                         MessageActionItem(
                             icon = FeatherIcons.Download,
                             title = stringResource(R.string.chat_attachment_save),
+                            subtitle = actionSubtitle,
                             onClick = {
                                 onDismiss()
                                 onSaveImage(attachment)
@@ -103,6 +108,7 @@ internal fun MessageActionsBottomSheet(
                         MessageActionItem(
                             icon = FeatherIcons.Share2,
                             title = stringResource(R.string.chat_attachment_share),
+                            subtitle = actionSubtitle,
                             onClick = {
                                 onDismiss()
                                 onShareImage(attachment)
@@ -113,6 +119,7 @@ internal fun MessageActionsBottomSheet(
                         MessageActionItem(
                             icon = FeatherIcons.MessageSquare,
                             title = stringResource(R.string.chat_attachment_insert_chat),
+                            subtitle = actionSubtitle,
                             onClick = {
                                 onDismiss()
                                 onInsertImage(attachment)
@@ -123,58 +130,62 @@ internal fun MessageActionsBottomSheet(
                 Spacer(modifier = Modifier.height(Spacing.xs))
             }
 
-            // 编辑消息
-            MessageActionItem(
-                icon = FeatherIcons.Edit2,
-                title = stringResource(R.string.chat_action_edit),
-                onClick = {
-                    onDismiss()
-                    onEditClick()
-                }
-            )
-
-            // 复制文本：纯图片消息没有文字可复制，隐藏该项
-            if (message.content.hasVisibleContent()) {
+            // 工具消息（生图 / 改图 / sendFile 的产出）只给图片三项：它的正文是工具结果，
+            // 编辑、收藏、分叉、删除对它都不成立。
+            if (message.role != MessageRole.TOOL) {
+                // 编辑消息
                 MessageActionItem(
-                    icon = FeatherIcons.Copy,
-                    title = stringResource(R.string.chat_action_copy),
+                    icon = FeatherIcons.Edit2,
+                    title = stringResource(R.string.chat_action_edit),
                     onClick = {
                         onDismiss()
-                        onCopyClick()
+                        onEditClick()
+                    }
+                )
+
+                // 复制文本：纯图片消息没有文字可复制，隐藏该项
+                if (message.content.hasVisibleContent()) {
+                    MessageActionItem(
+                        icon = FeatherIcons.Copy,
+                        title = stringResource(R.string.chat_action_copy),
+                        onClick = {
+                            onDismiss()
+                            onCopyClick()
+                        }
+                    )
+                }
+
+                // 收藏消息内容
+                MessageActionItem(
+                    icon = FeatherIcons.Bookmark,
+                    title = stringResource(R.string.chat_action_favorite),
+                    onClick = {
+                        onDismiss()
+                        onFavoriteClick()
+                    }
+                )
+
+                // 从此消息分叉新会话：保留到此为止的完整历史，原会话不动
+                MessageActionItem(
+                    icon = FeatherIcons.GitBranch,
+                    title = stringResource(R.string.chat_action_fork),
+                    onClick = {
+                        onDismiss()
+                        onForkClick()
+                    }
+                )
+
+                // 删除消息
+                MessageActionItem(
+                    icon = FeatherIcons.Trash2,
+                    title = stringResource(R.string.chat_action_delete),
+                    isDestructive = true,
+                    onClick = {
+                        onDismiss()
+                        onDeleteClick()
                     }
                 )
             }
-
-            // 收藏消息内容
-            MessageActionItem(
-                icon = FeatherIcons.Bookmark,
-                title = stringResource(R.string.chat_action_favorite),
-                onClick = {
-                    onDismiss()
-                    onFavoriteClick()
-                }
-            )
-
-            // 从此消息分叉新会话：保留到此为止的完整历史，原会话不动
-            MessageActionItem(
-                icon = FeatherIcons.GitBranch,
-                title = stringResource(R.string.chat_action_fork),
-                onClick = {
-                    onDismiss()
-                    onForkClick()
-                }
-            )
-
-            // 删除消息
-            MessageActionItem(
-                icon = FeatherIcons.Trash2,
-                title = stringResource(R.string.chat_action_delete),
-                isDestructive = true,
-                onClick = {
-                    onDismiss()
-                    onDeleteClick()
-                }
-            )
         }
     }
 }

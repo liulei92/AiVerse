@@ -612,8 +612,12 @@ internal fun AgentMessageItem(
                 // 中间步骤消息生成时同样被它挡住，不会提前挂出喇叭；完成后即可正常显示。
                 val canSpeak = !isUser && ttsController != null && hasContent && isChunkFooter &&
                     !messageInProgress && speakable
-                if ((hasContent || hasAttachments) && message.role != MessageRole.TOOL && isChunkFooter &&
-                    (actionsVisible || hasMeta || canSpeak)
+                // 带图片附件的工具消息也要有操作行：生图 / 改图的产出挂在工具消息上，图能在卡片下方看清楚了，
+                // 保存 / 分享 / 插入聊天得有个落点（#304 收操作条时把工具消息整行排除了）。
+                // 行内只会出现「更多」：复制 / 统计 / 朗读都挂在助手结论消息上，工具消息不在这几张表的 key 里。
+                val toolImageActions = message.role == MessageRole.TOOL && hasImageAttachments
+                if ((hasContent || hasAttachments) && (message.role != MessageRole.TOOL || toolImageActions) &&
+                    isChunkFooter && (actionsVisible || hasMeta || canSpeak)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         val iconTint = MaterialTheme.colorScheme.onSurfaceVariant
