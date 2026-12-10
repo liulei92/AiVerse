@@ -124,6 +124,7 @@ import com.aiverse.core.theme.LocalUIDensityTokens
 import com.aiverse.core.theme.Spacing
 import com.aiverse.core.theme.semanticColors
 import com.aiverse.core.tts.LocalTtsController
+import com.aiverse.core.util.FileLogger
 import com.aiverse.core.ui.expandEnter
 import com.aiverse.core.ui.expandExit
 import com.aiverse.core.ui.ImageViewerHost
@@ -223,6 +224,9 @@ private const val CALIBRATE_TAIL_MS = 1_200L
 
 /** 滚动到底部按钮直径（dp 基准，经 UIDensity 档缩放后使用）。 */
 private const val SCROLL_TO_BOTTOM_BTN_SIZE_DP = 34
+
+/** 附件读取失败的日志标签：详细原因只进日志，界面仍给普通错误文案。 */
+private const val ATTACHMENT_LOG_TAG = "AIChatPanelAttachment"
 
 /** 滚动到底部按钮内图标的边长（dp 基准，经 UIDensity 档缩放后使用）。 */
 private const val SCROLL_TO_BOTTOM_ICON_SIZE_DP = 20
@@ -1555,6 +1559,12 @@ fun AIChatPanel(
                 runCatching {
                     copyUriToWorkspace(context, uri, viewModel.fileAccess, includeImageData = images)
                 }.onSuccess { uploaded += it }.onFailure { error ->
+                    FileLogger.w(
+                        ATTACHMENT_LOG_TAG,
+                        "读取选中文件失败 uri=$uri scheme=${uri.scheme} " +
+                            "authority=${uri.authority} mime=${runCatching { context.contentResolver.getType(uri) }.getOrNull()}",
+                        error
+                    )
                     failures += (error.message ?: uploadFallbackError(context))
                 }
             }
