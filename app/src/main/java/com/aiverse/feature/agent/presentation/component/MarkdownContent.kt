@@ -79,7 +79,7 @@ import dev.snipme.highlights.model.SyntaxLanguage
 import dev.snipme.highlights.model.SyntaxThemes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.intellij.markdown.MarkdownElementTypes
+import org.intellij.markdown.flavours.gfm.GFMElementTypes
 import kotlin.math.min
 
 // 代码块与行内代码共用字体。系统等宽（FontFamily.Monospace）缺下标字形且不回落，
@@ -399,7 +399,7 @@ internal fun MarkdownContent(
             // 数据行还没到就先不画表（表头本身没有可显示的内容），等第一行到达再整表渲染，
             // 这样流式期间不必为此把整条消息降级成纯文本。
             val tableComponent: @Composable (MarkdownComponentModel) -> Unit = { model ->
-                val hasRow = model.node.children.any { it.type == MarkdownElementTypes.TABLE_ROW }
+                val hasRow = model.node.children.any { it.type == GFMElementTypes.ROW }
                 if (hasRow) {
                     MarkdownTable(
                         content = model.content,
