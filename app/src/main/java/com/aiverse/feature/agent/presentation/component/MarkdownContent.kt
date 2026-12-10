@@ -79,6 +79,7 @@ import dev.snipme.highlights.model.SyntaxLanguage
 import dev.snipme.highlights.model.SyntaxThemes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.intellij.markdown.MarkdownElementTypes
 import kotlin.math.min
 
 // 代码块与行内代码共用字体。系统等宽（FontFamily.Monospace）缺下标字形且不回落，
@@ -393,32 +394,39 @@ internal fun MarkdownContent(
                 }
             }
             // 库默认 maxLines=1 + Ellipsis，单元格长文会被截断；这里放开为完整多行显示。
+            // 流式输出时表格会先出现表头、后出现数据行，此时 AST 里 TABLE 只有表头与分隔行，
+            // 库的 MarkdownTable 会在取行时对空列表调 .first() 抛 NoSuchElementException。
+            // 数据行还没到就先不画表（表头本身没有可显示的内容），等第一行到达再整表渲染，
+            // 这样流式期间不必为此把整条消息降级成纯文本。
             val tableComponent: @Composable (MarkdownComponentModel) -> Unit = { model ->
-                MarkdownTable(
-                    content = model.content,
-                    node = model.node,
-                    style = model.typography.table,
-                    headerBlock = { content, header, tableWidth, style ->
-                        MarkdownTableHeader(
-                            content = content,
-                            header = header,
-                            tableWidth = tableWidth,
-                            style = style,
-                            maxLines = Int.MAX_VALUE,
-                            overflow = TextOverflow.Clip,
-                        )
-                    },
-                    rowBlock = { content, header, tableWidth, style ->
-                        MarkdownTableRow(
-                            content = content,
-                            header = header,
-                            tableWidth = tableWidth,
-                            style = style,
-                            maxLines = Int.MAX_VALUE,
-                            overflow = TextOverflow.Clip,
-                        )
-                    },
-                )
+                val hasRow = model.node.children.any { it.type == MarkdownElementTypes.TABLE_ROW }
+                if (hasRow) {
+                    MarkdownTable(
+                        content = model.content,
+                        node = model.node,
+                        style = model.typography.table,
+                        headerBlock = { content, header, tableWidth, style ->
+                            MarkdownTableHeader(
+                                content = content,
+                                header = header,
+                                tableWidth = tableWidth,
+                                style = style,
+                                maxLines = Int.MAX_VALUE,
+                                overflow = TextOverflow.Clip,
+                            )
+                        },
+                        rowBlock = { content, header, tableWidth, style ->
+                            MarkdownTableRow(
+                                content = content,
+                                header = header,
+                                tableWidth = tableWidth,
+                                style = style,
+                                maxLines = Int.MAX_VALUE,
+                                overflow = TextOverflow.Clip,
+                            )
+                        },
+                    )
+                }
             }
 
             // 只在使用方显式提供引用块渲染时才覆盖：聊天页传 null，引用块保持库默认样式。
@@ -439,17 +447,15 @@ internal fun MarkdownContent(
                 )
             }
 
-            // 防护：流式中间态（streamingCacheKey != null）、空白内容、解析出空 AST
-            // （顶层无任何块）都不进入第三方渲染库——该库 0.41.0 对不完整的 Markdown AST
-            // （流式逐字增长时的中间态、只有列表 marker 没有 item、只有表头没有行、解析结果
-            // 顶层块列表为空）会调 .first() 抛 NoSuchElementException，表现为聊天页绘制阶段闪退。
-            // 流式期间（打字机效果由调用方保留）直接渲染纯文本，上游结束落库后（streamingCacheKey
-            // 为 null）且解析出非空 AST 再走 Markdown，让不完整 AST 永不进入该库。
+            // 防护：空白内容、解析出空 AST（顶层无任何块）不进入第三方渲染库——该库 0.41.0
+            // 对顶层块列表为空的情况会调 .first() 抛 NoSuchElementException，表现为聊天页绘制
+            // 阶段闪退。流式中间态照常走 Markdown（与上游一致，表格/列表随字出现即时成形），
+            // 由各组件自身兜住不完整结构（表格无数据行时不画表，见 tableComponent）。
             // 兜底守卫：库/解析器对「结构不完整」的 AST 仍可能在测量或绘制期抛
             // NoSuchElementException（List is empty.）等异常，组合期 try/catch 拦不住，
             // 这里在子树的最小/绘制层再包一层，异常只丢这一条消息的正文，不崩 App。
             val bodyModifier = modifier.guardRender("chat-markdown")
-            if (streamingCacheKey != null || processed.isBlank() || renderState.node.children.isEmpty()) {
+            if (processed.isBlank() || renderState.node.children.isEmpty()) {
                 PlainMarkdownText(
                     text = text,
                     color = color,
