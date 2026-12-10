@@ -294,84 +294,102 @@ const siteData = {
               "collapsed": false,
               "items": [
                 {
-                  "text": "总览",
-                  "link": "/advanced/plugin"
+                  "text": "入门与交付",
+                  "collapsed": false,
+                  "items": [
+                    {
+                      "text": "开发总览",
+                      "link": "/advanced/plugin/"
+                    },
+                    {
+                      "text": "快速开始",
+                      "link": "/advanced/plugin/quick-start"
+                    },
+                    {
+                      "text": "TypeScript + Vue 开发与构建",
+                      "link": "/advanced/plugin/source-build"
+                    },
+                    {
+                      "text": "打包、导入与排错",
+                      "link": "/advanced/plugin/packaging"
+                    }
+                  ]
                 },
                 {
-                  "text": "快速开始",
-                  "link": "/advanced/plugin-quick-start"
+                  "text": "能力参考",
+                  "collapsed": false,
+                  "items": [
+                    {
+                      "text": "plugin.json 清单参考",
+                      "link": "/advanced/plugin/manifest"
+                    },
+                    {
+                      "text": "AI 工具与插件运行时",
+                      "link": "/advanced/plugin/tools-runtime"
+                    },
+                    {
+                      "text": "插件页面与宿主接口",
+                      "link": "/advanced/plugin/ui-pages"
+                    },
+                    {
+                      "text": "页面样式、组件与事件",
+                      "link": "/advanced/plugin/ui-components"
+                    },
+                    {
+                      "text": "技能、子代理与 MCP",
+                      "link": "/advanced/plugin/skills-agents-mcp"
+                    },
+                    {
+                      "text": "模型句柄与流式调用",
+                      "link": "/advanced/plugin/model-handles"
+                    },
+                    {
+                      "text": "生命周期 Hooks",
+                      "link": "/advanced/plugin/hooks"
+                    },
+                    {
+                      "text": "系统浮层",
+                      "link": "/advanced/plugin/overlay"
+                    },
+                    {
+                      "text": "Shizuku 与插件提供商",
+                      "link": "/advanced/plugin/shizuku-providers"
+                    }
+                  ]
                 },
                 {
-                  "text": "安装、打包与排错",
-                  "link": "/advanced/plugin-start"
-                },
-                {
-                  "text": "打包与发布检查",
-                  "link": "/advanced/plugin-packaging"
-                },
-                {
-                  "text": "工具链、SDK 与示例插件",
-                  "link": "/advanced/plugin-sdk"
-                },
-                {
-                  "text": "TypeScript + Vue 开发与构建",
-                  "link": "/advanced/plugin-source-build"
-                },
-                {
-                  "text": "清单字段与贡献类型",
-                  "link": "/advanced/plugin-manifest"
-                },
-                {
-                  "text": "贡献与授权声明",
-                  "link": "/advanced/plugin-contributions"
-                },
-                {
-                  "text": "运行时协议与委托执行",
-                  "link": "/advanced/plugin-runtime"
-                },
-                {
-                  "text": "AI 工具与运行时",
-                  "link": "/advanced/plugin-tools-runtime"
-                },
-                {
-                  "text": "进程侧 host.* 接口",
-                  "link": "/advanced/plugin-host-api"
-                },
-                {
-                  "text": "页面桥与槽位入口",
-                  "link": "/advanced/plugin-page"
-                },
-                {
-                  "text": "插件页面与宿主接口",
-                  "link": "/advanced/plugin-ui-pages"
-                },
-                {
-                  "text": "页面样式、组件与事件",
-                  "link": "/advanced/plugin-ui-components"
-                },
-                {
-                  "text": "模型句柄与流式调用",
-                  "link": "/advanced/plugin-model-handles"
-                },
-                {
-                  "text": "系统浮层",
-                  "link": "/advanced/plugin-overlay"
-                },
-                {
-                  "text": "Shizuku 与插件提供商",
-                  "link": "/advanced/plugin-shizuku-providers"
-                },
-                {
-                  "text": "技能、子代理与 MCP",
-                  "link": "/advanced/plugin-skills-agents-mcp"
-                },
-                {
-                  "text": "生命周期 Hooks",
-                  "link": "/advanced/plugin-hooks"
-                },
-                {
-                  "text": "外部会话源协议",
-                  "link": "/advanced/plugin-session"
+                  "text": "本仓库独有能力",
+                  "collapsed": false,
+                  "items": [
+                    {
+                      "text": "安装与导入流程",
+                      "link": "/advanced/plugin/start"
+                    },
+                    {
+                      "text": "工具链、SDK 与示例插件",
+                      "link": "/advanced/plugin/sdk"
+                    },
+                    {
+                      "text": "页面桥与槽位入口",
+                      "link": "/advanced/plugin/page"
+                    },
+                    {
+                      "text": "进程侧 host.* 接口",
+                      "link": "/advanced/plugin/host-api"
+                    },
+                    {
+                      "text": "贡献与授权声明",
+                      "link": "/advanced/plugin/contributions"
+                    },
+                    {
+                      "text": "运行时协议与委托执行",
+                      "link": "/advanced/plugin/runtime"
+                    },
+                    {
+                      "text": "外部会话源协议",
+                      "link": "/advanced/plugin/session"
+                    }
+                  ]
                 }
               ]
             }
@@ -634,84 +652,102 @@ const siteData = {
               "collapsed": false,
               "items": [
                 {
-                  "text": "Overview",
-                  "link": "/en/advanced/plugin"
+                  "text": "Getting Started & Delivery",
+                  "collapsed": false,
+                  "items": [
+                    {
+                      "text": "Overview",
+                      "link": "/en/advanced/plugin/"
+                    },
+                    {
+                      "text": "Quick Start",
+                      "link": "/en/advanced/plugin/quick-start"
+                    },
+                    {
+                      "text": "TypeScript + Vue Development & Build",
+                      "link": "/en/advanced/plugin/source-build"
+                    },
+                    {
+                      "text": "Packaging, Import & Troubleshooting",
+                      "link": "/en/advanced/plugin/packaging"
+                    }
+                  ]
                 },
                 {
-                  "text": "Quick Start",
-                  "link": "/en/advanced/plugin-quick-start"
+                  "text": "Capability Reference",
+                  "collapsed": false,
+                  "items": [
+                    {
+                      "text": "plugin.json Manifest Reference",
+                      "link": "/en/advanced/plugin/manifest"
+                    },
+                    {
+                      "text": "AI Tools and Plugin Runtime",
+                      "link": "/en/advanced/plugin/tools-runtime"
+                    },
+                    {
+                      "text": "Plugin Pages & Host Interfaces",
+                      "link": "/en/advanced/plugin/ui-pages"
+                    },
+                    {
+                      "text": "Page Styles, Components & Events",
+                      "link": "/en/advanced/plugin/ui-components"
+                    },
+                    {
+                      "text": "Skills, Subagents & MCP",
+                      "link": "/en/advanced/plugin/skills-agents-mcp"
+                    },
+                    {
+                      "text": "Model Handles & Streaming Calls",
+                      "link": "/en/advanced/plugin/model-handles"
+                    },
+                    {
+                      "text": "Lifecycle Hooks",
+                      "link": "/en/advanced/plugin/hooks"
+                    },
+                    {
+                      "text": "System Overlays",
+                      "link": "/en/advanced/plugin/overlay"
+                    },
+                    {
+                      "text": "Shizuku & Plugin Providers",
+                      "link": "/en/advanced/plugin/shizuku-providers"
+                    }
+                  ]
                 },
                 {
-                  "text": "Install, Packaging & Troubleshooting",
-                  "link": "/en/advanced/plugin-start"
-                },
-                {
-                  "text": "Packaging, Import & Troubleshooting",
-                  "link": "/en/advanced/plugin-packaging"
-                },
-                {
-                  "text": "Toolchain, SDK & Sample Plugins",
-                  "link": "/en/advanced/plugin-sdk"
-                },
-                {
-                  "text": "TypeScript + Vue Development & Build",
-                  "link": "/en/advanced/plugin-source-build"
-                },
-                {
-                  "text": "Manifest Fields & Contribution Types",
-                  "link": "/en/advanced/plugin-manifest"
-                },
-                {
-                  "text": "Contributions & Authorization Declarations",
-                  "link": "/en/advanced/plugin-contributions"
-                },
-                {
-                  "text": "Runtime Protocol & Delegated Execution",
-                  "link": "/en/advanced/plugin-runtime"
-                },
-                {
-                  "text": "AI Tools and Plugin Runtime",
-                  "link": "/en/advanced/plugin-tools-runtime"
-                },
-                {
-                  "text": "Process-side host.* API",
-                  "link": "/en/advanced/plugin-host-api"
-                },
-                {
-                  "text": "Model Handles & Streaming Calls",
-                  "link": "/en/advanced/plugin-model-handles"
-                },
-                {
-                  "text": "Page Bridge & Slot Entries",
-                  "link": "/en/advanced/plugin-page"
-                },
-                {
-                  "text": "Plugin Pages & Host Interfaces",
-                  "link": "/en/advanced/plugin-ui-pages"
-                },
-                {
-                  "text": "Page Styles, Components & Events",
-                  "link": "/en/advanced/plugin-ui-components"
-                },
-                {
-                  "text": "System Overlays",
-                  "link": "/en/advanced/plugin-overlay"
-                },
-                {
-                  "text": "Shizuku & Plugin Providers",
-                  "link": "/en/advanced/plugin-shizuku-providers"
-                },
-                {
-                  "text": "Skills, Subagents & MCP",
-                  "link": "/en/advanced/plugin-skills-agents-mcp"
-                },
-                {
-                  "text": "Lifecycle Hooks",
-                  "link": "/en/advanced/plugin-hooks"
-                },
-                {
-                  "text": "External Session Source Protocol",
-                  "link": "/en/advanced/plugin-session"
+                  "text": "Repository-only Capabilities",
+                  "collapsed": false,
+                  "items": [
+                    {
+                      "text": "Install & Import Flow",
+                      "link": "/en/advanced/plugin/start"
+                    },
+                    {
+                      "text": "Toolchain, SDK & Sample Plugins",
+                      "link": "/en/advanced/plugin/sdk"
+                    },
+                    {
+                      "text": "Page Bridge & Slot Entries",
+                      "link": "/en/advanced/plugin/page"
+                    },
+                    {
+                      "text": "Process-side host.* API",
+                      "link": "/en/advanced/plugin/host-api"
+                    },
+                    {
+                      "text": "Contributions & Authorization Declarations",
+                      "link": "/en/advanced/plugin/contributions"
+                    },
+                    {
+                      "text": "Runtime Protocol & Delegated Execution",
+                      "link": "/en/advanced/plugin/runtime"
+                    },
+                    {
+                      "text": "External Session Source Protocol",
+                      "link": "/en/advanced/plugin/session"
+                    }
+                  ]
                 }
               ]
             }
@@ -1071,47 +1107,105 @@ const siteData = {
                   "text": "Plugin Development",
                   "collapsed": false,
                   "items": [
+                {
+                  "text": "Getting Started & Delivery",
+                  "collapsed": false,
+                  "items": [
                     {
                       "text": "Overview",
-                      "link": "/en/advanced/plugin"
+                      "link": "/en/advanced/plugin/"
                     },
                     {
-                      "text": "Install, Packaging & Troubleshooting",
-                      "link": "/en/advanced/plugin-start"
+                      "text": "Quick Start",
+                      "link": "/en/advanced/plugin/quick-start"
                     },
                     {
-                      "text": "Toolchain, SDK & Sample Plugins",
-                      "link": "/en/advanced/plugin-sdk"
+                      "text": "TypeScript + Vue Development & Build",
+                      "link": "/en/advanced/plugin/source-build"
                     },
                     {
-                      "text": "Manifest Fields & Contribution Types",
-                      "link": "/en/advanced/plugin-manifest"
+                      "text": "Packaging, Import & Troubleshooting",
+                      "link": "/en/advanced/plugin/packaging"
+                    }
+                  ]
+                },
+                {
+                  "text": "Capability Reference",
+                  "collapsed": false,
+                  "items": [
+                    {
+                      "text": "plugin.json Manifest Reference",
+                      "link": "/en/advanced/plugin/manifest"
                     },
                     {
-                      "text": "Contributions & Authorization Declarations",
-                      "link": "/en/advanced/plugin-contributions"
+                      "text": "AI Tools and Plugin Runtime",
+                      "link": "/en/advanced/plugin/tools-runtime"
                     },
                     {
-                      "text": "Runtime Protocol & Delegated Execution",
-                      "link": "/en/advanced/plugin-runtime"
+                      "text": "Plugin Pages & Host Interfaces",
+                      "link": "/en/advanced/plugin/ui-pages"
                     },
                     {
-                      "text": "Process-side host.* API",
-                      "link": "/en/advanced/plugin-host-api"
+                      "text": "Page Styles, Components & Events",
+                      "link": "/en/advanced/plugin/ui-components"
                     },
                     {
-                      "text": "Page Bridge & Slot Entries",
-                      "link": "/en/advanced/plugin-page"
+                      "text": "Skills, Subagents & MCP",
+                      "link": "/en/advanced/plugin/skills-agents-mcp"
+                    },
+                    {
+                      "text": "Model Handles & Streaming Calls",
+                      "link": "/en/advanced/plugin/model-handles"
                     },
                     {
                       "text": "Lifecycle Hooks",
-                      "link": "/en/advanced/plugin-hooks"
+                      "link": "/en/advanced/plugin/hooks"
+                    },
+                    {
+                      "text": "System Overlays",
+                      "link": "/en/advanced/plugin/overlay"
+                    },
+                    {
+                      "text": "Shizuku & Plugin Providers",
+                      "link": "/en/advanced/plugin/shizuku-providers"
+                    }
+                  ]
+                },
+                {
+                  "text": "Repository-only Capabilities",
+                  "collapsed": false,
+                  "items": [
+                    {
+                      "text": "Install & Import Flow",
+                      "link": "/en/advanced/plugin/start"
+                    },
+                    {
+                      "text": "Toolchain, SDK & Sample Plugins",
+                      "link": "/en/advanced/plugin/sdk"
+                    },
+                    {
+                      "text": "Page Bridge & Slot Entries",
+                      "link": "/en/advanced/plugin/page"
+                    },
+                    {
+                      "text": "Process-side host.* API",
+                      "link": "/en/advanced/plugin/host-api"
+                    },
+                    {
+                      "text": "Contributions & Authorization Declarations",
+                      "link": "/en/advanced/plugin/contributions"
+                    },
+                    {
+                      "text": "Runtime Protocol & Delegated Execution",
+                      "link": "/en/advanced/plugin/runtime"
                     },
                     {
                       "text": "External Session Source Protocol",
-                      "link": "/en/advanced/plugin-session"
+                      "link": "/en/advanced/plugin/session"
                     }
                   ]
+                }
+              ]
                 }
               ]
             }
