@@ -127,7 +127,7 @@ AiVerse 拥有强大的插件系统，允许第三方开发者为应用扩展新
 
 ## 反馈与贡献
 
-- **交流群**：QQ 群 **1139652342**，交流使用心得、反馈问题（搜索群号即可加入）
+- **交流群**：加入 [AiVerse QQ 交流群](https://qm.qq.com/q/468hF5S7Ek)（群号：1139652342），交流使用心得、反馈问题
 - **Bug 反馈**：到 [Issues](https://github.com/yhdmgf/AiVerse/issues) 提交，附上复现步骤、设备型号与系统版本，便于定位
 - **功能建议**：想加新功能或改进，欢迎先在 [Issues](https://github.com/yhdmgf/AiVerse/issues) 讨论
 - **贡献代码**：欢迎提交 [Pull Request](https://github.com/yhdmgf/AiVerse/pulls)
