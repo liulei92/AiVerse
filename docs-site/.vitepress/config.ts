@@ -638,12 +638,24 @@ const siteData = {
                   "link": "/en/advanced/plugin"
                 },
                 {
+                  "text": "Quick Start",
+                  "link": "/en/advanced/plugin-quick-start"
+                },
+                {
                   "text": "Install, Packaging & Troubleshooting",
                   "link": "/en/advanced/plugin-start"
                 },
                 {
+                  "text": "Packaging, Import & Troubleshooting",
+                  "link": "/en/advanced/plugin-packaging"
+                },
+                {
                   "text": "Toolchain, SDK & Sample Plugins",
                   "link": "/en/advanced/plugin-sdk"
+                },
+                {
+                  "text": "TypeScript + Vue Development & Build",
+                  "link": "/en/advanced/plugin-source-build"
                 },
                 {
                   "text": "Manifest Fields & Contribution Types",
@@ -658,12 +670,40 @@ const siteData = {
                   "link": "/en/advanced/plugin-runtime"
                 },
                 {
+                  "text": "AI Tools and Plugin Runtime",
+                  "link": "/en/advanced/plugin-tools-runtime"
+                },
+                {
                   "text": "Process-side host.* API",
                   "link": "/en/advanced/plugin-host-api"
                 },
                 {
+                  "text": "Model Handles & Streaming Calls",
+                  "link": "/en/advanced/plugin-model-handles"
+                },
+                {
                   "text": "Page Bridge & Slot Entries",
                   "link": "/en/advanced/plugin-page"
+                },
+                {
+                  "text": "Plugin Pages & Host Interfaces",
+                  "link": "/en/advanced/plugin-ui-pages"
+                },
+                {
+                  "text": "Page Styles, Components & Events",
+                  "link": "/en/advanced/plugin-ui-components"
+                },
+                {
+                  "text": "System Overlays",
+                  "link": "/en/advanced/plugin-overlay"
+                },
+                {
+                  "text": "Shizuku & Plugin Providers",
+                  "link": "/en/advanced/plugin-shizuku-providers"
+                },
+                {
+                  "text": "Skills, Subagents & MCP",
+                  "link": "/en/advanced/plugin-skills-agents-mcp"
                 },
                 {
                   "text": "Lifecycle Hooks",

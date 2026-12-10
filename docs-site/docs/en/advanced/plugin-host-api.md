@@ -1,6 +1,6 @@
 # Process-side host.* API
 
-## Process-side host.* methods (88)
+## Process-side host.* methods (101)
 
 The process calls `{"jsonrpc":"2.0","id":"...","method":"host.xxx","params":{...}}`; the host replies with `result` or `error` (`error.code` is a stable code such as `PARAM_MISSING`, `PATH_DENIED`, `TOO_LARGE`, `PLUGIN_INACTIVE`). Method names correspond one-to-one with the SDK `HostMethodMap`, verified by `scripts/check-host-methods.mjs`.
 
@@ -114,7 +114,18 @@ Only affects providers the calling plugin registered through `contributes.provid
 
 ### Session source pushes `host.sessionSource.*` (6, requires `sessionSources`)
 
-See [Session source protocol](plugin-session.md#session-source-protocol).
+| Method | Params | Behaviour |
+| --- | --- | --- |
+| `host.sessionSource.setSessions` | `sessions: [{ id, title, updatedAt, ... }]` | Replaces this plugin's session list in the sidebar; the host diffs by id and repaints only changed entries |
+| `host.sessionSource.setMessages` | `sessionId`, `messages: [{ id, role, content, createdAt }]` | Replaces the message list of one external session, used to backfill after paged reads |
+| `host.sessionSource.pushEvent` | `sessionId`, `event` (same shape as the model side) | Pushes one stream event (delta text, tool call, finish and so on); the host forwards it to the chat page by session |
+| `host.sessionSource.setLoading` | `sessionId`, `loading` (boolean) | Marks whether the session is generating, which drives the input box and stop button state |
+| `host.sessionSource.setThinking` | `sessionId`, `thinking` (boolean) | Marks whether the session is thinking, for progress hints |
+| `host.sessionSource.setError` | `sessionId`, `message` | Shows the error inside that session's message stream without interrupting others |
+
+Older upstream names map one-to-one onto these and behave identically, so plugins written against the upstream docs work unchanged: `host.sessions.upsert` and `host.sessions.replaceAll` (both equivalent to `setSessions`), `host.sessions.remove`, `host.sessions.setLoading`, `host.sessions.setError`, `host.sessions.setThinking`.
+
+Full protocol: [Session source protocol](plugin-session.md#session-source-protocol).
 
 ### System capabilities (13)
 
