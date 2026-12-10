@@ -1,6 +1,6 @@
 # Plugin Installation and Usage
 
-> Applies to AiVerse 1.0.0 and above. This page covers how to install, manage and use plugins; to write your own, see the [Plugin Development Guide](../advanced/plugin.md).
+> Applies to AiVerse 1.0.0 and above. This page covers how to install, manage and use plugins; to write your own, see the [Plugin Development Guide](../advanced/plugin/).
 
 A plugin is a zip package that extends AiVerse. Once installed it can add new tools, skills and providers to the AI, mount new UI entries in Settings, the sidebar or chat menus, or bring in new MCP servers. Everything is managed under "**Settings → Plugins**".
 
@@ -104,7 +104,7 @@ For writing plugins or editing their source directly:
 4. A project can be deleted from its card: this removes the project's dev directory and source; the installed plugin is unaffected; this cannot be undone.
 
 ::: tip Note
-Packaging from the dev directory skips `.git`, `node_modules`, `.venv` and similar; sideloaded plugins do not take part in online updates. To write a plugin, see the [Plugin Development Guide](../advanced/plugin.md).
+Packaging from the dev directory skips `.git`, `node_modules`, `.venv` and similar; sideloaded plugins do not take part in online updates. To write a plugin, see the [Plugin Development Guide](../advanced/plugin/).
 :::
 
 ## Enable and disable

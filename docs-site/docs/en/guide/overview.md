@@ -93,4 +93,4 @@ Entries marked with a version (e.g. "since 1.0.0") were introduced in that versi
 | [Wireless adb debugging](https://www.aivapp.cn/en/advanced/adb-wireless-debug) | Debug other devices over wireless adb from the container |
 | [Thinking effort & reasoning modes](https://www.aivapp.cn/en/advanced/reasoning-modes) | Which effort levels each model really supports and how to tell whether they took effect |
 | [Custom dashboard cards](https://www.aivapp.cn/en/advanced/dashboard-cards) | Draw balance or usage cards above the input box with scripts |
-| [Plugin development guide](https://www.aivapp.cn/en/advanced/plugin) | Package tools, skills, subagents and UI entries into an installable plugin |
+| [Plugin development guide](https://www.aivapp.cn/en/advanced/plugin/) | Package tools, skills, subagents and UI entries into an installable plugin |

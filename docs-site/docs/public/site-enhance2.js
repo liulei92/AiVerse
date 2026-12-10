@@ -96,15 +96,15 @@
         { text: 'Custom Dashboard Cards', link: '/en/advanced/dashboard-cards' },
         { text: 'Plugin Development', collapsed: false, items: [
           { text: 'Overview', link: '/en/advanced/plugin' },
-          { text: 'Install, Packaging & Troubleshooting', link: '/en/advanced/plugin-start' },
-          { text: 'Toolchain, SDK & Sample Plugins', link: '/en/advanced/plugin-sdk' },
-          { text: 'Manifest Fields & Contribution Types', link: '/en/advanced/plugin-manifest' },
-          { text: 'Contributions & Authorization Declarations', link: '/en/advanced/plugin-contributions' },
-          { text: 'Runtime Protocol & Delegated Execution', link: '/en/advanced/plugin-runtime' },
-          { text: 'Process-side host.* API', link: '/en/advanced/plugin-host-api' },
-          { text: 'Page Bridge & Slot Entries', link: '/en/advanced/plugin-page' },
-          { text: 'Lifecycle Hooks', link: '/en/advanced/plugin-hooks' },
-          { text: 'External Session Source Protocol', link: '/en/advanced/plugin-session' }
+          { text: 'Install, Packaging & Troubleshooting', link: '/en/advanced/plugin/start' },
+          { text: 'Toolchain, SDK & Sample Plugins', link: '/en/advanced/plugin/sdk' },
+          { text: 'Manifest Fields & Contribution Types', link: '/en/advanced/plugin/manifest' },
+          { text: 'Contributions & Authorization Declarations', link: '/en/advanced/plugin/contributions' },
+          { text: 'Runtime Protocol & Delegated Execution', link: '/en/advanced/plugin/runtime' },
+          { text: 'Process-side host.* API', link: '/en/advanced/plugin/host-api' },
+          { text: 'Page Bridge & Slot Entries', link: '/en/advanced/plugin/page' },
+          { text: 'Lifecycle Hooks', link: '/en/advanced/plugin/hooks' },
+          { text: 'External Session Source Protocol', link: '/en/advanced/plugin/session' }
         ]}
       ]}
     ]
