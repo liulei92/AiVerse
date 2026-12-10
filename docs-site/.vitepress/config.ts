@@ -298,12 +298,24 @@ const siteData = {
                   "link": "/advanced/plugin"
                 },
                 {
+                  "text": "快速开始",
+                  "link": "/advanced/plugin-quick-start"
+                },
+                {
                   "text": "安装、打包与排错",
                   "link": "/advanced/plugin-start"
                 },
                 {
+                  "text": "打包与发布检查",
+                  "link": "/advanced/plugin-packaging"
+                },
+                {
                   "text": "工具链、SDK 与示例插件",
                   "link": "/advanced/plugin-sdk"
+                },
+                {
+                  "text": "TypeScript + Vue 开发与构建",
+                  "link": "/advanced/plugin-source-build"
                 },
                 {
                   "text": "清单字段与贡献类型",
@@ -318,12 +330,40 @@ const siteData = {
                   "link": "/advanced/plugin-runtime"
                 },
                 {
+                  "text": "AI 工具与运行时",
+                  "link": "/advanced/plugin-tools-runtime"
+                },
+                {
                   "text": "进程侧 host.* 接口",
                   "link": "/advanced/plugin-host-api"
                 },
                 {
                   "text": "页面桥与槽位入口",
                   "link": "/advanced/plugin-page"
+                },
+                {
+                  "text": "插件页面与宿主接口",
+                  "link": "/advanced/plugin-ui-pages"
+                },
+                {
+                  "text": "页面样式、组件与事件",
+                  "link": "/advanced/plugin-ui-components"
+                },
+                {
+                  "text": "模型句柄与流式调用",
+                  "link": "/advanced/plugin-model-handles"
+                },
+                {
+                  "text": "系统浮层",
+                  "link": "/advanced/plugin-overlay"
+                },
+                {
+                  "text": "Shizuku 与插件提供商",
+                  "link": "/advanced/plugin-shizuku-providers"
+                },
+                {
+                  "text": "技能、子代理与 MCP",
+                  "link": "/advanced/plugin-skills-agents-mcp"
                 },
                 {
                   "text": "生命周期 Hooks",

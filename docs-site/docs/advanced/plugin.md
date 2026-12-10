@@ -14,7 +14,7 @@
 | `contributes` 允许的键 | 16 | 9 个数组 + 5 个授权对象 + `styleTokens` + `configPage` |
 | 宿主槽位 `slot` | 13 | 12 个界面槽 + 1 个数据槽 |
 | hook 事件 | 18 | 14 个 observe、3 个 transform、1 个 review |
-| 进程侧 `host.*` 方法 | 87 | 插件进程通过 stdout 发起 |
+| 进程侧 `host.*` 方法 | 101 | 插件进程通过 stdout 发起，含 6 个上游别名与 4 个占位方法 |
 | 页面桥分支 | 91 | 84 个与进程同名的能力 + 7 个页面专属 |
 | 样式令牌字段 | 20 | 6 圆角、5 透明度、1 尺寸、1 阴影、7 颜色 |
 | 内置示例插件 | 12 | `plugins/samples/` |
@@ -33,6 +33,28 @@ plugin.zip
       skills / agents / mcp / providers / styleTokens → 纯声明式，直接注册
 ```
 
+## 推荐组合：TypeScript + Vue
+
+| 部分 | 推荐方式 | 交付产物 |
+| --- | --- | --- |
+| 插件逻辑 | TypeScript + 插件 SDK | esbuild 生成 JavaScript 运行时入口 |
+| 页面界面 | Vue 3 单文件组件 + TypeScript，优先使用宿主 `aicode-*` 组件 | Vite 生成 HTML、JavaScript 与 CSS |
+| 项目起点 | 仓库中的 `plugins/template/` 独立模板 | 清单、运行时与页面一起打包 |
+
+宿主只运行构建产物，源码由开发者维护。只提供技能、子代理或 MCP 配置时，可以直接写 Markdown / JSON，不需要运行时与页面。
+
+## 三轴扩展能力
+
+针对远程环境、外部 Agent 引擎与外部会话托管，插件系统把三项职责拆成正交的能力轴，可以单用，也可以组合：
+
+| 能力轴 | 清单字段 | 职责边界 | 宿主接管的部分 |
+| --- | --- | --- | --- |
+| 执行后端 | `contributes.executionBackends` | 文件读写、命令执行、可选终端 PTY 与工作区发现 | 工作区文件树、编辑器、Git、内置工具与工作区切换 |
+| Agent 工作流 | `contributes.workflows` | 接收本轮输入与上下文，驱动推理与工具循环并产出流式事件 | 运行态托管、后台保活、并发互斥、中止与权限审批 |
+| 外部会话源 | `contributes.sessions` | 同步会话列表、分页读取历史、处理新建/删除/重命名/置顶 | 侧栏分组与增量刷新，不绑定具体传输方式 |
+
+常见组合：只声明 `executionBackends` 时，远端机器、云沙箱或自定义容器的文件浏览与推理循环仍由宿主提供；只声明 `workflows` 时，外部 Agent 引擎跑在现有工作区上，会话与消息仍存宿主数据库；三者同时声明，则把外部运行体的工作区、历史会话与流式执行完整接进来。
+
 ## 阅读路径
 
 | 阶段 | 阅读内容 |
@@ -41,20 +63,23 @@ plugin.zip
 | 编写声明 | [清单字段与贡献类型](plugin-manifest.md)<br>[贡献与授权声明](plugin-contributions.md) |
 | 对接运行时 | [运行时协议与委托执行](plugin-runtime.md)<br>[进程侧 host.* 接口](plugin-host-api.md)<br>[页面桥与槽位入口](plugin-page.md) |
 | 专项能力 | [生命周期 Hooks](plugin-hooks.md)<br>[外部会话源协议](plugin-session.md)<br>[工具链、SDK 与示例插件](plugin-sdk.md) |
+| 分能力详解 | [AI 工具与运行时](plugin-tools-runtime.md)<br>[模型句柄与流式调用](plugin-model-handles.md)<br>[页面与宿主接口](plugin-ui-pages.md)<br>[页面样式、组件与事件](plugin-ui-components.md) |
+| 专项接入 | [系统浮层](plugin-overlay.md)<br>[Shizuku 与插件提供商](plugin-shizuku-providers.md)<br>[技能、子代理与 MCP](plugin-skills-agents-mcp.md) |
+| 工程化 | [TypeScript + Vue 开发与构建](plugin-source-build.md)<br>[打包、导入与排错](plugin-packaging.md) |
 
 ## 能力索引
 
 | 目标 | 声明或接口 | 参考文档 |
 | --- | --- | --- |
-| 添加操作规范、审查角色或外部工具服务 | `skills`、`agents`、`mcp` | [贡献与授权声明](plugin-contributions.md) |
-| 让 AI 调用插件逻辑 | `tools` + `runtime` | [运行时进程协议](plugin-runtime.md)<br>[进程侧 host.* 接口](plugin-host-api.md) |
+| 添加操作规范、审查角色或外部工具服务 | `skills`、`agents`、`mcp` | [技能、子代理与 MCP](plugin-skills-agents-mcp.md)<br>[贡献与授权声明](plugin-contributions.md) |
+| 让 AI 调用插件逻辑 | `tools` + `runtime` | [AI 工具与运行时](plugin-tools-runtime.md)<br>[运行时进程协议](plugin-runtime.md)<br>[进程侧 host.* 接口](plugin-host-api.md) |
 | 监听运行、拦截请求、代审核或扩展备份 | `hooks`、`backup` + `runtime` | [生命周期 Hooks](plugin-hooks.md) |
-| 添加工作区工具、设置页、菜单动作或配置页 | `workspaceTools`、`uiEntries`、`configPage` | [页面桥与槽位入口](plugin-page.md) |
+| 添加工作区工具、设置页、菜单动作或配置页 | `workspaceTools`、`uiEntries`、`configPage` | [插件页面与宿主接口](plugin-ui-pages.md)<br>[页面桥与槽位入口](plugin-page.md) |
 | 读写文件、运行命令、管理会话、保存密钥或请求网络 | 进程 `host.*` / 页面桥 | [进程侧 host.* 接口](plugin-host-api.md)<br>[页面桥与槽位入口](plugin-page.md) |
-| 使用主题、组件、插件事件与文件订阅 | `aicode-*`、`events`、`fs.watch` | [页面桥与槽位入口](plugin-page.md) |
-| 直接调用已配置的模型并编排工具循环 | `modelAccess` + `model.*` | [进程侧 host.* 接口](plugin-host-api.md) |
-| 创建 App 外的悬浮窗口 | `overlay` | [贡献与授权声明](plugin-contributions.md) |
-| 执行 Android 命令或接入 OpenAI 兼容服务 | `shizuku`、`providers` | [贡献与授权声明](plugin-contributions.md) |
+| 使用主题、组件、插件事件与文件订阅 | `aicode-*`、`events`、`fs.watch` | [页面样式、组件与事件](plugin-ui-components.md)<br>[页面桥与槽位入口](plugin-page.md) |
+| 直接调用已配置的模型并编排工具循环 | `modelAccess` + `model.*` | [模型句柄与流式调用](plugin-model-handles.md) |
+| 创建 App 外的悬浮窗口 | `overlay` | [系统浮层](plugin-overlay.md) |
+| 执行 Android 命令或接入 OpenAI 兼容服务 | `shizuku`、`providers` | [Shizuku 与插件提供商](plugin-shizuku-providers.md) |
 | 接入外部会话列表与历史消息 | `sessionSources` + `runtime` | [外部会话源协议](plugin-session.md) |
 
 ## 信任与授权

@@ -1,6 +1,6 @@
 # 进程侧 host.* 接口
 
-## 进程侧 host.* 方法表（88 个）
+## 进程侧 host.* 方法表（101 个）
 
 进程用 `{"jsonrpc":"2.0","id":"...","method":"host.xxx","params":{...}}` 调用，宿主回 `result` 或 `error`（`error.code` 是稳定错误码，如 `PARAM_MISSING`、`PATH_DENIED`、`TOO_LARGE`、`PLUGIN_INACTIVE`）。方法名与 SDK `HostMethodMap` 一一对应，由 `scripts/check-host-methods.mjs` 校验。
 
@@ -114,7 +114,20 @@
 
 ### 会话源推送 `host.sessionSource.*`（6，需声明 `sessionSources`）
 
-见[会话源协议](plugin-session.md#会话源协议)。
+| 方法 | 参数 | 行为 |
+| --- | --- | --- |
+| `host.sessionSource.setSessions` | `sessions: [{ id, title, updatedAt, ... }]` | 覆盖本插件会话源在侧栏的列表；宿主按 id 做增量 Diff，只有变化项才重绘 |
+| `host.sessionSource.setMessages` | `sessionId`, `messages: [{ id, role, content, createdAt }]` | 覆盖某个外部会话的消息列表，用于分页拉取后回填 |
+| `host.sessionSource.pushEvent` | `sessionId`, `event`（与模型侧同结构） | 推送一条流式事件（增量文本、工具调用、结束等），宿主按会话归属转发到聊天页 |
+| `host.sessionSource.setLoading` | `sessionId`, `loading`（布尔） | 标记该会话是否在生成，决定输入框与停止按钮状态 |
+| `host.sessionSource.setThinking` | `sessionId`, `thinking`（布尔） | 标记该会话是否处于思考态，用于显示进度提示 |
+| `host.sessionSource.setError` | `sessionId`, `message` | 把错误显示在该会话的消息流里，不中断其它会话 |
+
+### 上游会话源别名 `host.sessions.*`（6）
+
+与 `host.sessionSource.*` 一一对应的旧命名，行为完全一致，按上游文档写的插件可直接调用：
+
+`host.sessions.upsert`、`host.sessions.replaceAll`（都等价于 `setSessions`）、`host.sessions.remove`、`host.sessions.setLoading`、`host.sessions.setError`、`host.sessions.setThinking`。
 
 ### 系统能力（13）
 
@@ -255,7 +268,7 @@ await host.call('host.secrets.delete', { key: 'example_cookies' });
 | `host.permissions.cancel` | `requestId` | 取消 |
 | `host.askUser.pick` | `sessionId`, `title?`, `options: [{ id, label, description? }]`, `version?` | 宿主渲染单选选择器；返回 `{ selected }`（选项 id）或 `{ canceled: true }`；协议版本不支持时返回 `{ status: "UNSUPPORTED" }` |
 | `host.sessions.upsert` / `replaceAll` / `remove` / `setLoading` / `setError` / `setThinking` | 与 `host.sessionSource.set*` 同字段 | 上游命名，当前版本作为 `host.sessionSource.*` 的别名保留：按上游文档写的插件可直接调用，宿主行为完全一致 |
-| `host.workflows.readAttachment` / `host.workspaces.set` / `upsert` / `remove` | 与上游同字段 | 上游存在、AiVerse 尚未移植对应子系统：方法名保留，调用抛 `METHOD_UNSUPPORTED`，插件可据此走降级分支 |
+| `host.workspaces.set` / `host.workspaces.upsert` / `host.workspaces.remove` / `host.workflows.readAttachment` | 与上游同字段 | 上游存在、AiVerse 尚未移植对应子系统：方法名保留，调用抛 `METHOD_UNSUPPORTED`，插件应据此走降级分支 |
 | `host.sessions.requestQuestion` | `sessionId`, `requestId`, `questions: [{ question, header?, options: [{ label, description? }], multiSelect? }]`, `timeoutMs?` | 在会话里插问答卡（与模型侧同一套 UI）；每题 2–4 个选项、宿主再追加「其他」自由输入。返回 `{ requestId, sessionId, status, answers?, reason? }`，`status` 为 `answered` / `dismissed` / `cancelled` / `timeout`；同一 `requestId` 在途时抛 `REQUEST_EXISTS`，同会话最多 3 个在途 |
 | `host.sessions.cancelQuestion` | `sessionId`, `requestId` | 撤回自己尚未回答的提问；返回 `{ requestId, sessionId, status, cancelled }`，未找到时 `status: "not_found"` |
 
