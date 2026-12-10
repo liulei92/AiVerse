@@ -295,6 +295,7 @@ const siteData = {
               "items": [
                 {
                   "text": "入门与交付",
+                  "collapsed": false,
                   "items": [
                     {
                       "text": "开发总览",
@@ -316,6 +317,7 @@ const siteData = {
                 },
                 {
                   "text": "能力参考",
+                  "collapsed": false,
                   "items": [
                     {
                       "text": "plugin.json 清单参考",
@@ -357,6 +359,7 @@ const siteData = {
                 },
                 {
                   "text": "本仓库独有能力",
+                  "collapsed": false,
                   "items": [
                     {
                       "text": "安装与导入流程",
@@ -650,6 +653,7 @@ const siteData = {
               "items": [
                 {
                   "text": "Getting Started & Delivery",
+                  "collapsed": false,
                   "items": [
                     {
                       "text": "Overview",
@@ -671,6 +675,7 @@ const siteData = {
                 },
                 {
                   "text": "Capability Reference",
+                  "collapsed": false,
                   "items": [
                     {
                       "text": "plugin.json Manifest Reference",
@@ -712,6 +717,7 @@ const siteData = {
                 },
                 {
                   "text": "Repository-only Capabilities",
+                  "collapsed": false,
                   "items": [
                     {
                       "text": "Install & Import Flow",
@@ -1101,12 +1107,76 @@ const siteData = {
                   "text": "Plugin Development",
                   "collapsed": false,
                   "items": [
+                {
+                  "text": "Getting Started & Delivery",
+                  "collapsed": false,
+                  "items": [
                     {
                       "text": "Overview",
                       "link": "/en/advanced/plugin/"
                     },
                     {
-                      "text": "Install, Packaging & Troubleshooting",
+                      "text": "Quick Start",
+                      "link": "/en/advanced/plugin/quick-start"
+                    },
+                    {
+                      "text": "TypeScript + Vue Development & Build",
+                      "link": "/en/advanced/plugin/source-build"
+                    },
+                    {
+                      "text": "Packaging, Import & Troubleshooting",
+                      "link": "/en/advanced/plugin/packaging"
+                    }
+                  ]
+                },
+                {
+                  "text": "Capability Reference",
+                  "collapsed": false,
+                  "items": [
+                    {
+                      "text": "plugin.json Manifest Reference",
+                      "link": "/en/advanced/plugin/manifest"
+                    },
+                    {
+                      "text": "AI Tools and Plugin Runtime",
+                      "link": "/en/advanced/plugin/tools-runtime"
+                    },
+                    {
+                      "text": "Plugin Pages & Host Interfaces",
+                      "link": "/en/advanced/plugin/ui-pages"
+                    },
+                    {
+                      "text": "Page Styles, Components & Events",
+                      "link": "/en/advanced/plugin/ui-components"
+                    },
+                    {
+                      "text": "Skills, Subagents & MCP",
+                      "link": "/en/advanced/plugin/skills-agents-mcp"
+                    },
+                    {
+                      "text": "Model Handles & Streaming Calls",
+                      "link": "/en/advanced/plugin/model-handles"
+                    },
+                    {
+                      "text": "Lifecycle Hooks",
+                      "link": "/en/advanced/plugin/hooks"
+                    },
+                    {
+                      "text": "System Overlays",
+                      "link": "/en/advanced/plugin/overlay"
+                    },
+                    {
+                      "text": "Shizuku & Plugin Providers",
+                      "link": "/en/advanced/plugin/shizuku-providers"
+                    }
+                  ]
+                },
+                {
+                  "text": "Repository-only Capabilities",
+                  "collapsed": false,
+                  "items": [
+                    {
+                      "text": "Install & Import Flow",
                       "link": "/en/advanced/plugin/start"
                     },
                     {
@@ -1114,8 +1184,12 @@ const siteData = {
                       "link": "/en/advanced/plugin/sdk"
                     },
                     {
-                      "text": "Manifest Fields & Contribution Types",
-                      "link": "/en/advanced/plugin/manifest"
+                      "text": "Page Bridge & Slot Entries",
+                      "link": "/en/advanced/plugin/page"
+                    },
+                    {
+                      "text": "Process-side host.* API",
+                      "link": "/en/advanced/plugin/host-api"
                     },
                     {
                       "text": "Contributions & Authorization Declarations",
@@ -1126,22 +1200,12 @@ const siteData = {
                       "link": "/en/advanced/plugin/runtime"
                     },
                     {
-                      "text": "Process-side host.* API",
-                      "link": "/en/advanced/plugin/host-api"
-                    },
-                    {
-                      "text": "Page Bridge & Slot Entries",
-                      "link": "/en/advanced/plugin/page"
-                    },
-                    {
-                      "text": "Lifecycle Hooks",
-                      "link": "/en/advanced/plugin/hooks"
-                    },
-                    {
                       "text": "External Session Source Protocol",
                       "link": "/en/advanced/plugin/session"
                     }
                   ]
+                }
+              ]
                 }
               ]
             }
