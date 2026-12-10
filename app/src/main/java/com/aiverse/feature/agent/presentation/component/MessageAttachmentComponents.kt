@@ -90,7 +90,7 @@ private val AttachmentThumbSize = 44.dp
  *
  * 每行是「左侧缩略图（图片放真缩略图，其余按类型给图标）+ 文件名 + 大小 · 容器路径」，
  * 整行可点。不再用横向滚动的方形卡片带：76dp 的格子里文件名必被截断，多个文件还得左右滑，
- * 一行一个才能一眼看清发的是哪几份。图片不走这一行，一律内联大图卡（见 [MessageAttachmentRow]）。
+ * 一行一个才能一眼看清发的是哪几份。
  *
  * 点击语义：图片一律走内置全屏查看器（隐式依赖组合树上层提供 [LocalImageViewer]，聊天区都满足）；
  * 其余非图片（含 md/html）用调用方给的 [onClick] —— 工具卡片传的是「系统 app 打开」，助手气泡不传即不可点。
@@ -98,7 +98,7 @@ private val AttachmentThumbSize = 44.dp
 @Composable
 internal fun MessageAttachmentList(
     attachments: List<AgentAttachment>,
-    /** 紧凑行开关：只作用于视频（消息气泡内联播放器，工具卡片一行缩略图）。图片不受它约束，两种场景都是大图卡。 */
+    /** 紧凑行（工具卡片缩略图行）还是内联大卡（消息气泡图片画廊大图 / 视频内联播放器）。 */
     compact: Boolean = false,
     /** 当前消息是否为用户发送：图片 / 视频卡下方的文件名与路径按发送方对齐。 */
     isUser: Boolean = false,
@@ -149,14 +149,13 @@ private fun MessageAttachmentRow(
         )
         return
     }
-    // 视频按 compact 分流（issue #238）：气泡内联播放器，工具卡片一行缩略图。
+    // 消息气泡（compact=false）里视频走内联播放器、图片走大图卡（issue #238/#397）；
+    // 工具卡片（compact=true）与解码/取源失败仍回退紧凑缩略图行。
     if (!compact && isVideo) {
         InlineVideoAttachment(attachment = attachment, isUser = isUser)
         return
     }
-    // 图片不分场景走大图卡（issue #397 只补了气泡侧）：生图与改图的结果挂在工具消息上，
-    // 44dp 缩略图行看不清构图与细节，无法验收一次生成到底成了什么。
-    if (attachment.isImage) {
+    if (!compact && attachment.isImage) {
         InlineImageAttachment(attachment = attachment, isUser = isUser)
         return
     }
@@ -166,7 +165,7 @@ private fun MessageAttachmentRow(
 /**
  * 紧凑附件行：左侧缩略图 + 文件名 + 大小 · 容器路径，整行可点。
  *
- * 工具卡片（compact=true）的视频仍走这里；图片解码失败、视频取源失败也回退到这里。
+ * 工具卡片（compact=true）的图片 / 视频仍走这里；消息气泡里图片解码失败、视频取源失败也回退到这里。
  * 点击语义：图片一律走内置全屏查看器（隐式依赖组合树上层提供 [LocalImageViewer]，聊天区都满足）；
  * 视频走应用内播放器；其余非图片（含 md/html）用调用方给的 [onClick] —— 工具卡片传的是「系统 app 打开」，
  * 助手气泡不传即不可点。
@@ -326,13 +325,12 @@ private fun InlineVideoAttachment(
 }
 
 /**
- * 图片大图卡（#397 引入，沿用 #238 设计）：有界卡片按 Fit 展示，竖图 / 长截图不裁切，
+ * 消息气泡里的图片大图卡（issue #397，沿用 #238 设计）：有界卡片按 Fit 展示，竖图 / 长截图不裁切，
  * 点图进现有全屏查看器；卡下保留名称 · 大小 · 路径说明。保存 / 分享 / 插入聊天统一收进消息「更多」菜单，
- * 不在卡内常驻操作条。取源或解码失败回退紧凑缩略图行。消息气泡与工具卡片共用这张卡。
+ * 不在卡内常驻操作条。取源或解码失败回退紧凑缩略图行；工具卡片（compact=true）不走这里。
  */
 private sealed interface InlineImageLoad {
-    /** thumb：已命中的缓存缩略图，1024 级解码完成前先用它顶上，不留白。 */
-    data class Loading(val thumb: ImageBitmap? = null) : InlineImageLoad
+    object Loading : InlineImageLoad
     object Failed : InlineImageLoad
     data class Ready(val bitmap: ImageBitmap) : InlineImageLoad
 }
@@ -346,19 +344,8 @@ private fun InlineImageAttachment(
     val fileAccess = LocalChatFileAccess.current
     val t = LocalUIDensityTokens.current
 
-    val state by produceState<InlineImageLoad>(InlineImageLoad.Loading(), attachment) {
+    val state by produceState<InlineImageLoad>(InlineImageLoad.Loading, attachment) {
         val file = withContext(Dispatchers.IO) { resolveLocalFile(attachment, fileAccess) }
-        // 位图不随组合存活：工具卡片里的图片远比气泡频繁，滚回来就是一次全解码。
-        // 先取 ThumbnailCache 的 180px 缩略图占位，1024 级解码完再替换。
-        // 键：本地副本就是 localPath，与缩略图行、文件树共用一把键；远程每次重取都是新临时
-        // 文件名，改按稳定的容器路径归档，否则永远 miss、反而多解一次码。
-        val thumb = file?.let {
-            withContext(Dispatchers.IO) {
-                val path = it.absolutePath
-                ThumbnailCache.load(path, if (path == attachment.localPath) path else attachment.containerPath.ifBlank { path })
-            }
-        }
-        if (thumb != null) value = InlineImageLoad.Loading(thumb)
         val bitmap = file?.let {
             withContext(Dispatchers.IO) { decodeSampledBitmap(it.absolutePath, MARKDOWN_MAX_EDGE) }
         }
@@ -391,11 +378,10 @@ private fun InlineImageAttachment(
                         )
                     ) { viewer.show(attachment.toViewerRequest()) }
             ) {
-                val shown = (state as? InlineImageLoad.Ready)?.bitmap
-                    ?: (state as? InlineImageLoad.Loading)?.thumb
-                if (shown != null) {
-                    val ratio = if (shown.height > 0) {
-                        shown.width.toFloat() / shown.height.toFloat()
+                val ready = state as? InlineImageLoad.Ready
+                if (ready != null) {
+                    val ratio = if (ready.bitmap.height > 0) {
+                        ready.bitmap.width.toFloat() / ready.bitmap.height.toFloat()
                     } else 1f
                     val maxH = t.scale(220)
                     var targetH = maxH
@@ -406,7 +392,7 @@ private fun InlineImageAttachment(
                         targetH = targetW / ratio
                     }
                     ComposeImage(
-                        bitmap = shown,
+                        bitmap = ready.bitmap,
                         contentDescription = attachment.fileName.ifBlank {
                             stringResource(R.string.common_image_preview)
                         },

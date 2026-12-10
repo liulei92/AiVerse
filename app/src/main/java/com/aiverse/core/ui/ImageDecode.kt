@@ -148,14 +148,11 @@ object ThumbnailCache {
     /** 命中则同步返回（可作 produceState 初值，避免闪占位图）。 */
     fun peek(path: String): ImageBitmap? = synchronized(cache) { cache[path] }
 
-    /** 取缓存，未命中则解码并写入；解码失败不缓存。应在后台线程调用。
-     * [key] 缺省与 [path] 同值；远程会话的本地副本每次重取都是新临时文件名，
-     * 调用方可传稳定标识（如容器路径）作键，否则缓存永远 miss。
-     */
-    fun load(path: String, key: String = path): ImageBitmap? {
-        peek(key)?.let { return it }
+    /** 取缓存，未命中则解码并写入；解码失败不缓存。应在后台线程调用。 */
+    fun load(path: String): ImageBitmap? {
+        peek(path)?.let { return it }
         val decoded = decodeSampledBitmap(path, THUMBNAIL_MAX_EDGE) ?: return null
-        synchronized(cache) { cache[key] = decoded }
+        synchronized(cache) { cache[path] = decoded }
         return decoded
     }
 }
