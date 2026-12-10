@@ -39,14 +39,6 @@ class UpdateCheckSettingsRepository @Inject constructor(
             prefs.edit().putString(KEY_CHANNEL, value.name).apply()
         }
 
-    /** 今天是否已检测过（按记录日期判断）。 */
-    fun hasCheckedToday(): Boolean = prefs.getString(KEY_LAST_CHECKED, null) == today()
-
-    /** 记录今天已检测。 */
-    fun markCheckedToday() {
-        prefs.edit().putString(KEY_LAST_CHECKED, today()).apply()
-    }
-
     /**
      * 把版本与更新信息写入 `~/.aiverse/update-info.json`（宿主 filesDir/aiverse/），
      * 供容器内 AI 读取（当前版本、更新通道、最近检查时间、最新版本与逐版本更新日志）。
@@ -84,11 +76,8 @@ class UpdateCheckSettingsRepository @Inject constructor(
         }
     }
 
-    private fun today(): String = java.time.LocalDate.now().toString()
-
     private companion object {
         const val KEY_ENABLED = "auto_check_enabled"
         const val KEY_CHANNEL = "update_channel"
-        const val KEY_LAST_CHECKED = "last_checked_date"
     }
 }
