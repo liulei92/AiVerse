@@ -665,11 +665,11 @@ internal fun ChatInputBar(
             }
 
             val hyperOS = LocalHyperOSStyle.current
-            // 卡片顶部只留 2dp（非 HyperOS 0）：正文上方已有 TextField 自带的 16dp 上内距，
-            // 外层再叠 6dp 只会让光标离上边框更远。底部内距不动，保住图标与下边框的距离。
-            val inputTopInset = if (hyperOS) Spacing.xs / 2 else 0.dp
+            // 卡片顶部只留 2dp（标准档；非 HyperOS 0）：正文上方已有 TextField 自带的 16dp 上内距，
+            // 外层再叠 6dp 只会让光标离上边框更远。底部内距走密度令牌，保住图标与下边框的距离。
+            val inputTopInset = if (hyperOS) densityTokens.xs / 2 else 0.dp
             // 展开键随整行上移，这里补回同样的量，维持它与上边框的原有距离。
-            val expandButtonTopOffset = if (hyperOS) Spacing.xs else Spacing.xs / 2
+            val expandButtonTopOffset = if (hyperOS) densityTokens.xs else densityTokens.xs / 2
             // 插件覆盖：声明了 chatInput.cornerRadius / chatInput.shadow 时以插件值为准，
             // 否则回退现状（HyperOS 阴影档走 elevationMd，圆角走密度令牌 fieldCorner）。
             val inputCorner = chatInputOverride?.cornerRadius?.let(densityTokens::scale)
@@ -702,12 +702,12 @@ internal fun ChatInputBar(
                         inputShape
                     )
                     .padding(
-                        // 左内距收到 8dp，模式键与正文左缘同步左移到 24dp 口径；右侧保持 16dp。
+                        // 左内距收到 8dp（标准档），模式键与正文左缘同步左移到 24dp 口径；右侧保持 16dp（标准档）。
                         PaddingValues(
-                            start = Spacing.sm,
-                            end = Spacing.lg,
+                            start = densityTokens.sm,
+                            end = densityTokens.lg,
                             top = inputTopInset,
-                            bottom = if (hyperOS) 6.dp else Spacing.xs / 2
+                            bottom = if (hyperOS) densityTokens.scale(6) else densityTokens.xs / 2
                         )
                     )
             ) {
@@ -742,6 +742,9 @@ internal fun ChatInputBar(
                             placeholder = {
                                 Text(
                                     stringResource(if (isBusy) R.string.chat_queue_hint else R.string.chat_input_placeholder),
+                                    style = MaterialTheme.typography.bodyLarge.copy(
+                                        fontSize = LocalInputFontSizeSp.current.sp
+                                    ),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             },
@@ -807,7 +810,7 @@ internal fun ChatInputBar(
                     modifier = Modifier
                         .fillMaxWidth()
                         // 顶部不再叠 4dp：正文与按钮行之间已有 TextField 自带的 16dp 下内距兜底。
-                        .padding(top = 0.dp, bottom = Spacing.xs),
+                        .padding(top = 0.dp, bottom = densityTokens.xs),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(
@@ -1463,9 +1466,15 @@ private fun FullScreenInputDialog(
                             .fillMaxWidth()
                             .weight(1f)
                             .focusRequester(focusRequester),
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(
+                            fontSize = LocalInputFontSizeSp.current.sp
+                        ),
                         placeholder = {
                             Text(
                                 placeholder,
+                                style = MaterialTheme.typography.bodyLarge.copy(
+                                    fontSize = LocalInputFontSizeSp.current.sp
+                                ),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         },

@@ -310,7 +310,12 @@ internal val LightColorScheme = lightColorScheme(
 
 private val AppTypography = Typography().run {
     copy(
-        headlineSmall = headlineSmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
+        headlineSmall = headlineSmall.copy(
+            fontSize = 22.sp,
+            lineHeight = 28.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.sp
+        ),
         titleLarge = titleLarge.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
         titleMedium = titleMedium.copy(fontWeight = FontWeight.SemiBold),
         bodyLarge = bodyLarge.copy(lineHeight = 24.sp),
@@ -383,8 +388,8 @@ private val HyperOSAppTypography = Typography().run {
             letterSpacing = 0.sp
         ),
         headlineSmall = headlineSmall.copy(
-            fontSize = 24.sp,
-            lineHeight = 32.sp,
+            fontSize = 22.sp,
+            lineHeight = 28.sp,
             fontWeight = FontWeight.SemiBold,
             letterSpacing = 0.sp
         ),
