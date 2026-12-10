@@ -2365,8 +2365,8 @@ class SettingsViewModel @Inject constructor(
     // ── 检查更新 ──
 
     /**
-     * 检查更新。手动模式（关于页点击）不受开关与每日限制；自动模式（主页启动）
-     * 需开关开启且当天未检测过，失败时静默（不弹错误窗），无论结果都记录当天已检。
+     * 检查更新。手动模式（关于页点击）不受开关限制；自动模式（主页启动）需开关开启，
+     * 每次启动都查一次，失败时静默（不弹错误窗）。
      */
     fun checkUpdate(manual: Boolean) {
         // 测试版（debug/beta）不走检查更新：包名与正式版不同，应用内升级会把测试机导向正式包。
@@ -2419,9 +2419,6 @@ class SettingsViewModel @Inject constructor(
                 channel = updateCheckSettingsRepository.channel,
                 result = result
             )
-            if (!manual) {
-                updateCheckSettingsRepository.markCheckedToday()
-            }
         }
     }
 
