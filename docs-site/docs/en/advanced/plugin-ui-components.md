@@ -26,7 +26,7 @@ Available CSS variables:
 | `--aicode-space-*` | Spacing |
 | `--aicode-font-scale` | Font scale |
 
-On light/dark switches the host updates the variables in place without reloading the page; always read CSS variables instead of caching concrete colors in script. `aicode.applyTheme(variables)` temporarily overrides variables and also emits `aiverse:theme`.
+On light/dark switches the host updates the variables in place without reloading the page; always read CSS variables instead of caching concrete colors in script. `aicode.applyTheme(variables)` temporarily overrides variables and also emits `aicode:theme`.
 
 ### Layout
 

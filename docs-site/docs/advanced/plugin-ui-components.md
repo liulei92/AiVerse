@@ -26,7 +26,7 @@
 | `--aicode-space-*` | 间距 |
 | `--aicode-font-scale` | 字号缩放 |
 
-深浅色切换时，宿主直接更新变量，页面不会重新加载；请依赖 CSS 变量，不要在脚本中缓存具体颜色值。`aicode.applyTheme(variables)` 可临时覆盖变量，并派发 `aiverse:theme` 事件。
+深浅色切换时，宿主直接更新变量，页面不会重新加载；请依赖 CSS 变量，不要在脚本中缓存具体颜色值。`aicode.applyTheme(variables)` 可临时覆盖变量，并派发 `aicode:theme` 事件。
 
 ### 布局
 

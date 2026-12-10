@@ -19,14 +19,14 @@ Page CSP: scripts only from the package or inline; styles, images and fonts may 
 <link rel="stylesheet" href="/__aicode/ui.css">
 ```
 
-The host exposes `window.aiverse` and the alias `window.aicode` pointing at the same object (for older pages). Every method returns a Promise; the low-level entry is `window.aicode.call(method, params)`. Rejections carry an Error with a `code` identical to the process-side codes.
+The host exposes `window.aicode`, and `window.aiverse` as an alias pointing at the same object — either name works. Every method returns a Promise; the low-level entry is `window.aicode.call(method, params)`. Rejections carry an Error with a `code` identical to the process-side codes.
 
 ```js
-const ctx = await window.aiverse.context();
-await window.aiverse.toast('Synced');
-const out = await window.aiverse.bash('ls -1', { timeout: 10 });
-await window.aiverse.ui.openUrl('https://example.com');
-window.aiverse.events.on((event) => console.log(event.name, event.payload));
+const ctx = await window.aicode.context();
+await window.aicode.toast('Synced');
+const out = await window.aicode.bash('ls -1', { timeout: 10 });
+await window.aicode.ui.openUrl('https://example.com');
+window.aicode.events.on((event) => console.log(event.name, event.payload));
 ```
 
 ### Host UI assets
@@ -97,7 +97,7 @@ Use `var(--aiverse-space-md)` and `var(--aiverse-radius-lg)` instead of hard-cod
 
 ### The 84 capabilities shared with the process
 
-Page namespaces map one-to-one to process methods with the same params, returns and limits. Under the `window.aiverse` / `window.aicode` object:
+Page namespaces map one-to-one to process methods with the same params, returns and limits. Under the `window.aicode` / `window.aiverse` object:
 
 | Namespace | Methods |
 | --- | --- |

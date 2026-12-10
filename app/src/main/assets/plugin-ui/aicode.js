@@ -616,6 +616,7 @@
     }
   };
 
-  // AiVerse 页面桥统一暴露 window.aiverse；为兼容 AiCode 插件页面（用 window.aicode），提供别名。
+  // 页面桥以 window.aicode 为准（插件文档只写这个名字）；window.aiverse 仅作别名，
+  // 保持与页面桥同时可用，不对插件作者公开承诺。
   window.aiverse = window.aicode;
 })();

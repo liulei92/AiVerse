@@ -1,6 +1,6 @@
 # 插件页面与宿主接口
 
-推荐使用 **Vue 3 + TypeScript** 编写页面，构建后由 WebView 加载 HTML。页面通过宿主注入的 `window.aiverse` 桥读写数据、执行命令、订阅变化；源码结构见[页面构建](/advanced/plugin-source-build#页面构建)。
+推荐使用 **Vue 3 + TypeScript** 编写页面，构建后由 WebView 加载 HTML。页面通过宿主注入的 `window.aicode` 桥读写数据、执行命令、订阅变化；源码结构见[页面构建](/advanced/plugin-source-build#页面构建)。
 
 本篇说明入口行为与页面桥接口。清单字段和槽位取值统一见 [plugin.json 清单参考](/advanced/plugin-manifest)。
 
@@ -85,14 +85,14 @@ HTML 壳的完整写法见[页面构建](/advanced/plugin-source-build#html-壳)
 插件页面运行在虚拟域 `https://appassets.androidplatform.net` 下，宿主对脚本来源与桥的可见范围做了限制：
 
 - 页面脚本应随插件包提供。HTML 响应带 `Content-Security-Policy`：`script-src` 只允许虚拟域与内联脚本，远程脚本、`<iframe>` 与 `<object>` 会被直接阻断；需要联网时使用 `fetch` / `XMLHttpRequest`（`connect-src` 允许 http/https）或 `aicode.http.request`。
-- 桥 `window.aiverse` 只对虚拟域主 frame 生效。WebView 支持 WebMessageListener 时，宿主在回调里校验 `isMainFrame` 与来源的 scheme/host，子 frame 与其他来源的调用会被丢弃；系统不支持时回退 `addJavascriptInterface`，此时桥对所有 frame 可见，安全性依赖上述 CSP 只允许包内脚本执行。
+- 桥 `window.aicode` 只对虚拟域主 frame 生效。WebView 支持 WebMessageListener 时，宿主在回调里校验 `isMainFrame` 与来源的 scheme/host，子 frame 与其他来源的调用会被丢弃；系统不支持时回退 `addJavascriptInterface`，此时桥对所有 frame 可见，安全性依赖上述 CSP 只允许包内脚本执行。
 - 插件包资源与宿主 `/__aicode/` 资源在进程内缓存字节，避免每次拦截请求都读盘：插件资源按 canonical path + mtime + size 缓存，宿主资源按路径缓存，LRU 上限约 64 项 / 8 MiB。响应头仍为 `Cache-Control: no-store`，插件同版本覆盖与 APK 更新后不会命中旧浏览器缓存；`/__aicode/theme.css` 跟随主题动态生成，不缓存。
 
 ## 宿主接口
 
 宿主请求返回 Promise，失败时 reject 一个包含 `code` 与 `message` 的 Error。`events.on` 同步返回取消函数，`ui.onBack` 返回的 Promise 解析为取消函数。每次宿主请求都会校验页面所属插件仍启用且属于同一次安装，停用或替换后的旧页面不能继续调用宿主能力。
 
-TypeScript 页面可直接使用 SDK 的 `@jieapi/plugin-sdk/page` 入口：它按本页的方法表声明了 `window.aiverse`，并为 `fs.changed`、`chat.run.finished` 等事件提供 payload 类型，配置方式见[页面类型提示](/advanced/plugin-source-build#页面类型提示)。
+TypeScript 页面可直接使用 SDK 的 `@jieapi/plugin-sdk/page` 入口：它按本页的方法表声明了 `window.aicode`，并为 `fs.changed`、`chat.run.finished` 等事件提供 payload 类型，配置方式见[页面类型提示](/advanced/plugin-source-build#页面类型提示)。
 
 ### 基础
 
@@ -105,7 +105,7 @@ TypeScript 页面可直接使用 SDK 的 `@jieapi/plugin-sdk/page` 入口：它�
 | `aicode.ui.close()` | 关闭插件页并回到打开前的位置（设置页、侧栏或顶栏对应的聊天页） |
 | `aicode.ui.setOverlay(visible, rect)` | 打开或关闭页面内全屏弹层并上报矩形；宿主在全局背景图上按矩形挖孔 |
 | `aicode.ui.onBack(handler)` | 接管页面内返回；`handler` 同步返回 `true` 表示已处理，Promise 解析为注销函数 |
-| `aicode.applyTheme(variables)` | 设置 CSS 变量并派发 `aiverse:theme` 事件 |
+| `aicode.applyTheme(variables)` | 设置 CSS 变量并派发 `aicode:theme` 事件 |
 
 普通页面的上下文类型为 `AicodePageContext`；浮层页面返回 `AicodeOverlayContext`，仅含 `pluginId`、`overlayId`、`pageId`、`version`、`density`。TypeScript 中可用 `'overlayId' in context` 区分两者，浮层能力见[浮层页面](/advanced/plugin-overlay#浮层页面)。
 
