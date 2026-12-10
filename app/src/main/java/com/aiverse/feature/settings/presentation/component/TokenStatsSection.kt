@@ -51,8 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aiverse.R
-import com.aiverse.core.theme.Radius
-import com.aiverse.core.theme.Spacing
+import com.aiverse.core.theme.LocalUIDensityTokens
 import com.aiverse.core.theme.TokenStatsPalette
 import com.aiverse.core.theme.semanticColors
 import com.aiverse.core.ui.AppDropdownMenu
@@ -133,6 +132,7 @@ internal fun TokenStatsSection(
     onSelectFilterCallStatus: (String?) -> Unit = {},
     onClearFilters: () -> Unit = {}
 ) {
+    val t = LocalUIDensityTokens.current
     val context = LocalContext.current
     val lazyListState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -141,13 +141,13 @@ internal fun TokenStatsSection(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = Spacing.lg)
+            .padding(horizontal = t.lg)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = Spacing.sm, bottom = Spacing.md),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+                .padding(top = t.sm, bottom = t.md),
+            horizontalArrangement = Arrangement.spacedBy(t.xs)
         ) {
             TokenStatsTab.entries.forEach { tab ->
                 FilterChip(
@@ -164,7 +164,7 @@ internal fun TokenStatsSection(
                             overflow = TextOverflow.Ellipsis
                         )
                     },
-                    shape = RoundedCornerShape(Radius.mdLarge),
+                    shape = RoundedCornerShape(t.rMdLarge),
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = MaterialTheme.colorScheme.primary,
                         selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
@@ -185,14 +185,14 @@ internal fun TokenStatsSection(
         LazyColumn(
             state = lazyListState,
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(bottom = Spacing.xl),
-            verticalArrangement = Arrangement.spacedBy(Spacing.md)
+            contentPadding = PaddingValues(bottom = t.xl),
+            verticalArrangement = Arrangement.spacedBy(t.md)
         ) {
         // ── 周期切换 ──
         item(key = "period_selector") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                horizontalArrangement = Arrangement.spacedBy(t.sm)
             ) {
                 TokenStatsPeriod.entries.forEach { period ->
                     FilterChip(
@@ -235,10 +235,10 @@ internal fun TokenStatsSection(
         if (selectedTab == TokenStatsTab.OVERVIEW) item(key = "summary_cards") {
             val summary = state.summary
             val hasData = summary != null && summary.calls > 0
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            Column(verticalArrangement = Arrangement.spacedBy(t.sm)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                    horizontalArrangement = Arrangement.spacedBy(t.sm)
                 ) {
                     SummaryCard(
                         label = stringResource(R.string.settings_token_stats_total),
@@ -253,7 +253,7 @@ internal fun TokenStatsSection(
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                    horizontalArrangement = Arrangement.spacedBy(t.sm)
                 ) {
                     SummaryCard(
                         label = stringResource(R.string.settings_token_stats_cost),
@@ -269,7 +269,7 @@ internal fun TokenStatsSection(
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                    horizontalArrangement = Arrangement.spacedBy(t.sm)
                 ) {
                     SummaryCard(
                         label = stringResource(R.string.settings_token_stats_output_rate),
@@ -285,7 +285,7 @@ internal fun TokenStatsSection(
                 // AiVerse 自定义：启动次数与启动天数都与 LLM 调用无关，全量累计，不受 hasData 门控。
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                    horizontalArrangement = Arrangement.spacedBy(t.sm)
                 ) {
                     SummaryCard(
                         label = stringResource(R.string.settings_token_stats_launch_count),
@@ -311,7 +311,7 @@ internal fun TokenStatsSection(
             item(key = "trend_chart") {
                 Column {
                     SettingsGroupHeader(text = stringResource(R.string.settings_token_stats_trend))
-                    Spacer(Modifier.height(Spacing.xs))
+                    Spacer(Modifier.height(t.xs))
                     SettingsGroup(elevation = 0.dp) {
                         if (state.trend.size > 1) {
                             TokenTrendChart(
@@ -322,8 +322,8 @@ internal fun TokenStatsSection(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = Spacing.lg, vertical = 10.dp),
-                                horizontalArrangement = Arrangement.spacedBy(Spacing.lg)
+                                    .padding(horizontal = t.lg, vertical = t.scale(10)),
+                                horizontalArrangement = Arrangement.spacedBy(t.lg)
                             ) {
                                 LegendDot(INPUT_COLOR, stringResource(R.string.settings_token_stats_legend_input))
                                 LegendDot(OUTPUT_COLOR, stringResource(R.string.settings_token_stats_legend_output))
@@ -454,6 +454,7 @@ private fun CallRecordFilterBar(
     onSelectStatus: (String?) -> Unit,
     onClearFilters: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     val kinds = listOf(
         null to R.string.settings_token_stats_call_kind_all,
         "chat" to R.string.settings_token_stats_kind_chat,
@@ -467,7 +468,7 @@ private fun CallRecordFilterBar(
         "error" to R.string.settings_token_stats_status_error,
         "cancelled" to R.string.settings_token_stats_status_cancelled
     )
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
+    Row(horizontalArrangement = Arrangement.spacedBy(t.sm), verticalAlignment = Alignment.CenterVertically) {
         CallFilterMenu(
             label = stringResource(R.string.settings_token_stats_call_kind),
             options = kinds,
@@ -487,7 +488,7 @@ private fun CallRecordFilterBar(
                 selected = false,
                 onClick = onClearFilters,
                 label = { Text(stringResource(R.string.settings_token_stats_filter_clear), fontSize = 12.sp) },
-                shape = RoundedCornerShape(Radius.mdLarge)
+                shape = RoundedCornerShape(t.rMdLarge)
             )
         }
     }
@@ -501,6 +502,7 @@ private fun CallFilterMenu(
     onSelect: (String?) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val t = LocalUIDensityTokens.current
     var expanded by remember { mutableStateOf(false) }
     val selectedLabel = options.firstOrNull { it.first == selected }?.second ?: options.first().second
     Box(modifier) {
@@ -515,8 +517,8 @@ private fun CallFilterMenu(
                     fontSize = 12.sp
                 )
             },
-            trailingIcon = { Icon(FeatherIcons.ChevronDown, contentDescription = null, modifier = Modifier.size(16.dp)) },
-            shape = RoundedCornerShape(Radius.mdLarge),
+            trailingIcon = { Icon(FeatherIcons.ChevronDown, contentDescription = null, modifier = Modifier.size(t.iconSm)) },
+            shape = RoundedCornerShape(t.rMdLarge),
             colors = FilterChipDefaults.filterChipColors(
                 selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                 selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -561,6 +563,7 @@ private fun TokenStatsFilterBar(
     onSelectModel: (String?) -> Unit,
     onClearFilters: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     var providerMenuExpanded by remember { mutableStateOf(false) }
     var modelMenuExpanded by remember { mutableStateOf(false) }
 
@@ -570,7 +573,7 @@ private fun TokenStatsFilterBar(
 
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(t.sm),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // 供应商筛选下拉
@@ -594,10 +597,10 @@ private fun TokenStatsFilterBar(
                     Icon(
                         imageVector = FeatherIcons.ChevronDown,
                         contentDescription = null,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(t.iconSm)
                     )
                 },
-                shape = RoundedCornerShape(Radius.mdLarge),
+                shape = RoundedCornerShape(t.rMdLarge),
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                     selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -612,7 +615,7 @@ private fun TokenStatsFilterBar(
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(40.dp)
+                    .height(t.scale(40))
             )
             AppDropdownMenu(
                 expanded = providerMenuExpanded,
@@ -661,10 +664,10 @@ private fun TokenStatsFilterBar(
                     Icon(
                         imageVector = FeatherIcons.ChevronDown,
                         contentDescription = null,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(t.iconSm)
                     )
                 },
-                shape = RoundedCornerShape(Radius.mdLarge),
+                shape = RoundedCornerShape(t.rMdLarge),
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                     selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -679,7 +682,7 @@ private fun TokenStatsFilterBar(
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(40.dp)
+                    .height(t.scale(40))
             )
             AppDropdownMenu(
                 expanded = modelMenuExpanded,
@@ -717,10 +720,10 @@ private fun TokenStatsFilterBar(
                     Icon(
                         imageVector = FeatherIcons.X,
                         contentDescription = null,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(t.iconSm)
                     )
                 },
-                shape = RoundedCornerShape(Radius.mdLarge),
+                shape = RoundedCornerShape(t.rMdLarge),
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = MaterialTheme.semanticColors.cardSurface,
                     selectedLabelColor = MaterialTheme.colorScheme.error
@@ -731,7 +734,7 @@ private fun TokenStatsFilterBar(
                     borderColor = MaterialTheme.colorScheme.error.copy(alpha = 0.5f),
                     selectedBorderColor = MaterialTheme.colorScheme.error.copy(alpha = 0.5f)
                 ),
-                modifier = Modifier.height(40.dp)
+                modifier = Modifier.height(t.scale(40))
             )
         }
     }
@@ -739,14 +742,15 @@ private fun TokenStatsFilterBar(
 
 @Composable
 private fun SummaryCard(label: String, value: String, sub: String? = null, modifier: Modifier = Modifier) {
+    val t = LocalUIDensityTokens.current
     LazyGroupItem(modifier = modifier) {
-        Column(modifier = Modifier.padding(horizontal = Spacing.md, vertical = 12.dp)) {
+        Column(modifier = Modifier.padding(horizontal = t.md, vertical = t.md)) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(t.xs))
             Text(
                 text = value,
                 style = MaterialTheme.typography.titleLarge,
@@ -754,7 +758,7 @@ private fun SummaryCard(label: String, value: String, sub: String? = null, modif
                 color = MaterialTheme.colorScheme.onSurface
             )
             if (sub != null) {
-                Spacer(Modifier.height(2.dp))
+                Spacer(Modifier.height(t.scale(2)))
                 Text(
                     text = sub,
                     style = MaterialTheme.typography.bodySmall,
@@ -763,7 +767,7 @@ private fun SummaryCard(label: String, value: String, sub: String? = null, modif
                 )
             } else {
                 // 无副文本时占位，保持四张卡片等高
-                Spacer(Modifier.height(2.dp + 16.dp))
+                Spacer(Modifier.height(t.scale(2) + t.lg))
             }
         }
     }
@@ -771,6 +775,7 @@ private fun SummaryCard(label: String, value: String, sub: String? = null, modif
 
 @Composable
 private fun TokenTrendChart(trend: List<DayCallStats>, isHourly: Boolean) {
+    val t = LocalUIDensityTokens.current
     val modelProducer = remember { CartesianChartModelProducer() }
     val axisLabel = rememberTextComponent(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -826,8 +831,8 @@ private fun TokenTrendChart(trend: List<DayCallStats>, isHourly: Boolean) {
         modelProducer = modelProducer,
         modifier = Modifier
             .fillMaxWidth()
-            .height(200.dp)
-            .padding(top = Spacing.md)
+            .height(t.scale(200))
+            .padding(top = t.md)
     )
 }
 
@@ -843,6 +848,7 @@ private fun tzOffsetNow(): Long =
 
 @Composable
 private fun RecentActivityHeatmap(trend: List<DayCallStats>, period: TokenStatsPeriod) {
+    val t = LocalUIDensityTokens.current
     val isHourly = period == TokenStatsPeriod.TODAY
     val placeholderCount = when (period) {
         TokenStatsPeriod.TODAY -> 24
@@ -859,7 +865,7 @@ private fun RecentActivityHeatmap(trend: List<DayCallStats>, period: TokenStatsP
     val maxTokens = points.maxOfOrNull { it.inputTokens + it.outputTokens }?.coerceAtLeast(1L) ?: 1L
     SettingsGroupHeader(text = stringResource(R.string.settings_token_stats_recent_activity))
     SettingsGroup(elevation = 0.dp) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.md)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = t.lg, vertical = t.md)) {
             Text(
                 text = if (hasData) formatTokenCount(totalInputTokens + totalOutputTokens) else "-",
                 style = MaterialTheme.typography.titleMedium,
@@ -876,13 +882,13 @@ private fun RecentActivityHeatmap(trend: List<DayCallStats>, period: TokenStatsP
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg)) {
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = t.lg)) {
             val weeks = points.chunked(7)
             val horizontal = isHourly || points.size <= 30
             val rowCount = if (horizontal) 1 else 7
             val columnCount = if (horizontal) points.size.coerceAtLeast(1) else weeks.size.coerceAtLeast(1)
-            val gap = 2.dp
-            val dotSize = ((maxWidth - gap * (columnCount - 1)) / columnCount).coerceAtMost(8.dp)
+            val gap = t.scale(2)
+            val dotSize = ((maxWidth - gap * (columnCount - 1)) / columnCount).coerceAtMost(t.sm)
             Column(verticalArrangement = Arrangement.spacedBy(gap)) {
                 repeat(rowCount) { rowIndex ->
                     Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
@@ -898,22 +904,22 @@ private fun RecentActivityHeatmap(trend: List<DayCallStats>, period: TokenStatsP
             }
         }
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.md),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = t.lg, vertical = t.md),
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(stringResource(R.string.settings_token_stats_activity_empty), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.width(Spacing.xs))
+            Spacer(Modifier.width(t.xs))
             listOf(0.15f, 0.35f, 0.6f, 0.85f, 1f).forEach { fraction ->
                 Box(
                     Modifier
-                        .padding(horizontal = 1.dp)
-                        .size(9.dp)
+                        .padding(horizontal = t.scale(1))
+                        .size(t.scale(9))
                         .clip(CircleShape)
                         .background(lerp(MaterialTheme.semanticColors.subtleBorder, INPUT_COLOR, fraction))
                 )
             }
-            Spacer(Modifier.width(Spacing.xs))
+            Spacer(Modifier.width(t.xs))
             Text(stringResource(R.string.settings_token_stats_activity_busy), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -936,6 +942,7 @@ private fun ActivityDot(point: DayCallStats, maxTokens: Long, size: androidx.com
 
 @Composable
 private fun RequestHealthTimeline(trend: List<DayCallStats>, period: TokenStatsPeriod) {
+    val t = LocalUIDensityTokens.current
     val isHourly = period == TokenStatsPeriod.TODAY
     val placeholderCount = when (period) {
         TokenStatsPeriod.TODAY -> 24
@@ -953,7 +960,7 @@ private fun RequestHealthTimeline(trend: List<DayCallStats>, period: TokenStatsP
     val totalSuccesses = (completedCalls - totalErrors).coerceAtLeast(0)
     SettingsGroupHeader(text = stringResource(R.string.settings_token_stats_health_timeline))
     SettingsGroup(elevation = 0.dp) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.md)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = t.lg, vertical = t.md)) {
             Text(
                 text = if (hasData && completedCalls > 0) String.format(Locale.getDefault(), "%.1f%%", totalSuccesses * 100.0 / completedCalls) else "-",
                 style = MaterialTheme.typography.headlineSmall,
@@ -969,14 +976,14 @@ private fun RequestHealthTimeline(trend: List<DayCallStats>, period: TokenStatsP
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Spacer(Modifier.height(Spacing.sm))
+            Spacer(Modifier.height(t.sm))
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val weeks = points.chunked(7)
                 val horizontal = isHourly || points.size <= 30
                 val rowCount = if (horizontal) 1 else 7
                 val columnCount = if (horizontal) points.size.coerceAtLeast(1) else weeks.size.coerceAtLeast(1)
-                val gap = 2.dp
-                val dotSize = ((maxWidth - gap * (columnCount - 1)) / columnCount).coerceAtMost(8.dp)
+                val gap = t.scale(2)
+                val dotSize = ((maxWidth - gap * (columnCount - 1)) / columnCount).coerceAtMost(t.sm)
                 Column(verticalArrangement = Arrangement.spacedBy(gap)) {
                     repeat(rowCount) { rowIndex ->
                         Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
@@ -986,24 +993,24 @@ private fun RequestHealthTimeline(trend: List<DayCallStats>, period: TokenStatsP
                     }
                 }
             }
-            Spacer(Modifier.height(Spacing.sm))
+            Spacer(Modifier.height(t.sm))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(stringResource(R.string.settings_token_stats_health_unhealthy), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.width(Spacing.xs))
+                Spacer(Modifier.width(t.xs))
                 listOf(0f, 0.2f, 0.4f, 0.6f, 0.8f, 1f).forEach { fraction ->
                     Box(
                         Modifier
-                            .padding(horizontal = 1.dp)
-                            .size(9.dp)
-                            .clip(RoundedCornerShape(2.dp))
+                            .padding(horizontal = t.scale(1))
+                            .size(t.scale(9))
+                            .clip(RoundedCornerShape(t.scale(2)))
                             .background(lerp(ERROR_COLOR, SUCCESS_COLOR, fraction))
                     )
                 }
-                Spacer(Modifier.width(Spacing.xs))
+                Spacer(Modifier.width(t.xs))
                 Text(stringResource(R.string.settings_token_stats_health_healthy), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -1029,10 +1036,11 @@ private fun HealthDot(point: DayCallStats, size: androidx.compose.ui.unit.Dp) {
 
 @Composable
 private fun EmptyStatsPlaceholder() {
+    val t = LocalUIDensityTokens.current
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(72.dp),
+            .height(t.scale(72)),
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -1045,13 +1053,14 @@ private fun EmptyStatsPlaceholder() {
 
 @Composable
 private fun LegendDot(color: Color, label: String) {
+    val t = LocalUIDensityTokens.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier
-                .size(10.dp)
+                .size(t.scale(10))
                 .background(color, CircleShape)
         )
-        Spacer(Modifier.width(6.dp))
+        Spacer(Modifier.width(t.scale(6)))
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall,
@@ -1072,6 +1081,7 @@ private fun ProviderStatsRow(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     val successRateFloat = if (p.calls > 0) (p.calls - p.errors).toFloat() / p.calls else 0f
     val successRatePercent = String.format(Locale.getDefault(), "%.1f%%", successRateFloat * 100f)
     val successColor = if (successRateFloat >= 0.95f) SUCCESS_COLOR else WARNING_COLOR
@@ -1087,7 +1097,7 @@ private fun ProviderStatsRow(
             .fillMaxWidth()
             .background(backgroundColor)
             .clickable(onClick = onClick)
-            .padding(horizontal = Spacing.lg, vertical = 12.dp)
+            .padding(horizontal = t.lg, vertical = t.md)
     ) {
         // 顶部行：渠道名 + 请求量大字突出
         Row(
@@ -1118,7 +1128,7 @@ private fun ProviderStatsRow(
             }
         }
 
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(t.xs))
 
         // 第二行：凭证数量 + 成功率百分比 + Token 消耗
         Row(
@@ -1131,7 +1141,7 @@ private fun ProviderStatsRow(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Spacer(Modifier.width(Spacing.sm))
+                Spacer(Modifier.width(t.sm))
             }
             Text(
                 text = successRatePercent,
@@ -1149,21 +1159,21 @@ private fun ProviderStatsRow(
             )
         }
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(t.sm))
 
         // 第三行：成功率细条进度条
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(4.dp)
-                .clip(RoundedCornerShape(2.dp))
+                .height(t.scale(4))
+                .clip(RoundedCornerShape(t.scale(2)))
                 .background(MaterialTheme.semanticColors.subtleBorder)
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth(fraction = successRateFloat.coerceIn(0f, 1f))
-                    .height(4.dp)
-                    .clip(RoundedCornerShape(2.dp))
+                    .height(t.scale(4))
+                    .clip(RoundedCornerShape(t.scale(2)))
                     .background(successColor)
             )
         }
@@ -1180,6 +1190,7 @@ private fun ModelStatsRow(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     val successRate = if (m.calls > 0) {
         String.format(Locale.getDefault(), "%.1f%%", (m.calls - m.errors) * 100.0 / m.calls)
     } else {
@@ -1197,7 +1208,7 @@ private fun ModelStatsRow(
             .fillMaxWidth()
             .background(backgroundColor)
             .clickable(onClick = onClick)
-            .padding(horizontal = Spacing.lg, vertical = 10.dp)
+            .padding(horizontal = t.lg, vertical = t.scale(10))
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -1216,26 +1227,26 @@ private fun ModelStatsRow(
                 color = MaterialTheme.colorScheme.onSurface
             )
         }
-        Spacer(Modifier.height(4.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+        Spacer(Modifier.height(t.xs))
+        Row(horizontalArrangement = Arrangement.spacedBy(t.md)) {
             StatChip(stringResource(R.string.settings_token_stats_calls_suffix2, m.calls))
             StatChip(stringResource(R.string.settings_token_stats_success_rate, successRate))
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(t.scale(6)))
         // 消耗占比进度条（输入 + 输出两段）
         Row(modifier = Modifier.fillMaxWidth()) {
             Box(
                 modifier = Modifier
                     .weight((m.inputTokens + 1f).toFloat())
-                    .height(6.dp)
-                    .background(INPUT_COLOR, RoundedCornerShape(3.dp))
+                    .height(t.scale(6))
+                    .background(INPUT_COLOR, RoundedCornerShape(t.scale(3)))
             )
-            Spacer(Modifier.width(2.dp))
+            Spacer(Modifier.width(t.scale(2)))
             Box(
                 modifier = Modifier
                     .weight((m.outputTokens + 1f).toFloat())
-                    .height(6.dp)
-                    .background(OUTPUT_COLOR, RoundedCornerShape(3.dp))
+                    .height(t.scale(6))
+                    .background(OUTPUT_COLOR, RoundedCornerShape(t.scale(3)))
             )
         }
     }
@@ -1257,12 +1268,13 @@ private fun StatsPaginationBar(
     pageSize: Int,
     onSelectPage: (Int) -> Unit
 ) {
+    val t = LocalUIDensityTokens.current
     val pageCount = if (total == 0) 1 else (total - 1) / pageSize + 1
     val mutedColor = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = Spacing.sm, vertical = 2.dp),
+            .padding(horizontal = t.sm, vertical = t.scale(2)),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -1304,6 +1316,7 @@ private fun CallRecordsTable(
 
 @Composable
 private fun CallRecordRow(call: RecentCallRecord, cost: Double?) {
+    val t = LocalUIDensityTokens.current
     val record = call.record
     val statusColor = when (record.status) {
         "error" -> ERROR_COLOR
@@ -1334,7 +1347,7 @@ private fun CallRecordRow(call: RecentCallRecord, cost: Double?) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable { expanded = !expanded }
-            .padding(horizontal = Spacing.lg, vertical = Spacing.md)
+            .padding(horizontal = t.lg, vertical = t.md)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -1348,7 +1361,7 @@ private fun CallRecordRow(call: RecentCallRecord, cost: Double?) {
             )
             Text(statusLabel, style = MaterialTheme.typography.labelMedium, color = statusColor, fontWeight = FontWeight.Medium)
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(t.xs))
         Text(
             text = "$provider · $kindLabel · $sourceLabel · ${formatCallTime(record.createdAt)}",
             style = MaterialTheme.typography.bodySmall,
@@ -1356,16 +1369,16 @@ private fun CallRecordRow(call: RecentCallRecord, cost: Double?) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        Spacer(Modifier.height(6.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md), verticalAlignment = Alignment.CenterVertically) {
+        Spacer(Modifier.height(t.scale(6)))
+        Row(horizontalArrangement = Arrangement.spacedBy(t.md), verticalAlignment = Alignment.CenterVertically) {
             Text("↑${formatTokenCount(record.inputTokens.toLong())} ↓${formatTokenCount(record.outputTokens.toLong())}", style = MaterialTheme.typography.bodySmall)
             rate?.let { Text(formatRate(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
             Text(formatDuration(record.durationMillis?.toDouble()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (expanded) {
-            Spacer(Modifier.height(Spacing.sm))
+            Spacer(Modifier.height(t.sm))
             SettingsDivider()
-            Spacer(Modifier.height(Spacing.sm))
+            Spacer(Modifier.height(t.sm))
             CallDetailLine(stringResource(R.string.settings_token_stats_col_reasoning_effort), record.reasoningEffort ?: "-")
             val reasoningWire = record.reasoningClampedFrom?.let { "$it → ${record.reasoningWire}" } ?: record.reasoningWire
             CallDetailLine(stringResource(R.string.settings_token_stats_col_reasoning_wire), reasoningWire ?: "-")
@@ -1387,8 +1400,9 @@ private fun CallRecordRow(call: RecentCallRecord, cost: Double?) {
 
 @Composable
 private fun CallDetailLine(label: String, value: String) {
+    val t = LocalUIDensityTokens.current
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = t.scale(2)),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
