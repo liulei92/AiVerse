@@ -14,7 +14,8 @@ import kotlin.math.roundToInt
  * 页面只依赖 CSS 变量；主题切换时宿主更新变量即可，不重新加载页面。
  *
  * 变量名是插件作者可见的稳定接口，改动等于破坏插件页面，新增变量只能追加。
- * 移植到 AiVerse：变量名由 AiCode 的 `--aicode-*` 改为 `--aiverse-*`，页面桥（P3d）落地时统一沿用。
+ * 变量按 `--aiverse-*` 生成，同时镜像一份 `--aicode-*`（含三个 AiCode 示例页用的短名），
+ * 插件文档以 `--aicode-*` 为准，两套前缀在当前版本等价可用。
  */
 object PluginThemeTokens {
 
@@ -95,12 +96,12 @@ object PluginThemeTokens {
     fun css(variables: Map<String, String>): String =
         ":root{" + variables.entries.joinToString("") { (key, value) -> "$key:$value;" } + "}"
 
-    /** 主题变化时注入页面；页面侧由 [aiverse.js] 的 applyTheme 写到根元素。 */
+    /** 主题变化时注入页面；页面侧由 aicode.js 的 applyTheme 写到根元素。 */
     fun applyScript(variables: Map<String, String>): String {
         val obj = variables.entries.joinToString(prefix = "{", postfix = "}") { (key, value) ->
             "\"$key\":\"${value.replace("\\", "\\\\").replace("\"", "\\\"")}\""
         }
-        return "window.aiverse&&window.aiverse.applyTheme($obj)"
+        return "window.aicode&&window.aicode.applyTheme($obj)"
     }
 
     private fun px(value: Float): String = "${value.roundToInt()}px"

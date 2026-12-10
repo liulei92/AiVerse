@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="/__aicode/ui.css">
 ```
 
-宿主统一暴露 `window.aiverse`，并提供同对象别名 `window.aicode`（旧页面兼容）。所有方法返回 Promise；底层入口是 `window.aicode.call(method, params)`。失败时 reject 的 Error 带 `code`（与进程侧错误码一致）。
+宿主统一暴露 `window.aicode`，并提供同对象别名 `window.aiverse`（两条名字指向同一个对象，写哪个都能用）。所有方法返回 Promise；底层入口是 `window.aicode.call(method, params)`。失败时 reject 的 Error 带 `code`（与进程侧错误码一致）。
 
 ```js
 const ctx = await window.aicode.context();
