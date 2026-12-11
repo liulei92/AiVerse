@@ -27,6 +27,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -134,7 +135,11 @@ internal fun SiteInfoSheet(
     onViewCookies: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    AdaptiveModalBottomSheet(onDismissRequest = onDismiss) {
+    AdaptiveModalBottomSheet(
+        onDismissRequest = onDismiss,
+        // 默认的 half-expanded 会把底部按钮挡在屏幕外，这三个面板一律直接展开。
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -202,7 +207,11 @@ internal fun SiteCertificateSheet(
     onRetry: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    AdaptiveModalBottomSheet(onDismissRequest = onDismiss) {
+    AdaptiveModalBottomSheet(
+        onDismissRequest = onDismiss,
+        // 默认的 half-expanded 会把底部按钮挡在屏幕外，这三个面板一律直接展开。
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -324,7 +333,11 @@ internal fun SiteCookiesSheet(
     onCopy: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    AdaptiveModalBottomSheet(onDismissRequest = onDismiss) {
+    AdaptiveModalBottomSheet(
+        onDismissRequest = onDismiss,
+        // 默认的 half-expanded 会把底部按钮挡在屏幕外，这三个面板一律直接展开。
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -347,10 +360,9 @@ internal fun SiteCookiesSheet(
                     .heightIn(max = 320.dp)
                     .verticalScroll(rememberScrollState())
             )
+            HorizontalDivider(modifier = Modifier.padding(top = Spacing.md))
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = Spacing.md),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 TextButton(onClick = onDelete, enabled = cookie.isNotBlank()) {
