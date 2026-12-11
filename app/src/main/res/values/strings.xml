@@ -3401,6 +3401,8 @@ AI 将自主循环推进（工具自动放行、PLAN 停用），直到达成、
     <string name="plugin_webview_login_timeout">登录超时，请重试</string>
     <string name="plugin_webview_login_failed">登录页加载失败</string>
     <string name="plugin_webview_login_save">保存</string>
+    <string name="plugin_webview_login_ua">浏览器标识（当前：%1$s）</string>
+    <string name="plugin_webview_login_ua_applied">已切换浏览器标识并刷新页面</string>
     <string name="plugin_webview_login_save_domain_mismatch">请先在登录页完成登录</string>
     <string name="plugin_webview_login_save_no_cookie">未读取到登录 Cookie，请重试</string>
     <string name="plugin_webview_login_save_missing_session">未读取到指定的登录凭证，请重试</string>

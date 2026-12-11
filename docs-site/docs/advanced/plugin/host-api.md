@@ -170,6 +170,9 @@
 | `cookieName` | 否 | 只回传指定名字的 Cookie；传了但没读到时报错，防止把「没登录」当成成功 |
 | `timeoutMs` | 否 | 登录超时毫秒数，默认 300000（5 分钟），下限 10000、上限 600000，超出自动钳制 |
 | `localStorageKeys` | 否 | 字符串数组，最多 10 个，每个只允许字母、数字和 `_ . : -`（≤ 64 字符）。传了之后，点「保存」时会在登录页里读取这些键的 `localStorage` 值，随结果 `localStorage` 字段回传；用于凭证放在 localStorage 而不是 Cookie 的站点（如 DeepSeek 网页版的 `userToken`） |
+| `userAgent` | 否 | 登录页使用的浏览器标识。默认 `桌面电脑`（Chrome Desktop on Windows）；传字符串则整段登录页按它加载（单行可打印 ASCII，≤ 512 字符）。顶栏电脑图标可在运行中切换预设并立即刷新 |
+
+> 顶栏的电脑图标（浏览器标识）是宿主内置能力，不需要插件做任何事；插件传 `userAgent` 只是把初始值钉死。若插件要抓移动端页面，显式 `userAgent: "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36"`。
 
 **返回**
 

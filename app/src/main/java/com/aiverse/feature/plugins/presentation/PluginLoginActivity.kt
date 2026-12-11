@@ -14,6 +14,7 @@ import androidx.annotation.StringRes
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -31,7 +33,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,6 +48,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.CookieManagerCompat
 import androidx.webkit.WebViewFeature
+import com.aiverse.feature.agent.domain.tool.browser.BrowserUserAgentPreset
+import compose.icons.feathericons.Monitor
 import compose.icons.feathericons.X
 import com.aiverse.R
 import com.aiverse.core.theme.AIEditorTheme
@@ -86,6 +92,12 @@ class PluginLoginActivity : ComponentActivity() {
     private var loginWebView by mutableStateOf<WebView?>(null)
     private var finished = false
 
+    /** 顶栏「浏览器标识」当前预设；默认桌面电脑，插件可用 `userAgent` 参数直接指定字符串。 */
+    private var userAgentPreset by mutableStateOf(BrowserUserAgentPreset.DESKTOP_PC)
+    /** 插件通过 `webview.login` 的 `userAgent` 传入的自定义标识；非空时优先于预设。 */
+    private var customUserAgent by mutableStateOf<String?>(null)
+    private var showUserAgentPicker by mutableStateOf(false)
+
     /** 离屏隐藏宿主：WebView 先挂上去触发 onAttachedToWindow，激活光栅化渲染管线（对齐内置浏览器）。 */
     private var hiddenHost: FrameLayout? = null
 
@@ -97,6 +109,10 @@ class PluginLoginActivity : ComponentActivity() {
     private val pluginName by lazy { intent?.getStringExtra(EXTRA_PLUGIN_NAME).orEmpty() }
     private val cookieName by lazy { intent?.getStringExtra(EXTRA_COOKIE_NAME)?.takeIf { it.isNotEmpty() } }
     private val requestId by lazy { intent?.getStringExtra(EXTRA_REQUEST_ID).orEmpty() }
+    /** 插件指定并在创建 WebView 之前就生效的 User-Agent（已由系统服务校验长度与字符）。 */
+    private val requestedUserAgent by lazy {
+        intent?.getStringExtra(EXTRA_USER_AGENT)?.takeIf { it.isNotBlank() }
+    }
     /** 插件声明要读取的 localStorage 键（已由系统服务校验）；为空则不读取。 */
     private val localStorageKeys by lazy {
         intent?.getStringArrayExtra(EXTRA_LOCAL_STORAGE_KEYS)
@@ -137,6 +153,11 @@ class PluginLoginActivity : ComponentActivity() {
         }
         findViewById<ViewGroup>(android.R.id.content)?.addView(host)
         hiddenHost = host
+        // 插件点名要的标识优先级最高：整段登录页都按它加载，顶栏按钮仍可随时改。
+        requestedUserAgent?.let {
+            customUserAgent = it
+            userAgentPreset = BrowserUserAgentPreset.CUSTOM
+        }
         setContent {
             AIEditorTheme {
                 when (requestStage) {
@@ -146,14 +167,50 @@ class PluginLoginActivity : ComponentActivity() {
                         onAllow = ::startLogin,
                         onCancel = { cancel() }
                     )
-                    LoginStage.Web -> LoginScreen(
-                        loading = loading,
-                        onClose = { cancel() },
-                        onSave = ::saveLogin
-                    )
+                    LoginStage.Web -> {
+                        LoginScreen(
+                            loading = loading,
+                            userAgentLabel = stringResource(userAgentLabelRes()),
+                            userAgentCustomized = customUserAgent != null ||
+                                userAgentPreset != BrowserUserAgentPreset.DEFAULT,
+                            onPickUserAgent = { showUserAgentPicker = true },
+                            onClose = { cancel() },
+                            onSave = ::saveLogin
+                        )
+                        if (showUserAgentPicker) {
+                            UserAgentPicker(
+                                selected = userAgentPreset,
+                                onSelect = {
+                                    showUserAgentPicker = false
+                                    applyUserAgentPreset(it)
+                                },
+                                onDismiss = { showUserAgentPicker = false }
+                            )
+                        }
+                    }
                 }
             }
         }
+    }
+
+    /** 当前生效的 User-Agent：插件传入的自定义串优先，其次预设，兜底桌面电脑。 */
+    private val effectiveUserAgent: String
+        get() = customUserAgent
+            ?: userAgentPreset.userAgentString
+            ?: BrowserUserAgentPreset.DESKTOP_PC.userAgentString.orEmpty()
+
+    /** 顶栏副标题用的预设名；插件传了自定义串时显示「自定义」。 */
+    private fun userAgentLabelRes(): Int =
+        if (customUserAgent != null) R.string.browser_ua_custom else userAgentPreset.titleRes
+
+    /** 切换到某个预设：清掉插件传入的自定义串，写入 WebView 后刷新，让服务端按新标识重发页面。 */
+    private fun applyUserAgentPreset(preset: BrowserUserAgentPreset) {
+        customUserAgent = null
+        userAgentPreset = preset
+        val wv = loginWebView ?: return
+        wv.settings.userAgentString = effectiveUserAgent
+        wv.reload()
+        toast(R.string.plugin_webview_login_ua_applied)
     }
 
     override fun onDestroy() {
@@ -174,7 +231,8 @@ class PluginLoginActivity : ComponentActivity() {
             // 完成判定仍由右上角保存按钮手动触发；导航回调只用于记录关闭时要清理的 host 范围。
             onNavigation = { url -> trackVisitedHost(url) },
             onMainFrameError = { reject("INTERNAL", "sign-in page failed to load") },
-            onLoadingChanged = { loading = it }
+            onLoadingChanged = { loading = it },
+            userAgent = effectiveUserAgent
         )
         loginWebView = wv
         // 先挂隐藏宿主（已 attach 到窗口）激活光栅化管线，再加载登录页，避免 WebView 未挂窗口时首帧不合成。
@@ -531,6 +589,9 @@ class PluginLoginActivity : ComponentActivity() {
     @Composable
     private fun LoginScreen(
         loading: Boolean,
+        userAgentLabel: String,
+        userAgentCustomized: Boolean,
+        onPickUserAgent: () -> Unit,
         onClose: () -> Unit,
         onSave: () -> Unit
     ) {
@@ -560,6 +621,18 @@ class PluginLoginActivity : ComponentActivity() {
                     modifier = Modifier.padding(start = Spacing.sm)
                 )
                 Spacer(modifier = Modifier.weight(1f))
+                // 浏览器标识：电脑图标，点开选预设；默认桌面电脑，切换后立即刷新页面。
+                IconButton(onClick = onPickUserAgent) {
+                    Icon(
+                        imageVector = FeatherIcons.Monitor,
+                        contentDescription = stringResource(R.string.plugin_webview_login_ua, userAgentLabel),
+                        tint = if (userAgentCustomized) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                    )
+                }
                 Button(onClick = onSave, enabled = !loading) {
                     Text(stringResource(R.string.plugin_webview_login_save))
                 }
@@ -595,6 +668,57 @@ class PluginLoginActivity : ComponentActivity() {
         }
     }
 
+    /** 浏览器标识选择器：只列真实可用的预设（CUSTOM 由插件参数直接给串，不出现在这里）。 */
+    @Composable
+    @OptIn(ExperimentalMaterial3Api::class)
+    private fun UserAgentPicker(
+        selected: BrowserUserAgentPreset,
+        onSelect: (BrowserUserAgentPreset) -> Unit,
+        onDismiss: () -> Unit
+    ) {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text(stringResource(R.string.browser_ua_section)) },
+            text = {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    BrowserUserAgentPreset.entries
+                        .filter { it.userAgentString != null }
+                        .forEach { preset ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onSelect(preset) }
+                                    .padding(vertical = Spacing.sm),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RadioButton(
+                                    selected = preset == selected,
+                                    onClick = { onSelect(preset) }
+                                )
+                                Column(modifier = Modifier.padding(start = Spacing.sm)) {
+                                    Text(
+                                        text = stringResource(preset.titleRes),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = stringResource(preset.descRes),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.plugin_webview_login_confirm_cancel))
+                }
+            }
+        )
+    }
+
     /** 登录结果：成功带最终 URL、已过滤 Cookie 与插件声明的 localStorage 键值；失败带宿主错误码（不含凭证值）。 */
     sealed interface Result {
         data class Success(val url: String, val cookies: JsonObject, val localStorage: JsonObject?) : Result
@@ -611,6 +735,7 @@ class PluginLoginActivity : ComponentActivity() {
         const val EXTRA_PLUGIN_NAME = "pluginName"
         const val EXTRA_COOKIE_NAME = "cookieName"
         const val EXTRA_LOCAL_STORAGE_KEYS = "localStorageKeys"
+        const val EXTRA_USER_AGENT = "userAgent"
         private const val MAX_LOCAL_STORAGE_KEYS = 10
 
         /**

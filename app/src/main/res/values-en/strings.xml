@@ -3402,6 +3402,8 @@ Use `/goal pause`, `/goal resume`, or `/goal clear` anytime.</string>
     <string name="plugin_webview_login_timeout">Sign-in timed out. Please try again.</string>
     <string name="plugin_webview_login_failed">Sign-in page failed to load</string>
     <string name="plugin_webview_login_save">Save</string>
+    <string name="plugin_webview_login_ua">Browser identity (current: %1$s)</string>
+    <string name="plugin_webview_login_ua_applied">Browser identity switched, page reloaded</string>
     <string name="plugin_webview_login_save_domain_mismatch">Finish signing in on the page first</string>
     <string name="plugin_webview_login_save_no_cookie">No sign-in cookie found. Please try again.</string>
     <string name="plugin_webview_login_save_missing_session">Required sign-in credential not found. Please try again.</string>

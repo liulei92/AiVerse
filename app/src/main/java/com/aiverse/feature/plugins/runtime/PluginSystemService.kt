@@ -221,6 +221,15 @@ class PluginSystemService @Inject constructor(
                 ?.takeIf { LOCAL_STORAGE_KEY.matches(it) }
                 ?: throw PluginHostException("PARAM_INVALID", "invalid localStorageKeys entry")
         }?.takeIf { it.isNotEmpty() }?.take(MAX_LOCAL_STORAGE_KEYS).orEmpty()
+        // 2.6) 可选：浏览器标识。只接受单行、可见 ASCII 的 UA 串，避免把换行或非打印字符写进请求头。
+        val userAgent = (params["userAgent"] as? JsonPrimitive)?.contentOrNull
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?.also {
+                if (it.length > MAX_USER_AGENT_LENGTH || !USER_AGENT_CHARS.matches(it)) {
+                    throw PluginHostException("PARAM_INVALID", "invalid userAgent")
+                }
+            }
         val timeoutMs = params["timeoutMs"]?.let {
             (it as? JsonPrimitive)?.longOrNull
                 ?: throw PluginHostException("PARAM_INVALID", "timeoutMs must be a number")
@@ -241,6 +250,7 @@ class PluginSystemService @Inject constructor(
                     .putExtra(PluginLoginActivity.EXTRA_TARGET_DOMAIN, targetDomain)
                     .putExtra(PluginLoginActivity.EXTRA_PLUGIN_NAME, resolvePluginName(pluginId))
                 cookieName?.let { intent.putExtra(PluginLoginActivity.EXTRA_COOKIE_NAME, it) }
+                userAgent?.let { intent.putExtra(PluginLoginActivity.EXTRA_USER_AGENT, it) }
                 if (localStorageKeys.isNotEmpty()) {
                     intent.putExtra(PluginLoginActivity.EXTRA_LOCAL_STORAGE_KEYS, localStorageKeys.toTypedArray())
                 }
@@ -400,6 +410,12 @@ class PluginSystemService @Inject constructor(
         val LOGIN_DOMAIN = Regex("^[a-z0-9-]+(\\.[a-z0-9-]+)+$")
         private const val MAX_LOCAL_STORAGE_KEYS = 10
         private val LOCAL_STORAGE_KEY = Regex("^[A-Za-z0-9_.:-]{1,64}$")
+
+        /** User-Agent 上限：常见桌面 Chrome UA 约 120 字符，512 足够自定义且不至于塞爆 Intent。 */
+        private const val MAX_USER_AGENT_LENGTH = 512
+
+        /** 只放行可打印 ASCII 与空格：换行/控制字符会破坏请求头，非 ASCII 在 UA 里也没有意义。 */
+        private val USER_AGENT_CHARS = Regex("^[\\x20-\\x7E]+$")
         const val DEFAULT_LOGIN_TIMEOUT_MS = 5L * 60 * 1000
         const val MIN_LOGIN_TIMEOUT_MS = 10_000L
         const val MAX_LOGIN_TIMEOUT_MS = 10L * 60 * 1000
