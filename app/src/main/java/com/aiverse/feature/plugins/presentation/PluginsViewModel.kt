@@ -235,20 +235,6 @@ class PluginsViewModel @Inject constructor(
     private val askPickerManager: AskPickerManager
 ) : ViewModel() {
 
-    /**
-     * 已安装列表：内置能力「伪插件」（记忆 / 朗读 / 定时任务）以开关条目形式插在列表头部，
-     * 其后是 [PluginManager.plugins] 的真实插件。内置能力启停不进注册表，只写对应 DataStore；
-     * UI 据 [InstalledPlugin.builtinCapability] 跳过图标/版本标签/卸载/详情。
-     */
-    val plugins: StateFlow<List<InstalledPlugin>> =
-        combine(manager.plugins, builtinToggles) { installed, toggles ->
-            listOf(
-                builtinTogglePlugin(BuiltinCapability.MEMORY, toggles.memory, manager.manifestDir),
-                builtinTogglePlugin(BuiltinCapability.TTS, toggles.tts, manager.manifestDir),
-                builtinTogglePlugin(BuiltinCapability.SCHEDULER, toggles.scheduler, manager.manifestDir)
-            ) + installed
-        }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
-
     /** 三个内置能力开关的当前值（见 [effectiveToggle]）。 */
     private data class BuiltinToggles(val memory: Boolean, val tts: Boolean, val scheduler: Boolean)
 
@@ -271,6 +257,20 @@ class PluginsViewModel @Inject constructor(
             effectiveToggle(ttsToggleRepository.enabledFlow, builtinToggleHolder.tts),
             effectiveToggle(schedulerToggleRepository.enabledFlow, builtinToggleHolder.scheduler)
         ) { memory, tts, scheduler -> BuiltinToggles(memory, tts, scheduler) }
+
+    /**
+     * 已安装列表：内置能力「伪插件」（记忆 / 朗读 / 定时任务）以开关条目形式插在列表头部，
+     * 其后是 [PluginManager.plugins] 的真实插件。内置能力启停不进注册表，只写对应 DataStore；
+     * UI 据 [InstalledPlugin.builtinCapability] 跳过图标/版本标签/卸载/详情。
+     */
+    val plugins: StateFlow<List<InstalledPlugin>> =
+        combine(manager.plugins, builtinToggles) { installed, toggles ->
+            listOf(
+                builtinTogglePlugin(BuiltinCapability.MEMORY, toggles.memory, manager.manifestDir),
+                builtinTogglePlugin(BuiltinCapability.TTS, toggles.tts, manager.manifestDir),
+                builtinTogglePlugin(BuiltinCapability.SCHEDULER, toggles.scheduler, manager.manifestDir)
+            ) + installed
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** 记忆「伪插件」的启停：只持久化到 DataStore，头部记忆条目随之刷新。 */
     fun setMemoryEnabled(enabled: Boolean) {
