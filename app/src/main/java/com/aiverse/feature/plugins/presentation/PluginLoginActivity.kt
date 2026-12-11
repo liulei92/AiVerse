@@ -1,6 +1,8 @@
 package com.aiverse.feature.plugins.presentation
 
 import android.annotation.SuppressLint
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.net.Uri
 import android.os.Bundle
 import android.view.ViewGroup
@@ -14,6 +16,7 @@ import androidx.annotation.StringRes
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -31,7 +35,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,8 +48,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.lifecycleScope
 import androidx.webkit.CookieManagerCompat
+import androidx.webkit.UserAgentMetadata
+import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
+import com.aiverse.feature.agent.domain.tool.browser.BrowserUserAgentPreset
+import compose.icons.feathericons.AlertCircle
+import compose.icons.feathericons.Globe
+import compose.icons.feathericons.Monitor
 import compose.icons.feathericons.X
 import com.aiverse.R
 import com.aiverse.core.theme.AIEditorTheme
@@ -56,6 +69,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -86,6 +100,25 @@ class PluginLoginActivity : ComponentActivity() {
     private var loginWebView by mutableStateOf<WebView?>(null)
     private var finished = false
 
+    /** 顶栏「浏览器标识」当前预设：默认桌面电脑，之后按插件各自记忆。 */
+    private var userAgentPreset by mutableStateOf(BrowserUserAgentPreset.DESKTOP_PC)
+    /** 插件给的默认标识串（没有记忆时才生效）；使用者在顶栏选过预设后置空。 */
+    private var customUserAgent by mutableStateOf<String?>(null)
+    private var showUserAgentPicker by mutableStateOf(false)
+
+    /** WebView 自带的客户端提示（第一次切桌面时读一次留底，之后每次都能还原）。 */
+    private var defaultUserAgentMetadata: UserAgentMetadata? = null
+
+    /** 站点信息 / 证书 / Cookie 三个面板的开关。 */
+    private var showSiteInfo by mutableStateOf(false)
+    private var showCertificateSheet by mutableStateOf(false)
+    private var showCookiesSheet by mutableStateOf(false)
+    private var certificateState by mutableStateOf<SiteCertificateState>(SiteCertificateState.Loading)
+    /** 最近一次导航到的地址，用来判定安全连接与取证书 / Cookie 的 host。 */
+    private var currentUrl by mutableStateOf("")
+    /** 当前页面 Cookie 串的明文快照，只在内存里，关闭面板即丢弃。 */
+    private var cookieHeader by mutableStateOf("")
+
     /** 离屏隐藏宿主：WebView 先挂上去触发 onAttachedToWindow，激活光栅化渲染管线（对齐内置浏览器）。 */
     private var hiddenHost: FrameLayout? = null
 
@@ -95,6 +128,13 @@ class PluginLoginActivity : ComponentActivity() {
     private val loginUrl by lazy { intent?.getStringExtra(EXTRA_LOGIN_URL).orEmpty() }
     private val targetDomain by lazy { intent?.getStringExtra(EXTRA_TARGET_DOMAIN).orEmpty() }
     private val pluginName by lazy { intent?.getStringExtra(EXTRA_PLUGIN_NAME).orEmpty() }
+    /** 发起登录的插件 id：浏览器标识按它记忆，插件之间互不影响。 */
+    private val pluginId by lazy { intent?.getStringExtra(EXTRA_PLUGIN_ID).orEmpty() }
+
+    /** 插件在 `webview.login` 里给的默认标识；只是默认值，使用者自己选过的标识优先。 */
+    private val pluginDefaultUserAgent by lazy {
+        intent?.getStringExtra(EXTRA_USER_AGENT)?.takeIf { it.isNotBlank() }
+    }
     private val cookieName by lazy { intent?.getStringExtra(EXTRA_COOKIE_NAME)?.takeIf { it.isNotEmpty() } }
     private val requestId by lazy { intent?.getStringExtra(EXTRA_REQUEST_ID).orEmpty() }
     /** 插件声明要读取的 localStorage 键（已由系统服务校验）；为空则不读取。 */
@@ -137,6 +177,14 @@ class PluginLoginActivity : ComponentActivity() {
         }
         findViewById<ViewGroup>(android.R.id.content)?.addView(host)
         hiddenHost = host
+        // 优先级：使用者上次在这个插件里选的 > 插件本次给的默认串 > 桌面电脑。
+        val remembered = PluginLoginPreferences.userAgentPresetOrNull(this, pluginId)
+        if (remembered != null) {
+            userAgentPreset = remembered
+        } else if (pluginDefaultUserAgent != null) {
+            customUserAgent = pluginDefaultUserAgent
+            userAgentPreset = BrowserUserAgentPreset.CUSTOM
+        }
         setContent {
             AIEditorTheme {
                 when (requestStage) {
@@ -146,14 +194,158 @@ class PluginLoginActivity : ComponentActivity() {
                         onAllow = ::startLogin,
                         onCancel = { cancel() }
                     )
-                    LoginStage.Web -> LoginScreen(
-                        loading = loading,
-                        onClose = { cancel() },
-                        onSave = ::saveLogin
-                    )
+                    LoginStage.Web -> {
+                        LoginScreen(
+                            loading = loading,
+                            userAgentLabel = stringResource(
+                                if (customUserAgent != null) R.string.browser_ua_custom else userAgentPreset.titleRes
+                            ),
+                            userAgentCustomized = customUserAgent != null ||
+                                userAgentPreset != BrowserUserAgentPreset.DEFAULT,
+                            onPickUserAgent = { showUserAgentPicker = true },
+                            onClose = { cancel() },
+                            onSave = ::saveLogin
+                        )
+                        if (showUserAgentPicker) {
+                            UserAgentPicker(
+                                selected = userAgentPreset,
+                                onSelect = {
+                                    showUserAgentPicker = false
+                                    applyUserAgentPreset(it)
+                                },
+                                onDismiss = { showUserAgentPicker = false }
+                            )
+                        }
+                    }
                 }
             }
         }
+    }
+
+    /** 当前生效的 User-Agent：插件给的串优先，其次预设，兜底桌面电脑。 */
+    private val effectiveUserAgent: String
+        get() = customUserAgent
+            ?: userAgentPreset.userAgentString
+            ?: BrowserUserAgentPreset.DESKTOP_PC.userAgentString.orEmpty()
+
+    /**
+     * 把当前标识写进 WebView：UA 串和客户端提示要一起改。
+     *
+     * 只改 UA 串时，WebView 仍会发 `Sec-CH-UA-Mobile: ?1`、`Sec-CH-UA-Platform: "Android"`，
+     * 且 `navigator.userAgentData.mobile` 还是 true——站点只要读客户端提示就照样当手机。
+     * 桌面模式同时覆盖这两层的做法对齐开源浏览器 EinkBro 的实现。
+     */
+    private fun applyUserAgentTo(wv: WebView) {
+        val ua = effectiveUserAgent
+        wv.settings.userAgentString = ua
+        applyUserAgentMetadata(wv, mobile = uaLooksMobile(ua))
+    }
+
+    /** 覆盖/还原 WebView 的客户端提示；系统 WebView 不支持该能力时静默跳过。 */
+    private fun applyUserAgentMetadata(wv: WebView, mobile: Boolean) {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) return
+        val defaults = defaultUserAgentMetadata
+            ?: WebSettingsCompat.getUserAgentMetadata(wv.settings)?.also { defaultUserAgentMetadata = it }
+            ?: return
+        val metadata = if (mobile) {
+            defaults
+        } else {
+            // 品牌列表每个请求都会带出去，里面的 “Android WebView” 同样会暴露设备。
+            val brands = defaults.brandVersionList.map { brandVersion ->
+                if (brandVersion.brand.contains("Android")) {
+                    UserAgentMetadata.BrandVersion.Builder(brandVersion).setBrand("Google Chrome").build()
+                } else {
+                    brandVersion
+                }
+            }
+            UserAgentMetadata.Builder(defaults)
+                .setBrandVersionList(brands)
+                .setMobile(false)
+                .setPlatform("Linux")
+                .setModel("")
+                .setArchitecture("x86")
+                .setBitness(64)
+                .build()
+        }
+        WebSettingsCompat.setUserAgentMetadata(wv.settings, metadata)
+    }
+
+    private fun uaLooksMobile(ua: String): Boolean =
+        UA_MOBILE_TOKEN.containsMatchIn(ua)
+
+    /** 切换到某个预设：先记到该插件名下，再写入 WebView 并刷新，让服务端按新标识重发页面。 */
+    private fun applyUserAgentPreset(preset: BrowserUserAgentPreset) {
+        customUserAgent = null
+        userAgentPreset = preset
+        PluginLoginPreferences.saveUserAgentPreset(this, pluginId, preset)
+        val wv = loginWebView ?: return
+        applyUserAgentTo(wv)
+        wv.reload()
+        toast(R.string.plugin_webview_login_ua_applied)
+    }
+
+    /** 当前页面地址：导航回调里记录的那种，未回调时回落到 WebView 实际地址 / 登录地址。 */
+    private val currentPageUrl: String
+        get() = currentUrl.ifBlank { loginWebView?.url ?: loginUrl }
+
+    /** HTTPS 才算安全连接；非 HTTPS 时顶栏给警示图标，证书入口置灰。 */
+    private val currentPageSecure: Boolean
+        get() = currentPageUrl.startsWith("https://", ignoreCase = true)
+
+    private val currentPageHost: String
+        get() = runCatching { Uri.parse(currentPageUrl).host }.getOrNull().orEmpty()
+
+    private fun openSiteInfo() {
+        showSiteInfo = true
+    }
+
+    private fun openCertificate() {
+        showSiteInfo = false
+        showCertificateSheet = true
+        loadCertificate(currentPageHost)
+    }
+
+    private fun loadCertificate(host: String) {
+        if (host.isBlank()) {
+            certificateState = SiteCertificateState.Failed(null)
+            return
+        }
+        certificateState = SiteCertificateState.Loading
+        lifecycleScope.launch {
+            certificateState = runCatching { SiteCertificateProbe.fetch(host) }
+                .fold(
+                    onSuccess = { SiteCertificateState.Loaded(it) },
+                    onFailure = { SiteCertificateState.Failed(it.message) }
+                )
+        }
+    }
+
+    private fun openCookies() {
+        showSiteInfo = false
+        cookieHeader = CookieManager.getInstance().getCookie(currentPageUrl).orEmpty()
+        showCookiesSheet = true
+    }
+
+    /** 删除当前页面主机的 Cookie：逐条写 `Max-Age=0` 让它过期，不动其它站点。 */
+    private fun deletePageCookies() {
+        val url = currentPageUrl
+        val manager = CookieManager.getInstance()
+        manager.getCookie(url).orEmpty()
+            .split(';')
+            .map { it.trim() }
+            .filter { it.contains('=') }
+            .forEach { pair ->
+                manager.setCookie(url, pair.substringBefore('=') + "=; Max-Age=0; Path=/")
+            }
+        manager.flush()
+        cookieHeader = manager.getCookie(url).orEmpty()
+        toast(R.string.plugin_webview_login_cookies_deleted)
+    }
+
+    private fun copyPageCookies() {
+        val manager = getSystemService(ClipboardManager::class.java) ?: return
+        manager.setPrimaryClip(ClipData.newPlainText("cookies", cookieHeader))
+        toast(R.string.plugin_webview_login_cookies_copied)
     }
 
     override fun onDestroy() {
@@ -172,10 +364,15 @@ class PluginLoginActivity : ComponentActivity() {
             context = this,
             onCookieManagerResolved = { loginCookieManager = it },
             // 完成判定仍由右上角保存按钮手动触发；导航回调只用于记录关闭时要清理的 host 范围。
-            onNavigation = { url -> trackVisitedHost(url) },
+            onNavigation = { url ->
+                currentUrl = url.orEmpty()
+                trackVisitedHost(url)
+            },
             onMainFrameError = { reject("INTERNAL", "sign-in page failed to load") },
             onLoadingChanged = { loading = it }
         )
+        // 标识必须在首次请求之前生效：这里设置后再 loadUrl，服务端拿到的就是桌面电脑标识。
+        applyUserAgentTo(wv)
         loginWebView = wv
         // 先挂隐藏宿主（已 attach 到窗口）激活光栅化管线，再加载登录页，避免 WebView 未挂窗口时首帧不合成。
         hiddenHost?.addView(wv)
@@ -531,6 +728,9 @@ class PluginLoginActivity : ComponentActivity() {
     @Composable
     private fun LoginScreen(
         loading: Boolean,
+        userAgentLabel: String,
+        userAgentCustomized: Boolean,
+        onPickUserAgent: () -> Unit,
         onClose: () -> Unit,
         onSave: () -> Unit
     ) {
@@ -559,7 +759,31 @@ class PluginLoginActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(start = Spacing.sm)
                 )
+                // 站点信息：标题右边，HTTPS 用地球图标、非 HTTPS 用警示色，点开是证书 / Cookies 两个入口。
+                IconButton(onClick = ::openSiteInfo) {
+                    Icon(
+                        imageVector = if (currentPageSecure) FeatherIcons.Globe else FeatherIcons.AlertCircle,
+                        contentDescription = stringResource(R.string.plugin_webview_login_site_info),
+                        tint = if (currentPageSecure) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.error
+                        }
+                    )
+                }
                 Spacer(modifier = Modifier.weight(1f))
+                // 浏览器标识：电脑图标，点开选预设；默认桌面电脑，切换后立即刷新页面。
+                IconButton(onClick = onPickUserAgent) {
+                    Icon(
+                        imageVector = FeatherIcons.Monitor,
+                        contentDescription = stringResource(R.string.plugin_webview_login_ua, userAgentLabel),
+                        tint = if (userAgentCustomized) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                    )
+                }
                 Button(onClick = onSave, enabled = !loading) {
                     Text(stringResource(R.string.plugin_webview_login_save))
                 }
@@ -593,6 +817,81 @@ class PluginLoginActivity : ComponentActivity() {
                 }
             }
         }
+        if (showSiteInfo) {
+            SiteInfoSheet(
+                domain = currentPageHost,
+                secure = currentPageSecure,
+                onViewCertificate = ::openCertificate,
+                onViewCookies = ::openCookies,
+                onDismiss = { showSiteInfo = false }
+            )
+        }
+        if (showCertificateSheet) {
+            SiteCertificateSheet(
+                state = certificateState,
+                onRetry = { loadCertificate(currentPageHost) },
+                onDismiss = { showCertificateSheet = false }
+            )
+        }
+        if (showCookiesSheet) {
+            SiteCookiesSheet(
+                cookie = cookieHeader,
+                onDelete = ::deletePageCookies,
+                onCopy = ::copyPageCookies,
+                onDismiss = { showCookiesSheet = false }
+            )
+        }
+    }
+
+    /** 浏览器标识选择器：只列真实可用的预设（CUSTOM 由插件参数直接给串，不出现在这里）。 */
+    @Composable
+    @OptIn(ExperimentalMaterial3Api::class)
+    private fun UserAgentPicker(
+        selected: BrowserUserAgentPreset,
+        onSelect: (BrowserUserAgentPreset) -> Unit,
+        onDismiss: () -> Unit
+    ) {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text(stringResource(R.string.browser_ua_section)) },
+            text = {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    BrowserUserAgentPreset.entries
+                        .filter { it.userAgentString != null }
+                        .forEach { preset ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onSelect(preset) }
+                                    .padding(vertical = Spacing.sm),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RadioButton(
+                                    selected = preset == selected,
+                                    onClick = { onSelect(preset) }
+                                )
+                                Column(modifier = Modifier.padding(start = Spacing.sm)) {
+                                    Text(
+                                        text = stringResource(preset.titleRes),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = stringResource(preset.descRes),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.plugin_webview_login_confirm_cancel))
+                }
+            }
+        )
     }
 
     /** 登录结果：成功带最终 URL、已过滤 Cookie 与插件声明的 localStorage 键值；失败带宿主错误码（不含凭证值）。 */
@@ -609,6 +908,8 @@ class PluginLoginActivity : ComponentActivity() {
         const val EXTRA_LOGIN_URL = "loginUrl"
         const val EXTRA_TARGET_DOMAIN = "targetDomain"
         const val EXTRA_PLUGIN_NAME = "pluginName"
+        const val EXTRA_PLUGIN_ID = "pluginId"
+        const val EXTRA_USER_AGENT = "userAgent"
         const val EXTRA_COOKIE_NAME = "cookieName"
         const val EXTRA_LOCAL_STORAGE_KEYS = "localStorageKeys"
         private const val MAX_LOCAL_STORAGE_KEYS = 10
@@ -619,6 +920,9 @@ class PluginLoginActivity : ComponentActivity() {
          */
         private const val MAX_TRACKED_HOSTS = 32
         private val LOCAL_STORAGE_KEY = Regex("^[A-Za-z0-9_.:-]{1,64}$")
+
+        /** UA 里出现这些词就算移动端标识，用来决定客户端提示怎么写。 */
+        private val UA_MOBILE_TOKEN = Regex("Android|iPhone|iPad|iPod|Mobile", RegexOption.IGNORE_CASE)
 
         /**
          * pending-result 注册表：bridge 用 requestId 挂起等待，Activity 完成后 set 结果。
