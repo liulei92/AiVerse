@@ -92,10 +92,8 @@ class PluginLoginActivity : ComponentActivity() {
     private var loginWebView by mutableStateOf<WebView?>(null)
     private var finished = false
 
-    /** 顶栏「浏览器标识」当前预设；默认桌面电脑，插件可用 `userAgent` 参数直接指定字符串。 */
+    /** 顶栏「浏览器标识」当前预设：默认桌面电脑，每次调用都是这个初始值。 */
     private var userAgentPreset by mutableStateOf(BrowserUserAgentPreset.DESKTOP_PC)
-    /** 插件通过 `webview.login` 的 `userAgent` 传入的自定义标识；非空时优先于预设。 */
-    private var customUserAgent by mutableStateOf<String?>(null)
     private var showUserAgentPicker by mutableStateOf(false)
 
     /** 离屏隐藏宿主：WebView 先挂上去触发 onAttachedToWindow，激活光栅化渲染管线（对齐内置浏览器）。 */
@@ -109,10 +107,6 @@ class PluginLoginActivity : ComponentActivity() {
     private val pluginName by lazy { intent?.getStringExtra(EXTRA_PLUGIN_NAME).orEmpty() }
     private val cookieName by lazy { intent?.getStringExtra(EXTRA_COOKIE_NAME)?.takeIf { it.isNotEmpty() } }
     private val requestId by lazy { intent?.getStringExtra(EXTRA_REQUEST_ID).orEmpty() }
-    /** 插件指定并在创建 WebView 之前就生效的 User-Agent（已由系统服务校验长度与字符）。 */
-    private val requestedUserAgent by lazy {
-        intent?.getStringExtra(EXTRA_USER_AGENT)?.takeIf { it.isNotBlank() }
-    }
     /** 插件声明要读取的 localStorage 键（已由系统服务校验）；为空则不读取。 */
     private val localStorageKeys by lazy {
         intent?.getStringArrayExtra(EXTRA_LOCAL_STORAGE_KEYS)
@@ -153,11 +147,6 @@ class PluginLoginActivity : ComponentActivity() {
         }
         findViewById<ViewGroup>(android.R.id.content)?.addView(host)
         hiddenHost = host
-        // 插件点名要的标识优先级最高：整段登录页都按它加载，顶栏按钮仍可随时改。
-        requestedUserAgent?.let {
-            customUserAgent = it
-            userAgentPreset = BrowserUserAgentPreset.CUSTOM
-        }
         setContent {
             AIEditorTheme {
                 when (requestStage) {
@@ -170,9 +159,8 @@ class PluginLoginActivity : ComponentActivity() {
                     LoginStage.Web -> {
                         LoginScreen(
                             loading = loading,
-                            userAgentLabel = stringResource(userAgentLabelRes()),
-                            userAgentCustomized = customUserAgent != null ||
-                                userAgentPreset != BrowserUserAgentPreset.DEFAULT,
+                            userAgentLabel = stringResource(userAgentPreset.titleRes),
+                            userAgentCustomized = userAgentPreset != BrowserUserAgentPreset.DEFAULT,
                             onPickUserAgent = { showUserAgentPicker = true },
                             onClose = { cancel() },
                             onSave = ::saveLogin
@@ -193,19 +181,13 @@ class PluginLoginActivity : ComponentActivity() {
         }
     }
 
-    /** 当前生效的 User-Agent：插件传入的自定义串优先，其次预设，兜底桌面电脑。 */
+    /** 当前生效的 User-Agent：预设串，兜底桌面电脑。 */
     private val effectiveUserAgent: String
-        get() = customUserAgent
-            ?: userAgentPreset.userAgentString
+        get() = userAgentPreset.userAgentString
             ?: BrowserUserAgentPreset.DESKTOP_PC.userAgentString.orEmpty()
 
-    /** 顶栏副标题用的预设名；插件传了自定义串时显示「自定义」。 */
-    private fun userAgentLabelRes(): Int =
-        if (customUserAgent != null) R.string.browser_ua_custom else userAgentPreset.titleRes
-
-    /** 切换到某个预设：清掉插件传入的自定义串，写入 WebView 后刷新，让服务端按新标识重发页面。 */
+    /** 切换到某个预设：写入 WebView 后刷新，让服务端按新标识重发页面。 */
     private fun applyUserAgentPreset(preset: BrowserUserAgentPreset) {
-        customUserAgent = null
         userAgentPreset = preset
         val wv = loginWebView ?: return
         wv.settings.userAgentString = effectiveUserAgent
@@ -231,9 +213,10 @@ class PluginLoginActivity : ComponentActivity() {
             // 完成判定仍由右上角保存按钮手动触发；导航回调只用于记录关闭时要清理的 host 范围。
             onNavigation = { url -> trackVisitedHost(url) },
             onMainFrameError = { reject("INTERNAL", "sign-in page failed to load") },
-            onLoadingChanged = { loading = it },
-            userAgent = effectiveUserAgent
+            onLoadingChanged = { loading = it }
         )
+        // 标识必须在首次请求之前生效：这里设置后再 loadUrl，服务端拿到的就是桌面电脑标识。
+        wv.settings.userAgentString = effectiveUserAgent
         loginWebView = wv
         // 先挂隐藏宿主（已 attach 到窗口）激活光栅化管线，再加载登录页，避免 WebView 未挂窗口时首帧不合成。
         hiddenHost?.addView(wv)
@@ -735,7 +718,6 @@ class PluginLoginActivity : ComponentActivity() {
         const val EXTRA_PLUGIN_NAME = "pluginName"
         const val EXTRA_COOKIE_NAME = "cookieName"
         const val EXTRA_LOCAL_STORAGE_KEYS = "localStorageKeys"
-        const val EXTRA_USER_AGENT = "userAgent"
         private const val MAX_LOCAL_STORAGE_KEYS = 10
 
         /**

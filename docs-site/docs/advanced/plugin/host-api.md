@@ -156,6 +156,7 @@
 1. 插件调用 `host.webview.login`，宿主先弹出确认框，写明是哪个插件、要登录哪个域名；用户点允许后才加载登录页。
 2. 登录页在应用内打开，与内置浏览器共用同一套 Cookie 与主题，不会出现白框。
 3. 用户在登录页完成登录后，点右上角「保存」；宿主读取当前地址的 Cookie（含 HttpOnly），再按目标域二次过滤。
+   顶栏「保存」左边还有一个电脑图标，就是浏览器标识：**内置能力，任何插件调用 `webview.login` 都有，不需要声明也不需要传参**。默认按桌面电脑 UA 加载，点开可切系统默认 / 安卓手机 / 安卓平板 / 桌面电脑 / iPhone / iPad，切换后立即刷新页面。
 4. 宿主回传 `{ url, finalUrl, cookies }`（声明了 `localStorageKeys` 时再加 `localStorage`），`cookies` 是 `{ name: value }` 对象；这些凭证只在内存里传递，不落盘、不写日志。
 5. 回传完成后按登录过程中访问过的、属于目标域及其子域的每个 host 逐个清理 Cookie（子域上的 host-only Cookie 也在清理范围内），并按这些 host 的 origin 清理网站存储；内置浏览器里其它站点不受影响。
 
@@ -170,9 +171,6 @@
 | `cookieName` | 否 | 只回传指定名字的 Cookie；传了但没读到时报错，防止把「没登录」当成成功 |
 | `timeoutMs` | 否 | 登录超时毫秒数，默认 300000（5 分钟），下限 10000、上限 600000，超出自动钳制 |
 | `localStorageKeys` | 否 | 字符串数组，最多 10 个，每个只允许字母、数字和 `_ . : -`（≤ 64 字符）。传了之后，点「保存」时会在登录页里读取这些键的 `localStorage` 值，随结果 `localStorage` 字段回传；用于凭证放在 localStorage 而不是 Cookie 的站点（如 DeepSeek 网页版的 `userToken`） |
-| `userAgent` | 否 | 登录页使用的浏览器标识。默认 `桌面电脑`（Chrome Desktop on Windows）；传字符串则整段登录页按它加载（单行可打印 ASCII，≤ 512 字符）。顶栏电脑图标可在运行中切换预设并立即刷新 |
-
-> 顶栏的电脑图标（浏览器标识）是宿主内置能力，不需要插件做任何事；插件传 `userAgent` 只是把初始值钉死。若插件要抓移动端页面，显式 `userAgent: "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36"`。
 
 **返回**
 

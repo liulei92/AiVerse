@@ -108,8 +108,7 @@ object PluginWebViewFactory {
         onCookieManagerResolved: (CookieManager) -> Unit,
         onNavigation: (String?) -> Unit,
         onMainFrameError: () -> Unit,
-        onLoadingChanged: (Boolean) -> Unit,
-        userAgent: String? = null
+        onLoadingChanged: (Boolean) -> Unit
     ): WebView {
         // 与内置浏览器一致：用 WebView 专用主题包装上下文，保证 prefers-color-scheme 判定正确。
         val themedContext = ContextThemeWrapper(context, webViewThemeRes(false))
@@ -129,8 +128,6 @@ object PluginWebViewFactory {
             settings.cacheMode = android.webkit.WebSettings.LOAD_DEFAULT
             // 与内置浏览器基线对齐：放行 https 登录页里的 http 子资源，混合内容不被默认拦截。
             settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
-            // 浏览器标识：调用方（`webview.login` 的 `userAgent` 参数或顶栏按钮）显式指定时覆盖系统默认。
-            userAgent?.takeIf { it.isNotBlank() }?.let { settings.userAgentString = it }
             setBackgroundColor(android.graphics.Color.WHITE)
             setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null)
             applyDarkThemeToSettings()
