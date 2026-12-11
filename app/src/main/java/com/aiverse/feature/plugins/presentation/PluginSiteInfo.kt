@@ -75,8 +75,12 @@ internal object SiteCertificateProbe {
         (context.socketFactory.createSocket() as SSLSocket).use { socket ->
             socket.connect(InetSocketAddress(host, HTTPS_PORT), TIMEOUT_MS)
             socket.soTimeout = TIMEOUT_MS
-            // 共享 IP 的站点要靠 SNI 才发对证书，否则拿到的可能是默认站点的证书。
-            socket.sslParameters = socket.sslParameters.apply { serverNames = listOf(SNIHostName(host)) }
+            // 共享 IP 的站点要靠 SNI 才发对证书，否则拿到的可能是默认站点的证书；
+            // 纯 IP 主机没有 SNI，SNIHostName 会抛异常，这里跳过而不是让整个读取失败。
+            val sni = runCatching { SNIHostName(host) }.getOrNull()
+            socket.sslParameters = socket.sslParameters.apply {
+                if (sni != null) serverNames = listOf(sni)
+            }
             socket.startHandshake()
             val chain = socket.session.peerCertificates
             val leaf = chain.firstOrNull() as? X509Certificate
