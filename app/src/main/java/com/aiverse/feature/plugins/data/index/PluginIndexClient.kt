@@ -14,6 +14,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.decodeFromString
@@ -38,6 +40,12 @@ data class PluginReleaseAsset(
     val size: Long
 )
 
+/** 商店图标的本地缓存条目：文件本身可用，[isFresh] 表示还在有效期内。 */
+data class PluginLogoCacheEntry(
+    val file: File,
+    val isFresh: Boolean
+)
+
 data class DownloadedPluginPackage(
     val file: File,
     val asset: PluginReleaseAsset
@@ -53,9 +61,9 @@ class NoMatchingReleaseException(message: String) : IOException(message)
  * 网络客户端复用 `AgentModule` 提供的共享 [OkHttpClient]（覆盖对话、SSE 等），
  * 此处再克隆一份独立超时与关闭缓存，避免互相影响。
  *
- * 包下载与仓库查询的镜像前缀从 [PluginStoreSettingsRepository] 读取（与插件商店设置一致）：
+ * 索引、包下载与仓库查询的镜像前缀都从 [PluginStoreSettingsRepository] 读取（与插件商店设置一致）：
  * 默认走 CDN，失败依次回退备用节点与直连；镜像留空时直连。
- * 索引本身是几 KB 的 raw 文件，直连即可，不套镜像。
+ * 索引也走镜像，但代理常把错误页以 200 返回，因此每个候选地址都要解析成功才算命中。
  */
 @Singleton
 class PluginIndexClient @Inject constructor(
@@ -76,6 +84,8 @@ class PluginIndexClient @Inject constructor(
     @Volatile private var activeDownloadCall: Call? = null
 
     private val cacheRoot = File(context.filesDir, "plugin-index-cache")
+    private val logoCacheRoot = File(context.cacheDir, "plugin-store-icons")
+    private val logoLocks = java.util.concurrent.ConcurrentHashMap<String, Mutex>()
 
     private val hostAppVersion: SemVer? = runCatching {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName?.let(SemVer::parse)
@@ -91,19 +101,53 @@ class PluginIndexClient @Inject constructor(
     suspend fun fetchIndex(source: PluginIndexSource, forceRefresh: Boolean = false): PluginIndexSnapshot =
         withContext(Dispatchers.IO) {
             val cached = cacheFile(source)
-            // 索引与元数据是几 KB 的 raw 文件，直连本来就快；走代理反而常被换成 HTML 错误页，
-            // 表现为「index.json 解析失败」。因此索引直连，不套镜像（镜像仅用于包下载）。
-            val bytes = try {
-                getBytes(source.indexUrl, MAX_INDEX_BYTES, noCache = forceRefresh)
-            } catch (e: IOException) {
-                if (forceRefresh) throw e
-                val fallback = readCache(cached) ?: throw e
-                return@withContext PluginIndexSnapshot(fallback, stale = true, fetchedAt = cached.lastModified())
+            // 一小时内的索引直接复用，避免每次进商店都打一遍 GitHub。
+            if (!forceRefresh && isIndexCacheFresh(source.lastFetchedAt, System.currentTimeMillis())) {
+                readCache(cached)?.let { index ->
+                    return@withContext PluginIndexSnapshot(index, stale = true, fetchedAt = source.lastFetchedAt)
+                }
             }
-            val index = PluginIndexParser.parse(bytes)
-            writeCache(cached, bytes)
-            PluginIndexSnapshot(index, stale = false, fetchedAt = System.currentTimeMillis())
+            // 镜像与直连按顺序尝试：返回 2xx 但内容是错误页时，解析失败也算这一路没命中。
+            var lastError: IOException? = null
+            for (url in mirrorCandidates(source.indexUrl)) {
+                try {
+                    val bytes = getBytes(url, MAX_INDEX_BYTES, noCache = forceRefresh)
+                    val index = PluginIndexParser.parse(bytes)
+                    writeCache(cached, bytes)
+                    return@withContext PluginIndexSnapshot(index, stale = false, fetchedAt = System.currentTimeMillis())
+                } catch (e: IOException) {
+                    lastError = e
+                }
+            }
+            val error = lastError ?: IOException("索引地址为空")
+            if (forceRefresh) throw error
+            val fallback = readCache(cached) ?: throw error
+            PluginIndexSnapshot(fallback, stale = true, fetchedAt = cached.lastModified())
         }
+
+    /** 商店图标：读本地缓存；[PluginLogoCacheEntry.isFresh] 为 false 时由调用方决定要不要刷新。 */
+    suspend fun readPluginLogoCache(url: String): PluginLogoCacheEntry? = withContext(Dispatchers.IO) {
+        logoCacheFile(url)?.let(::logoCacheEntry)
+    }
+
+    /**
+     * 商店图标：缓存未过期直接返回；过期或缺失才回源，下载失败仍返回旧图。
+     * 图标 URL 里没有内容指纹，只能靠这条时间戳兜底，否则换了图客户端永远看不到。
+     */
+    suspend fun refreshPluginLogo(url: String): PluginLogoCacheEntry? = withContext(Dispatchers.IO) {
+        val file = logoCacheFile(url) ?: return@withContext null
+        val lock = logoLocks.computeIfAbsent(url) { Mutex() }
+        lock.withLock {
+            logoCacheEntry(file)?.takeIf { it.isFresh } ?: run {
+                try {
+                    downloadLogo(url, file)
+                } catch (e: IOException) {
+                    return@withLock logoCacheEntry(file)
+                }
+                logoCacheEntry(file)
+            }
+        }
+    }
 
     fun isCompatible(plugin: PluginIndexPlugin): Boolean {
         val minimum = plugin.minAppVersion?.let { SemVer.parse(it) ?: return false } ?: return true
@@ -470,6 +514,46 @@ class PluginIndexClient @Inject constructor(
             (bytes[2] == 0x07.toByte() && bytes[3] == 0x08.toByte())
     }
 
+    private fun isIndexCacheFresh(lastFetchedAt: Long, now: Long): Boolean =
+        lastFetchedAt > 0L && now - lastFetchedAt < INDEX_CACHE_TTL_MS
+
+    private fun logoCacheFile(url: String): File? {
+        val uri = runCatching { URI(url) }.getOrNull() ?: return null
+        if (uri.scheme != "https" || uri.host.isNullOrBlank()) return null
+        return File(logoCacheRoot, sha256(url.toByteArray(Charsets.UTF_8)) + ".img")
+    }
+
+    /** 读缓存条目：位图解不出来就删掉重来；超过有效期标记为过期但不删，弱网时还能先垫着。 */
+    private fun logoCacheEntry(file: File): PluginLogoCacheEntry? {
+        if (!file.isFile || file.length() == 0L) return null
+        val options = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        runCatching { android.graphics.BitmapFactory.decodeFile(file.absolutePath, options) }
+        if (options.outWidth <= 0 || options.outHeight <= 0) {
+            file.delete()
+            return null
+        }
+        val fresh = System.currentTimeMillis() - file.lastModified() < LOGO_CACHE_TTL_MS
+        return PluginLogoCacheEntry(file = file, isFresh = fresh)
+    }
+
+    private suspend fun downloadLogo(url: String, file: File) {
+        val bytes = getBytes(accelerated(url), MAX_LOGO_BYTES, noCache = true)
+        val options = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        runCatching { android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) }
+        if (options.outWidth <= 0 || options.outHeight <= 0) throw IOException("插件图标格式无效")
+        file.parentFile?.mkdirs()
+        val temp = File(file.parentFile, "${file.name}.tmp")
+        try {
+            temp.writeBytes(bytes)
+            if (!temp.renameTo(file)) throw IOException("无法写入插件图标缓存")
+        } finally {
+            temp.delete()
+        }
+    }
+
+    /** 单个地址的镜像加速形态：取候选列表的第一个，其余回退由 [mirrorCandidates] 负责。 */
+    private suspend fun accelerated(url: String): String = mirrorCandidates(url).first()
+
     private fun cacheFile(source: PluginIndexSource): File = File(File(cacheRoot, source.id), "index.json")
 
     private fun writeCache(file: File, bytes: ByteArray) {
@@ -527,6 +611,12 @@ class PluginIndexClient @Inject constructor(
 
         /** 进度回调节流间隔，与 ApkDownloader 保持一致。 */
         const val PROGRESS_INTERVAL_MS = 100L
+        /** 索引缓存有效期：一小时内重复进商店不再打网络。 */
+        const val INDEX_CACHE_TTL_MS = 60L * 60 * 1000
+        /** 商店图标本地缓存有效期：过期的先垫旧图，再异步回源。 */
+        const val LOGO_CACHE_TTL_MS = 7L * 24 * 60 * 60 * 1000
+        /** 单张商店图标上限，与包内图标同一量级即可。 */
+        const val MAX_LOGO_BYTES = 1L * 1024 * 1024
 
         /** Release 回退时一次拉取的 release 数量上限；100 是 GitHub 单页最大允许值。 */
         const val MAX_RELEASES = 100
