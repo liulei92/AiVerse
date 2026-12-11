@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -124,6 +125,7 @@ internal object SiteCertificateProbe {
 }
 
 /** 站点信息面板：地址 + 是否 HTTPS，两个入口进证书 / Cookie。 */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SiteInfoSheet(
     domain: String,
@@ -193,6 +195,7 @@ private fun SiteInfoAction(
 }
 
 /** 证书面板：点空白 / 下滑关闭，字段只读。 */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SiteCertificateSheet(
     state: SiteCertificateState,
@@ -313,6 +316,7 @@ private fun CertificateField(
  * Cookie 面板：点空白关闭，底部左「删除」、右「复制」，中间「取消」。
  * Cookie 串是明文（含 HttpOnly），只在内存里展示，不落盘、不写日志。
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SiteCookiesSheet(
     cookie: String,
