@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -19,8 +20,15 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import coil.compose.AsyncImage
+import com.aiverse.feature.plugins.data.index.PluginIndexClient
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
+import java.io.File
 import com.aiverse.core.ui.decodeSampledBitmap
 import com.aiverse.feature.plugins.domain.newmodel.PluginIcon
 import compose.icons.FeatherIcons
@@ -89,15 +97,23 @@ internal fun PluginIconContent(
     }
 }
 
-/** 商店图标槽的三态：加载中垫内置图标、成功用远程图覆盖、失败永久退内置图标。 */
+/** 商店图标槽的三态：加载中垫内置图标、成功用缓存图覆盖、失败永久退内置图标。 */
 private enum class StoreLogoState { LOADING, LOADED, FAILED }
 
+/** Composable 里取 [PluginIndexClient]：图标缓存统一由它读写，避免再开一份磁盘缓存。 */
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+internal interface PluginStoreEntryPoint {
+    fun indexClient(): PluginIndexClient
+}
+
 /**
- * 商店图标槽的内容：索引 logo 远程图 → 索引 icon 内置图标 → Package 三级兜底。
+ * 商店图标槽的内容：本地图标缓存 → 索引 logo 远程图 → 索引 icon 内置图标 → Package 四级兜底。
  *
- * 与已安装页 [PluginIconContent] 的区别是数据源来自索引（https 图片地址 + 内置图标名），
- * 没有本地包内文件可解码。加载期间垫内置图标，避免空槽或闪白；失败后不再重试，
- * 永久回退内置图标（弱网/被墙时表现为一直是内置图标）。远程图是彩色品牌图，不加 tint。
+ * 与已安装页 [PluginIconContent] 的区别是数据源来自索引（https 图片地址 + 内置图标名）。
+ * 图标 URL 不含内容指纹，光靠 Coil 的 URL 缓存换了图客户端看不到更新，因此这里改用
+ * [PluginIndexClient] 的本地缓存：先读盘立刻显示，过期或缺图再回源，失败仍留旧图。
+ * 远程图是彩色品牌图，不加 tint。
  */
 @Composable
 internal fun PluginStoreIconContent(
@@ -108,7 +124,8 @@ internal fun PluginStoreIconContent(
     shape: Shape
 ) {
     val fallback = iconName?.let { resolvePluginBuiltinIcon(it) } ?: FeatherIcons.Package
-    if (logo.isNullOrBlank()) {
+    val logoUrl = logo?.takeIf { it.isNotBlank() }
+    if (logoUrl == null) {
         Icon(
             imageVector = fallback,
             contentDescription = null,
@@ -117,7 +134,25 @@ internal fun PluginStoreIconContent(
         )
         return
     }
-    var state by remember(logo) { mutableStateOf(StoreLogoState.LOADING) }
+    val context = LocalContext.current
+    val client = remember(context) {
+        EntryPointAccessors.fromApplication(
+            context.applicationContext,
+            PluginStoreEntryPoint::class.java
+        ).indexClient()
+    }
+    var cachedFile by remember(logoUrl) { mutableStateOf<File?>(null) }
+    LaunchedEffect(logoUrl) {
+        val entry = withContext(Dispatchers.IO) { client.readPluginLogoCache(logoUrl) }
+        if (entry != null) cachedFile = entry.file
+        if (entry == null || !entry.isFresh) {
+            val refreshed = withContext(Dispatchers.IO) { client.refreshPluginLogo(logoUrl) }
+            if (refreshed != null) cachedFile = refreshed.file
+        }
+    }
+    var state by remember(logoUrl, cachedFile) {
+        mutableStateOf(if (cachedFile != null) StoreLogoState.LOADED else StoreLogoState.LOADING)
+    }
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         // 未成功加载时垫底：加载中显示内置图标，失败后它就是最终形态。
         if (state != StoreLogoState.LOADED) {
@@ -128,10 +163,10 @@ internal fun PluginStoreIconContent(
                 modifier = Modifier.size(iconSize)
             )
         }
-        // 失败后不再渲染 AsyncImage，避免列表滚动时反复重试拉图。
+        // 失败后不再渲染，避免列表滚动时反复重试拉图。
         if (state != StoreLogoState.FAILED) {
             AsyncImage(
-                model = logo,
+                model = cachedFile ?: logoUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 onSuccess = { state = StoreLogoState.LOADED },
