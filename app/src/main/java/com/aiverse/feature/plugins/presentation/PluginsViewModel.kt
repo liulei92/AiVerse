@@ -717,8 +717,7 @@ class PluginsViewModel @Inject constructor(
                     .getOrDefault(false)
                 if (persisted) {
                     if (enabled) {
-                        runCatching { syncProviders(id) }
-                            .onFailure { FileLogger.w(TAG, "批量启用后同步提供商失败: $id", it) }
+                        // 提供商改由插件运行时自行注册，启用后只需派发 hook，让插件重新 boot。
                         pluginHookDispatcher.dispatchPluginEnabled(id)
                     } else {
                         runCatching { removeProviders(id) }
