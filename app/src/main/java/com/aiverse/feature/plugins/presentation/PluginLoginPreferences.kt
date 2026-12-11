@@ -17,15 +17,18 @@ internal object PluginLoginPreferences {
     private const val PREFS = "plugin_login_prefs"
     private const val KEY_UA_PREFIX = "ua_preset:"
 
-    /** 读某插件的标识预设；没记录或记录失效时回落桌面电脑。 */
-    fun userAgentPreset(context: Context, pluginId: String): BrowserUserAgentPreset {
-        if (pluginId.isBlank()) return DEFAULT_PRESET
+    /** 读某插件上次选的标识预设；没记录或记录失效时返回 null（由调用方决定默认值）。 */
+    fun userAgentPresetOrNull(context: Context, pluginId: String): BrowserUserAgentPreset? {
+        if (pluginId.isBlank()) return null
         val stored = runCatching {
             prefs(context).getString(KEY_UA_PREFIX + pluginId, null)
-        }.getOrNull() ?: return DEFAULT_PRESET
+        }.getOrNull() ?: return null
         return BrowserUserAgentPreset.entries.firstOrNull { it.id == stored && it.userAgentString != null }
-            ?: DEFAULT_PRESET
     }
+
+    /** 读某插件的标识预设；没记录时回落桌面电脑。 */
+    fun userAgentPreset(context: Context, pluginId: String): BrowserUserAgentPreset =
+        userAgentPresetOrNull(context, pluginId) ?: DEFAULT_PRESET
 
     /** 记下某插件这次选的标识预设；写失败只影响下次的默认值，不影响本次登录。 */
     fun saveUserAgentPreset(context: Context, pluginId: String, preset: BrowserUserAgentPreset) {

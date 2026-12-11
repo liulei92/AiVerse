@@ -94,6 +94,8 @@ class PluginLoginActivity : ComponentActivity() {
 
     /** 顶栏「浏览器标识」当前预设：默认桌面电脑，之后按插件各自记忆。 */
     private var userAgentPreset by mutableStateOf(BrowserUserAgentPreset.DESKTOP_PC)
+    /** 插件给的默认标识串（没有记忆时才生效）；使用者在顶栏选过预设后置空。 */
+    private var customUserAgent by mutableStateOf<String?>(null)
     private var showUserAgentPicker by mutableStateOf(false)
 
     /** 离屏隐藏宿主：WebView 先挂上去触发 onAttachedToWindow，激活光栅化渲染管线（对齐内置浏览器）。 */
@@ -107,6 +109,11 @@ class PluginLoginActivity : ComponentActivity() {
     private val pluginName by lazy { intent?.getStringExtra(EXTRA_PLUGIN_NAME).orEmpty() }
     /** 发起登录的插件 id：浏览器标识按它记忆，插件之间互不影响。 */
     private val pluginId by lazy { intent?.getStringExtra(EXTRA_PLUGIN_ID).orEmpty() }
+
+    /** 插件在 `webview.login` 里给的默认标识；只是默认值，使用者自己选过的标识优先。 */
+    private val pluginDefaultUserAgent by lazy {
+        intent?.getStringExtra(EXTRA_USER_AGENT)?.takeIf { it.isNotBlank() }
+    }
     private val cookieName by lazy { intent?.getStringExtra(EXTRA_COOKIE_NAME)?.takeIf { it.isNotEmpty() } }
     private val requestId by lazy { intent?.getStringExtra(EXTRA_REQUEST_ID).orEmpty() }
     /** 插件声明要读取的 localStorage 键（已由系统服务校验）；为空则不读取。 */
@@ -149,8 +156,14 @@ class PluginLoginActivity : ComponentActivity() {
         }
         findViewById<ViewGroup>(android.R.id.content)?.addView(host)
         hiddenHost = host
-        // 每个插件各记一份上次选的标识；没记录时是桌面电脑。
-        userAgentPreset = PluginLoginPreferences.userAgentPreset(this, pluginId)
+        // 优先级：使用者上次在这个插件里选的 > 插件本次给的默认串 > 桌面电脑。
+        val remembered = PluginLoginPreferences.userAgentPresetOrNull(this, pluginId)
+        if (remembered != null) {
+            userAgentPreset = remembered
+        } else if (pluginDefaultUserAgent != null) {
+            customUserAgent = pluginDefaultUserAgent
+            userAgentPreset = BrowserUserAgentPreset.CUSTOM
+        }
         setContent {
             AIEditorTheme {
                 when (requestStage) {
@@ -163,8 +176,11 @@ class PluginLoginActivity : ComponentActivity() {
                     LoginStage.Web -> {
                         LoginScreen(
                             loading = loading,
-                            userAgentLabel = stringResource(userAgentPreset.titleRes),
-                            userAgentCustomized = userAgentPreset != BrowserUserAgentPreset.DEFAULT,
+                            userAgentLabel = stringResource(
+                                if (customUserAgent != null) R.string.browser_ua_custom else userAgentPreset.titleRes
+                            ),
+                            userAgentCustomized = customUserAgent != null ||
+                                userAgentPreset != BrowserUserAgentPreset.DEFAULT,
                             onPickUserAgent = { showUserAgentPicker = true },
                             onClose = { cancel() },
                             onSave = ::saveLogin
@@ -185,13 +201,15 @@ class PluginLoginActivity : ComponentActivity() {
         }
     }
 
-    /** 当前生效的 User-Agent：预设串，兜底桌面电脑。 */
+    /** 当前生效的 User-Agent：插件给的串优先，其次预设，兜底桌面电脑。 */
     private val effectiveUserAgent: String
-        get() = userAgentPreset.userAgentString
+        get() = customUserAgent
+            ?: userAgentPreset.userAgentString
             ?: BrowserUserAgentPreset.DESKTOP_PC.userAgentString.orEmpty()
 
     /** 切换到某个预设：先记到该插件名下，再写入 WebView 并刷新，让服务端按新标识重发页面。 */
     private fun applyUserAgentPreset(preset: BrowserUserAgentPreset) {
+        customUserAgent = null
         userAgentPreset = preset
         PluginLoginPreferences.saveUserAgentPreset(this, pluginId, preset)
         val wv = loginWebView ?: return
@@ -722,6 +740,7 @@ class PluginLoginActivity : ComponentActivity() {
         const val EXTRA_TARGET_DOMAIN = "targetDomain"
         const val EXTRA_PLUGIN_NAME = "pluginName"
         const val EXTRA_PLUGIN_ID = "pluginId"
+        const val EXTRA_USER_AGENT = "userAgent"
         const val EXTRA_COOKIE_NAME = "cookieName"
         const val EXTRA_LOCAL_STORAGE_KEYS = "localStorageKeys"
         private const val MAX_LOCAL_STORAGE_KEYS = 10
