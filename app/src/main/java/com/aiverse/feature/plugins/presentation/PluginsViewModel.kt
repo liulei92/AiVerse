@@ -682,6 +682,45 @@ class PluginsViewModel @Inject constructor(
         }
     }
 
+    /**
+     * 批量启停：串行逐个落盘，最后只回读一次注册表快照。
+     *
+     * 不能退化成对 [setEnabled] 的 forEach：每个调用各自 launch 一个协程，
+     * 并发写注册表会互相覆盖 publish，界面上就出现「点了三个停用，只有一部分开关变了」，
+     * 剩下的一直等到下次进设置页才刷新。串行 + 末尾一次 refresh，一次就位。
+     */
+    fun setEnabledAll(ids: List<String>, enabled: Boolean) {
+        val targets = ids.distinct()
+        if (targets.isEmpty()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            targets.forEach { id ->
+                if (!enabled) pluginHookDispatcher.dispatchPluginDisabled(id)
+                val persisted = runCatching { manager.setEnabled(id, enabled) }
+                    .onFailure { FileLogger.w(TAG, "批量启停未持久化: $id -> $enabled", it) }
+                    .getOrDefault(false)
+                if (persisted) {
+                    if (enabled) {
+                        runCatching { syncProviders(id) }
+                            .onFailure { FileLogger.w(TAG, "批量启用后同步提供商失败: $id", it) }
+                        pluginHookDispatcher.dispatchPluginEnabled(id)
+                    } else {
+                        runCatching { removeProviders(id) }
+                            .onFailure { FileLogger.w(TAG, "批量停用后移除提供商失败: $id", it) }
+                    }
+                }
+            }
+            runCatching { manager.refresh() }
+                .onFailure { FileLogger.w(TAG, "批量启停后刷新插件失败", it) }
+            if (!enabled) {
+                targets.forEach { id ->
+                    pluginTerminalRunner.closePlugin(id)
+                    tipManager.dismissPlugin(id)
+                    overlayManager.closePlugin(id)
+                }
+            }
+        }
+    }
+
     fun uninstall(id: String) {
         viewModelScope.launch(Dispatchers.IO) {
             uninstallInternal(id)
@@ -710,6 +749,8 @@ class PluginsViewModel @Inject constructor(
         pluginTerminalRunner.closePlugin(id)
         tipManager.dismissPlugin(id)
         overlayManager.closePlugin(id)
+        // 卸载后清掉该插件的登录页标识记忆，避免同 id 重装时继承上一个选择。
+        PluginLoginPreferences.clear(context, id)
     }
 
     /** 插件级 Shizuku 授权；关闭后该插件无法再通过 Shizuku 执行命令。 */

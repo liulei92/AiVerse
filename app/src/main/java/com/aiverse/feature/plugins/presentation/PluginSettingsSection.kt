@@ -384,7 +384,7 @@ internal fun PluginSettingsSection(
                 onUninstall = { plugin -> viewModel.uninstall(plugin.id) },
                 onBatchUninstall = { selected -> viewModel.uninstallAll(selected.map { it.id }) },
                 onBatchSetEnabled = { selected, enabled ->
-                    selected.forEach { viewModel.setEnabled(it.id, enabled) }
+                    viewModel.setEnabledAll(selected.map { it.id }, enabled)
                 },
                 // 批量分享：逐个打包后走系统分享面板（exportResult 事件流）。
                 onBatchShare = { selected -> selected.forEach { viewModel.exportPlugin(it.id) } },

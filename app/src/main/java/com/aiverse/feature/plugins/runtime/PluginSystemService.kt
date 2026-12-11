@@ -240,6 +240,8 @@ class PluginSystemService @Inject constructor(
                     .putExtra(PluginLoginActivity.EXTRA_LOGIN_URL, loginUrl)
                     .putExtra(PluginLoginActivity.EXTRA_TARGET_DOMAIN, targetDomain)
                     .putExtra(PluginLoginActivity.EXTRA_PLUGIN_NAME, resolvePluginName(pluginId))
+                    // 登录页按插件 id 记忆浏览器标识，插件之间不共用。
+                    .putExtra(PluginLoginActivity.EXTRA_PLUGIN_ID, pluginId)
                 cookieName?.let { intent.putExtra(PluginLoginActivity.EXTRA_COOKIE_NAME, it) }
                 if (localStorageKeys.isNotEmpty()) {
                     intent.putExtra(PluginLoginActivity.EXTRA_LOCAL_STORAGE_KEYS, localStorageKeys.toTypedArray())
