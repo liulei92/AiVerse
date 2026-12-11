@@ -424,7 +424,6 @@ class PluginsViewModel @Inject constructor(
                         sshPermissionRepository.revoke(result.pluginId)
                         overlayManager.closePlugin(result.pluginId)
                     }
-                    syncProviders(result.pluginId)
                     pluginHookDispatcher.dispatchPluginInstalled(
                         result.pluginId,
                         state.preview.installedVersion
@@ -662,7 +661,6 @@ class PluginsViewModel @Inject constructor(
             val persisted = manager.setEnabled(id, enabled)
             if (persisted) {
                 if (enabled) {
-                    syncProviders(id)
                     pluginHookDispatcher.dispatchPluginEnabled(id)
                 } else {
                     removeProviders(id)
@@ -758,15 +756,6 @@ class PluginsViewModel @Inject constructor(
             } else {
                 backupPermissionRepository.revoke(plugin.id)
             }
-        }
-    }
-
-    /** 提供商注册失败不影响安装/启停本身；插件页重新切换一次即可重试。 */
-    private suspend fun syncProviders(pluginId: String) {
-        try {
-            pluginProviderRegistrar.sync(pluginId)
-        } catch (e: Exception) {
-            FileLogger.e(TAG, "同步插件提供商失败: $pluginId", e)
         }
     }
 
@@ -869,7 +858,6 @@ class PluginsViewModel @Inject constructor(
             if (preview.preview.installedVersion == null) return false
             when (val result = manager.install(preview.preview.token)) {
                 is PluginInstallResult.Installed -> {
-                    syncProviders(result.pluginId)
                     pluginHookDispatcher.dispatchPluginInstalled(
                         result.pluginId,
                         preview.preview.installedVersion

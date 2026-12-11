@@ -489,8 +489,11 @@ class PluginWebBridge(
         "model.start" -> modelService.start(page.pluginId, params, "page:${page.cacheKey}")
         "model.read" -> modelService.read(page.pluginId, params)
         "model.cancel" -> modelService.cancel(page.pluginId, params)
-        // 插件维护自己声明的提供商（模型列表 / 上下文窗口 / API Key）；范围严格限定为清单内条目。
+        // 插件运行时注册与维护自己的提供商（注册 / 注销 / 改地址 / 模型与 Key）；范围严格限定为本插件条目。
         // providerService 由构造方注入；未注入（页面宿主尚未传参）时按方法不支持回退，不致崩溃。
+        "providers.register" -> requireProviderService().register(page.pluginId, params)
+        "providers.unregister" -> requireProviderService().unregister(page.pluginId, params)
+        "providers.setBaseUrl" -> requireProviderService().setBaseUrl(page.pluginId, params)
         "providers.listModels" -> requireProviderService().listModels(page.pluginId, params)
         "providers.addModel" -> requireProviderService().addModel(page.pluginId, params)
         "providers.deleteModel" -> requireProviderService().deleteModel(page.pluginId, params)

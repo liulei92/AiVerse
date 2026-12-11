@@ -211,22 +211,6 @@
             }
           }
         },
-        "providers": {
-          "type": "array",
-          "maxItems": 64,
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["id", "name", "description", "format", "baseUrl"],
-            "properties": {
-              "id": { "$ref": "#/$defs/localId" },
-              "name": { "$ref": "#/$defs/localizedText80" },
-              "description": { "$ref": "#/$defs/localizedText600" },
-              "format": { "const": "openai" },
-              "baseUrl": { "type": "string", "maxLength": 2048, "pattern": "^https?://" }
-            }
-          }
-        },
         "sessionSources": {
           "type": "array",
           "maxItems": 64,

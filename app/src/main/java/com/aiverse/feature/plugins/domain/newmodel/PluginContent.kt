@@ -173,19 +173,6 @@ data class PluginMcpServer(
     val key: String get() = "$pluginId:$localId:$originalName"
 }
 
-/** 已解析的插件提供商：宿主只读取兼容服务地址与模型，不接触上游协议。 */
-data class PluginProviderDefinition(
-    val pluginId: String,
-    val localId: String,
-    val name: LocalizedText,
-    val description: LocalizedText,
-    val format: String,
-    val baseUrl: String,
-    val pluginVersion: String
-) {
-    val key: String get() = pluginContributionName(pluginId, localId)
-}
-
 /** 已解析的插件会话源：宿主通过 handlers 拉取会话列表与消息。 */
 data class PluginSessionSourceDefinition(
     val pluginId: String,
@@ -259,7 +246,6 @@ data class PluginContent(
     val tools: List<PluginTool> = emptyList(),
     val hooks: List<PluginHook> = emptyList(),
     val mcp: List<PluginMcpServer> = emptyList(),
-    val providers: List<PluginProviderDefinition> = emptyList(),
     val sessionSources: List<PluginSessionSourceDefinition> = emptyList(),
     val shizuku: PluginShizukuDefinition? = null,
     val ssh: PluginSshDefinition? = null,
@@ -309,17 +295,6 @@ object PluginContentLoader {
         val tools = manifest.tools.mapNotNull { loadTool(dir, manifest.id, it, runtime, errors) }
         val hooks = manifest.hooks.mapNotNull { loadHook(manifest.id, it, runtime) }
         val mcp = manifest.mcp.flatMap { loadMcp(dir, manifest.id, it, errors) }
-        val providers = manifest.providers.map { provider ->
-            PluginProviderDefinition(
-                pluginId = manifest.id,
-                localId = provider.id,
-                name = provider.name,
-                description = provider.description,
-                format = provider.format,
-                baseUrl = provider.baseUrl,
-                pluginVersion = manifest.version.toString()
-            )
-        }
         val sessionSources = manifest.sessionSources.map { source ->
             PluginSessionSourceDefinition(
                 pluginId = manifest.id,
@@ -328,6 +303,53 @@ object PluginContentLoader {
                 handlers = source.handlers,
                 pluginVersion = manifest.version.toString()
             )
+        }
+        val executionBackends = if (runtime != null) {
+            manifest.executionBackends.map { backend ->
+                PluginExecutionBackendDefinition(
+                    pluginId = manifest.id,
+                    localId = backend.id,
+                    name = backend.name,
+                    description = backend.description,
+                    capabilities = backend.capabilities,
+                    handlers = backend.handlers,
+                    runtime = runtime,
+                    pluginVersion = manifest.version.toString()
+                )
+            }
+        } else {
+            emptyList()
+        }
+        val workflows = if (runtime != null) {
+            manifest.workflows.map { workflow ->
+                PluginWorkflowDefinition(
+                    pluginId = manifest.id,
+                    localId = workflow.id,
+                    title = workflow.title,
+                    description = workflow.description,
+                    capabilities = workflow.capabilities,
+                    handlers = workflow.handlers,
+                    runtime = runtime,
+                    pluginVersion = manifest.version.toString()
+                )
+            }
+        } else {
+            emptyList()
+        }
+        val sessions = if (runtime != null) {
+            manifest.sessions.map { session ->
+                PluginExternalSessionDefinition(
+                    pluginId = manifest.id,
+                    localId = session.id,
+                    title = session.title,
+                    description = session.description,
+                    handlers = session.handlers,
+                    runtime = runtime,
+                    pluginVersion = manifest.version.toString()
+                )
+            }
+        } else {
+            emptyList()
         }
         val configPage = manifest.configPage?.let {
             loadConfigPage(dir, manifest.id, manifest.version.toString(), it, errors)
@@ -382,8 +404,10 @@ object PluginContentLoader {
                     tools = tools,
                     hooks = hooks,
                     mcp = mcp,
-                    providers = providers,
                     sessionSources = sessionSources,
+                    executionBackends = executionBackends,
+                    workflows = workflows,
+                    sessions = sessions,
                     shizuku = shizuku,
                     ssh = ssh,
                     overlay = overlay,
