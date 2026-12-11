@@ -47,6 +47,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.CookieManagerCompat
+import androidx.webkit.UserAgentMetadata
+import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 import com.aiverse.feature.agent.domain.tool.browser.BrowserUserAgentPreset
 import compose.icons.feathericons.Monitor
@@ -97,6 +99,9 @@ class PluginLoginActivity : ComponentActivity() {
     /** 插件给的默认标识串（没有记忆时才生效）；使用者在顶栏选过预设后置空。 */
     private var customUserAgent by mutableStateOf<String?>(null)
     private var showUserAgentPicker by mutableStateOf(false)
+
+    /** WebView 自带的客户端提示（第一次切桌面时读一次留底，之后每次都能还原）。 */
+    private var defaultUserAgentMetadata: UserAgentMetadata? = null
 
     /** 离屏隐藏宿主：WebView 先挂上去触发 onAttachedToWindow，激活光栅化渲染管线（对齐内置浏览器）。 */
     private var hiddenHost: FrameLayout? = null
@@ -207,13 +212,58 @@ class PluginLoginActivity : ComponentActivity() {
             ?: userAgentPreset.userAgentString
             ?: BrowserUserAgentPreset.DESKTOP_PC.userAgentString.orEmpty()
 
+    /**
+     * 把当前标识写进 WebView：UA 串和客户端提示要一起改。
+     *
+     * 只改 UA 串时，WebView 仍会发 `Sec-CH-UA-Mobile: ?1`、`Sec-CH-UA-Platform: "Android"`，
+     * 且 `navigator.userAgentData.mobile` 还是 true——站点只要读客户端提示就照样当手机。
+     * 桌面模式同时覆盖这两层的做法对齐开源浏览器 EinkBro 的实现。
+     */
+    private fun applyUserAgentTo(wv: WebView) {
+        val ua = effectiveUserAgent
+        wv.settings.userAgentString = ua
+        applyUserAgentMetadata(wv, mobile = uaLooksMobile(ua))
+    }
+
+    /** 覆盖/还原 WebView 的客户端提示；系统 WebView 不支持该能力时静默跳过。 */
+    private fun applyUserAgentMetadata(wv: WebView, mobile: Boolean) {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) return
+        val defaults = defaultUserAgentMetadata
+            ?: WebSettingsCompat.getUserAgentMetadata(wv.settings)?.also { defaultUserAgentMetadata = it }
+            ?: return
+        val metadata = if (mobile) {
+            defaults
+        } else {
+            // 品牌列表每个请求都会带出去，里面的 “Android WebView” 同样会暴露设备。
+            val brands = defaults.brandVersionList.map { brandVersion ->
+                if (brandVersion.brand.contains("Android")) {
+                    UserAgentMetadata.BrandVersion.Builder(brandVersion).setBrand("Google Chrome").build()
+                } else {
+                    brandVersion
+                }
+            }
+            UserAgentMetadata.Builder(defaults)
+                .setBrandVersionList(brands)
+                .setMobile(false)
+                .setPlatform("Linux")
+                .setModel("")
+                .setArchitecture("x86")
+                .setBitness(64)
+                .build()
+        }
+        WebSettingsCompat.setUserAgentMetadata(wv.settings, metadata)
+    }
+
+    private fun uaLooksMobile(ua: String): Boolean =
+        UA_MOBILE_TOKEN.containsMatchIn(ua)
+
     /** 切换到某个预设：先记到该插件名下，再写入 WebView 并刷新，让服务端按新标识重发页面。 */
     private fun applyUserAgentPreset(preset: BrowserUserAgentPreset) {
         customUserAgent = null
         userAgentPreset = preset
         PluginLoginPreferences.saveUserAgentPreset(this, pluginId, preset)
         val wv = loginWebView ?: return
-        wv.settings.userAgentString = effectiveUserAgent
+        applyUserAgentTo(wv)
         wv.reload()
         toast(R.string.plugin_webview_login_ua_applied)
     }
@@ -239,7 +289,7 @@ class PluginLoginActivity : ComponentActivity() {
             onLoadingChanged = { loading = it }
         )
         // 标识必须在首次请求之前生效：这里设置后再 loadUrl，服务端拿到的就是桌面电脑标识。
-        wv.settings.userAgentString = effectiveUserAgent
+        applyUserAgentTo(wv)
         loginWebView = wv
         // 先挂隐藏宿主（已 attach 到窗口）激活光栅化管线，再加载登录页，避免 WebView 未挂窗口时首帧不合成。
         hiddenHost?.addView(wv)
@@ -751,6 +801,9 @@ class PluginLoginActivity : ComponentActivity() {
          */
         private const val MAX_TRACKED_HOSTS = 32
         private val LOCAL_STORAGE_KEY = Regex("^[A-Za-z0-9_.:-]{1,64}$")
+
+        /** UA 里出现这些词就算移动端标识，用来决定客户端提示怎么写。 */
+        private val UA_MOBILE_TOKEN = Regex("Android|iPhone|iPad|iPod|Mobile", RegexOption.IGNORE_CASE)
 
         /**
          * pending-result 注册表：bridge 用 requestId 挂起等待，Activity 完成后 set 结果。
