@@ -4,6 +4,16 @@
   var pending = {};
   var nextId = 1;
 
+  // addModel 允许透传的模型元数据键；白名单防止脏键写进宿主。
+  var MODEL_METADATA_KEYS = [
+    'contextTokens', 'displayName', 'inputTokens', 'outputTokens',
+    'supportsTools', 'supportsVision', 'supportsReasoning',
+    'supportsCustomTemperature', 'supportsImageOutput', 'modelType',
+    'reasoningLevels', 'reasoningCanDisable', 'reasoningBudgetMin',
+    'reasoningBudgetMax', 'reasoningDefaultLevel',
+    'inputCostUsdPerM', 'outputCostUsdPerM', 'cacheReadCostUsdPerM', 'cacheWriteCostUsdPerM'
+  ];
+
   // 页面内返回处理器栈：后注册的优先执行，返回 true 的处理器消费本次返回。
   var backHandlers = [];
   var eventHandlers = [];
@@ -356,6 +366,65 @@
           sessionId: String(sessionId),
           requestId: String(requestId),
           choice: String(choice)
+        });
+      }
+    },
+    // 本插件运行时注册的提供商：注册 / 注销 / 改地址，再维护模型与 Key。
+    providers: {
+      register: function (providerId, options) {
+        var opts = options || {};
+        var params = {
+          providerId: String(providerId || ''),
+          name: String(opts.name || ''),
+          format: String(opts.format || ''),
+          baseUrl: String(opts.baseUrl || '')
+        };
+        if (opts.useResponseApi != null || opts.useResponseWebSocket != null) {
+          params.options = {};
+          if (opts.useResponseApi != null) params.options.useResponseApi = !!opts.useResponseApi;
+          if (opts.useResponseWebSocket != null) params.options.useResponseWebSocket = !!opts.useResponseWebSocket;
+        }
+        return call('providers.register', params);
+      },
+      unregister: function (providerId) {
+        return call('providers.unregister', { providerId: String(providerId || '') });
+      },
+      setBaseUrl: function (providerId, baseUrl) {
+        return call('providers.setBaseUrl', {
+          providerId: String(providerId || ''),
+          baseUrl: String(baseUrl || '')
+        });
+      },
+      listModels: function (providerId) {
+        return call('providers.listModels', { providerId: String(providerId || '') });
+      },
+      addModel: function (providerId, model, options) {
+        var params = {
+          providerId: String(providerId || ''),
+          model: String(model || '')
+        };
+        MODEL_METADATA_KEYS.forEach(function (key) {
+          if (options && options[key] != null) params[key] = options[key];
+        });
+        return call('providers.addModel', params);
+      },
+      deleteModel: function (providerId, model) {
+        return call('providers.deleteModel', {
+          providerId: String(providerId || ''),
+          model: String(model || '')
+        });
+      },
+      setModelContext: function (providerId, model, contextTokens) {
+        return call('providers.setModelContext', {
+          providerId: String(providerId || ''),
+          model: String(model || ''),
+          contextTokens: Number(contextTokens)
+        });
+      },
+      setApiKey: function (providerId, apiKey) {
+        return call('providers.setApiKey', {
+          providerId: String(providerId || ''),
+          apiKey: String(apiKey == null ? '' : apiKey)
         });
       }
     },

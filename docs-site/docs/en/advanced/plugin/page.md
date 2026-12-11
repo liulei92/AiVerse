@@ -109,7 +109,7 @@ Page namespaces map one-to-one to process methods with the same params, returns 
 | `aicode.ssh` | `list()`, `exec(options)` |
 | `aicode.chat` | `listSessions`, `createSession`, `listMessages`, `sendMessage`, `setDraft`, `stop`, `openSession`, `getSession`, `renameSession`, `pinSession`, `deleteSession`, `getRunState`, `waitForRun`, `listApprovals`, `resolveToolApproval`, `resolveQuestion`, `resolvePlanApproval` |
 | `aicode.model` | `listProviders`, `listModels`, `create`, `close`, `start`, `read`, `cancel`, plus the page-only convenience `stream` |
-| `aicode.providers` | `listModels`, `addModel`, `deleteModel`, `setModelContext`, `setApiKey` |
+| `aicode.providers` | `register`, `unregister`, `setBaseUrl`, `listModels`, `addModel`, `deleteModel`, `setModelContext`, `setApiKey` |
 | `aicode.sessionSource` | `setMessages`, `pushEvent` |
 | `aicode.tools` | `list`, `execute`, `pending`, `resolve` |
 | `aicode.mcp` | `status()` |

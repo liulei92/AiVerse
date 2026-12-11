@@ -58,7 +58,6 @@ object PluginManifestParser {
     private val HOOK_KEYS = setOf("id", "event", "handler", "mode")
     private val UI_ENTRY_KEYS = setOf("id", "slot", "title", "page", "handler", "confirm", "icon", "picker", "presentation", "sheet")
     private val WORKSPACE_TOOL_KEYS = setOf("id", "title", "description", "icon", "category", "pageFile")
-    private val PROVIDER_KEYS = setOf("id", "name", "description", "format", "baseUrl")
     private val SESSION_SOURCE_KEYS = setOf("id", "title", "handlers")
     private val SESSION_SOURCE_HANDLER_KEYS =
         setOf("listSessions", "readSession", "sendMessage", "interruptSession", "createSession", "refresh")
@@ -93,7 +92,6 @@ object PluginManifestParser {
     private const val MAX_LOCALES = 16
     private const val MAX_IDS_PER_TYPE = 64
     private const val MAX_PICKER_OPTIONS = 20
-    private const val MAX_PROVIDER_URL = 2048
     private const val MAX_SHIZUKU_PURPOSE = 200
     private const val MAX_SSH_PURPOSE = 200
     private const val MAX_BACKUP_PURPOSE = 200
@@ -205,7 +203,6 @@ object PluginManifestParser {
                     tools = contributes.tools,
                     hooks = contributes.hooks,
                     mcp = contributes.mcp,
-                    providers = contributes.providers,
                     sessionSources = contributes.sessionSources,
                     shizuku = contributes.shizuku,
                     ssh = contributes.ssh,
@@ -448,7 +445,6 @@ object PluginManifestParser {
             val tools: List<PluginToolRef>,
             val hooks: List<PluginHookRef>,
             val mcp: List<PluginMcpRef>,
-            val providers: List<PluginProviderRef>,
             val sessionSources: List<PluginSessionSourceRef>,
             val shizuku: PluginShizukuRef?,
             val ssh: PluginSshRef?,
@@ -470,7 +466,6 @@ object PluginManifestParser {
                 tools = emptyList(),
                 hooks = emptyList(),
                 mcp = emptyList(),
-                providers = emptyList(),
                 sessionSources = emptyList(),
                 shizuku = null,
                 ssh = null,
@@ -484,7 +479,7 @@ object PluginManifestParser {
             var ok = true
             contributes.keys.filter {
                 it != "skills" && it != "agents" && it != "workspaceTools" && it != "uiEntries" &&
-                    it != "tools" && it != "hooks" && it != "mcp" && it != "providers" &&
+                    it != "tools" && it != "hooks" && it != "mcp" &&
                     it != "sessionSources" && it != "shizuku" && it != "ssh" && it != "overlay" && it != "backup" &&
                     it != "modelAccess" && it != "configPage" && it != "styleTokens"
             }.forEach {
@@ -501,8 +496,6 @@ object PluginManifestParser {
             val mcpRefs = readContributionList(contributes["mcp"], "contributes.mcp", extension = ".json")
                 ?: run { ok = false; emptyList() }
             val mcp = mcpRefs.map { PluginMcpRef(it.id, it.file) }
-            val providers = readProviders(contributes["providers"], "contributes.providers")
-                ?: run { ok = false; emptyList() }
             val sessionSources = readSessionSources(contributes["sessionSources"], "contributes.sessionSources")
                 ?: run { ok = false; emptyList() }
             val shizuku = readShizuku(contributes["shizuku"], "contributes.shizuku")
@@ -551,7 +544,7 @@ object PluginManifestParser {
                     null
                 }
             if (ok && skills.isEmpty() && agents.isEmpty() && workspaceTools.isEmpty() && uiEntries.isEmpty() &&
-                tools.isEmpty() && hooks.isEmpty() && mcp.isEmpty() && providers.isEmpty() && sessionSources.isEmpty() &&
+                tools.isEmpty() && hooks.isEmpty() && mcp.isEmpty() && sessionSources.isEmpty() &&
                 shizuku == null && ssh == null && overlay == null && backup == null && modelAccess == null &&
                 configPage == null && styleTokens == null
             ) {
@@ -559,7 +552,7 @@ object PluginManifestParser {
                 ok = false
             }
             return if (ok) Contributes(
-                skills, agents, workspaceTools, uiEntries, tools, hooks, mcp, providers, sessionSources,
+                skills, agents, workspaceTools, uiEntries, tools, hooks, mcp, sessionSources,
                 shizuku, ssh, overlay, backup, modelAccess, configPage, styleTokens
             ) else null
         }
@@ -632,53 +625,6 @@ object PluginManifestParser {
             return result
         }
 
-        /** 缺省视为空列表；每项声明 OpenAI 兼容服务地址与模型。 */
-        private fun readProviders(raw: JsonElement?, path: String): List<PluginProviderRef>? {
-            if (raw == null) return emptyList()
-            val array = raw as? JsonArray ?: return null.also { invalid(path) }
-            if (array.size > MAX_IDS_PER_TYPE) return null.also { invalid(path) }
-            val result = mutableListOf<PluginProviderRef>()
-            var ok = true
-            array.forEachIndexed { index, element ->
-                val itemPath = "$path[$index]"
-                val item = element as? JsonObject
-                if (item == null) {
-                    invalid(itemPath)
-                    ok = false
-                    return@forEachIndexed
-                }
-                item.keys.filter { it !in PROVIDER_KEYS }.forEach {
-                    err(PluginErrorCode.UNSUPPORTED_FIELD, "$itemPath.$it")
-                    ok = false
-                }
-                val id = item["id"]?.stringOrNull()?.takeIf { LOCAL_ID.matches(it) }
-                val nameRaw = item["name"]
-                val name = if (nameRaw != null) parseLocalized(nameRaw, "$itemPath.name", MAX_NAME) else null
-                val descRaw = item["description"]
-                val description = if (descRaw != null) {
-                    parseLocalized(descRaw, "$itemPath.description", MAX_DESCRIPTION)
-                } else {
-                    LocalizedText.single("")
-                }
-                val format = item["format"]?.stringOrNull()?.takeIf { it in PluginProviderFormats.ALL }
-                val baseUrl = readProviderBaseUrl(item["baseUrl"])
-                if (id == null) { invalid("$itemPath.id"); ok = false }
-                if (name == null) { invalid("$itemPath.name"); ok = false }
-                if (description == null) { invalid("$itemPath.description"); ok = false }
-                if (format == null) { invalid("$itemPath.format"); ok = false }
-                if (baseUrl == null) { invalid("$itemPath.baseUrl"); ok = false }
-                if (id != null && name != null && description != null && format != null && baseUrl != null) {
-                    if (result.any { it.id == id }) {
-                        err(PluginErrorCode.DUPLICATE_ID, "$path.$id")
-                        ok = false
-                    } else {
-                        result += PluginProviderRef(id, name, description, format, baseUrl)
-                    }
-                }
-            }
-            return if (ok) result else null
-        }
-
         /** 缺省视为空列表；每项声明一个外部会话源与五个可选 handler。 */
         private fun readSessionSources(raw: JsonElement?, path: String): List<PluginSessionSourceRef>? {
             if (raw == null) return emptyList()
@@ -747,21 +693,6 @@ object PluginManifestParser {
                 }
             }
             return if (ok) result else null
-        }
-
-        /** 只接受 http/https 的绝对地址；拒绝账号、查询、片段与超长值。 */
-        private fun readProviderBaseUrl(raw: JsonElement?): String? {
-            val text = raw?.stringOrNull()?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-            if (text.length > MAX_PROVIDER_URL) return null
-            val uri = try {
-                URI(text)
-            } catch (e: URISyntaxException) {
-                return null
-            }
-            val valid = (uri.scheme == "http" || uri.scheme == "https") &&
-                !uri.host.isNullOrBlank() && uri.userInfo == null &&
-                uri.rawQuery == null && uri.rawFragment == null
-            return if (valid) text.trimEnd('/') else null
         }
 
         /** 缺省视为空列表；每项只允许 id/event/handler，event 必须在宿主支持的事件表内。 */

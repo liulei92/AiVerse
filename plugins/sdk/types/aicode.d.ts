@@ -59,6 +59,7 @@ export type AicodeErrorCode =
   | 'MODEL_UNSUPPORTED'
   | 'MODEL_ERROR'
   | 'PROVIDER_NOT_FOUND'
+  | 'PROVIDER_LIMIT'
   | 'PROVIDER_DISABLED'
   | 'PROVIDER_NO_KEY'
   | 'HANDLE_NOT_FOUND'
@@ -445,13 +446,47 @@ export interface UserQuestionAnswer {
 // 模型句柄
 // ---------------------------------------------------------------------------
 
-/** 插件自己声明的提供商当前配置的模型列表。 */
+/** 插件自己注册的提供商当前配置的模型列表。 */
 export interface ProviderModelsResult {
   providerId: string;
   /** 本次操作的模型；仅 addModel / deleteModel 返回。 */
   model?: string;
   models: string[];
   selectedModel: string;
+}
+
+/** `aicode.providers.register` 的返回：落库后的最终路由配置。 */
+export interface ProviderRegisterResult {
+  providerId: string;
+  format: 'openai' | 'anthropic' | 'gemini';
+  baseUrl: string;
+  useResponseApi: boolean;
+  useResponseWebSocket: boolean;
+  /** 首次注册为 true，同 ID 再次注册（只刷新路由字段）为 false。 */
+  created: boolean;
+}
+
+/** `aicode.providers.addModel` 可一并写入的模型元数据。 */
+export interface ProviderModelMetadata {
+  contextTokens?: number;
+  displayName?: string;
+  inputTokens?: number | null;
+  outputTokens?: number | null;
+  supportsTools?: boolean;
+  supportsVision?: boolean;
+  supportsReasoning?: boolean;
+  supportsCustomTemperature?: boolean;
+  supportsImageOutput?: boolean;
+  modelType?: 'chat' | 'embedding';
+  reasoningLevels?: string[] | null;
+  reasoningCanDisable?: boolean;
+  reasoningBudgetMin?: number | null;
+  reasoningBudgetMax?: number | null;
+  reasoningDefaultLevel?: string | null;
+  inputCostUsdPerM?: number | null;
+  outputCostUsdPerM?: number | null;
+  cacheReadCostUsdPerM?: number | null;
+  cacheWriteCostUsdPerM?: number | null;
 }
 
 export interface ModelProviderInfo {
@@ -879,17 +914,32 @@ export interface AicodeBridge {
   };
 
   /**
-   * 维护本插件在 `contributes.providers` 中声明的提供商。
-   * 只能访问本插件声明的条目；其它插件或用户自建的提供商一律按不存在处理。
+   * 本插件运行时注册的提供商：注册 / 注销 / 改地址，再维护模型与 Key。
+   * 只能访问本插件注册的条目；其它插件或用户自建的提供商一律按不存在处理。
    */
   providers: {
+    /** 注册或更新提供商；同 ID 再次注册只刷新路由字段，保留使用者改过的名称、模型与 Key。 */
+    register(
+      providerId: string,
+      options: {
+        name: string;
+        format: 'openai' | 'anthropic' | 'gemini';
+        baseUrl: string;
+        useResponseApi?: boolean;
+        useResponseWebSocket?: boolean;
+      }
+    ): Promise<ProviderRegisterResult>;
+    /** 注销提供商；不存在时 `removed: false`，不报错。 */
+    unregister(providerId: string): Promise<{ providerId: string; removed: boolean }>;
+    /** 单独更新服务地址，用于本机端口变化。 */
+    setBaseUrl(providerId: string, baseUrl: string): Promise<{ providerId: string; baseUrl: string }>;
     /** 读取当前配置的模型列表；不访问上游服务。 */
     listModels(providerId: string): Promise<ProviderModelsResult>;
     /** 追加模型；重复添加视为成功，尚无选中模型时自动选中该模型。 */
     addModel(
       providerId: string,
       model: string,
-      options?: { contextTokens?: number }
+      options?: ProviderModelMetadata
     ): Promise<ProviderModelsResult>;
     /** 删除模型；不存在视为成功，删除的是选中模型时回退到剩余模型。 */
     deleteModel(providerId: string, model: string): Promise<ProviderModelsResult & {

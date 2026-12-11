@@ -238,24 +238,14 @@ data class PluginHookRef(
 /** `contributes.mcp` 声明的 MCP 配置文件；文件沿用现有 `{"mcpServers": {...}}` 结构。 */
 data class PluginMcpRef(val id: String, val file: String)
 
-/** 插件提供商当前支持的兼容格式；第一版只开放 OpenAI Chat Completions。 */
+/** 插件运行时注册提供商时可选的上游格式，分别复用宿主现有的 OpenAI / Anthropic / Gemini 适配器。 */
 object PluginProviderFormats {
     const val OPENAI = "openai"
+    const val ANTHROPIC = "anthropic"
+    const val GEMINI = "gemini"
 
-    val ALL = setOf(OPENAI)
+    val ALL = setOf(OPENAI, ANTHROPIC, GEMINI)
 }
-
-/**
- * `contributes.providers` 声明的提供商：[baseUrl] 指向插件自行启动或明确提供的
- * OpenAI 兼容服务，宿主复用现有 OpenAI 适配器请求，不内置新的上游协议。
- */
-data class PluginProviderRef(
-    val id: String,
-    val name: LocalizedText,
-    val description: LocalizedText,
-    val format: String,
-    val baseUrl: String
-)
 
 /**
  * `contributes.sessionSources[].handlers` 声明宿主会话 UI 应调用的插件 handler。
@@ -354,7 +344,6 @@ data class PluginManifest(
     val tools: List<PluginToolRef> = emptyList(),
     val hooks: List<PluginHookRef> = emptyList(),
     val mcp: List<PluginMcpRef> = emptyList(),
-    val providers: List<PluginProviderRef> = emptyList(),
     val sessionSources: List<PluginSessionSourceRef> = emptyList(),
     val shizuku: PluginShizukuRef? = null,
     val ssh: PluginSshRef? = null,
@@ -369,7 +358,7 @@ data class PluginManifest(
     /** 清单声明的贡献总数。 */
     val contributionCount: Int
         get() = skills.size + agents.size + workspaceTools.size + uiEntries.size +
-            tools.size + hooks.size + mcp.size + providers.size + sessionSources.size + (if (shizuku != null) 1 else 0) + (if (ssh != null) 1 else 0) +
+            tools.size + hooks.size + mcp.size + sessionSources.size + (if (shizuku != null) 1 else 0) + (if (ssh != null) 1 else 0) +
             (if (overlay != null) 1 + overlay.surfaces.size else 0) + (if (backup != null) 1 else 0) +
             (if (modelAccess != null) 1 else 0) + (if (configPage != null) 1 else 0) +
             (if (styleTokens != null) 1 else 0)

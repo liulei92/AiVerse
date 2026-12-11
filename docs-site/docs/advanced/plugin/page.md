@@ -109,7 +109,7 @@ main {
 | `aicode.ssh` | `list()`、`exec(options)` |
 | `aicode.chat` | `listSessions`、`createSession`、`listMessages`、`sendMessage`、`setDraft`、`stop`、`openSession`、`getSession`、`renameSession`、`pinSession`、`deleteSession`、`getRunState`、`waitForRun`、`listApprovals`、`resolveToolApproval`、`resolveQuestion`、`resolvePlanApproval` |
 | `aicode.model` | `listProviders`、`listModels`、`create`、`close`、`start`、`read`、`cancel`，另有页面专属便捷方法 `stream` |
-| `aicode.providers` | `listModels`、`addModel`、`deleteModel`、`setModelContext`、`setApiKey` |
+| `aicode.providers` | `register`、`unregister`、`setBaseUrl`、`listModels`、`addModel`、`deleteModel`、`setModelContext`、`setApiKey` |
 | `aicode.sessionSource` | `setMessages`、`pushEvent` |
 | `aicode.tools` | `list`、`execute`、`pending`、`resolve` |
 | `aicode.mcp` | `status()` |

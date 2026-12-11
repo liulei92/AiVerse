@@ -56,7 +56,7 @@ The SDK covers the process side only; page-side types come from `@jieapi/plugin-
 | `chat-bridge` | uiEntries, hooks | page ↔ process events |
 | `background-approval` | overlay, hooks | overlay + permission review |
 | `backup-helper` | backup, hooks, uiEntries | backup events and `backup.data` |
-| `provider-demo` | providers, hooks, tools, configPage | resident process running a local OpenAI-compatible service |
+| `provider-demo` | hooks, tools, configPage | resident process running a local OpenAI-compatible service and registering the provider at runtime |
 | `external-api` | tools, configPage | tool calling an external API |
 | `ssh-manager` | hooks, uiEntries, tools | connects servers on `app.started` and exposes tools |
 | `team-chat` | modelAccess, uiEntries | group chat using the user's providers |

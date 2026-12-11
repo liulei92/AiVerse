@@ -348,6 +348,9 @@ class PluginRuntimeManager @Inject constructor(
             "host.model.cancel" -> hostCall { modelService.cancel(pluginId, params) }
             "host.sessionSource.setMessages" -> hostCall { sessionSourceHostService.setMessages(pluginId, params) }
             "host.sessionSource.pushEvent" -> hostCall { sessionSourceHostService.pushEvent(pluginId, params) }
+            "host.providers.register" -> hostCall { providerService.register(pluginId, params) }
+            "host.providers.unregister" -> hostCall { providerService.unregister(pluginId, params) }
+            "host.providers.setBaseUrl" -> hostCall { providerService.setBaseUrl(pluginId, params) }
             "host.providers.listModels" -> hostCall { providerService.listModels(pluginId, params) }
             "host.providers.addModel" -> hostCall { providerService.addModel(pluginId, params) }
             "host.providers.deleteModel" -> hostCall { providerService.deleteModel(pluginId, params) }

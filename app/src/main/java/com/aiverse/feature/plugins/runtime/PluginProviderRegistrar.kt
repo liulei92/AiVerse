@@ -1,11 +1,12 @@
 package com.aiverse.feature.plugins.runtime
 
 import com.aiverse.core.util.FileLogger
+import com.aiverse.feature.plugins.domain.PluginHostException
 import com.aiverse.feature.plugins.domain.PluginManager
+import com.aiverse.feature.plugins.domain.PluginProviderFormats
 import com.aiverse.feature.settings.domain.model.AIProviderConfig
 import com.aiverse.feature.settings.domain.model.ProviderType
 import com.aiverse.feature.settings.domain.repository.AIProviderRepository
-import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -15,15 +16,22 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** 插件运行时注册提供商时传入的声明。 */
+data class PluginProviderSpec(
+    val localId: String,
+    val name: String,
+    val format: String,
+    val baseUrl: String,
+    val useResponseApi: Boolean = false,
+    val useResponseWebSocket: Boolean = false
+)
+
 /**
- * 把启用插件声明的提供商注册成普通提供商记录，插件停用或卸载时删除。
+ * 把插件运行时注册的提供商落成普通提供商记录，插件停用或卸载时删除。
  *
  * 注册后的条目与用户自建提供商完全同权：可改名、改地址、改 Key、拉取与选择模型。
- * 因此只在缺失时插入，不覆盖已有条目，避免把使用者的修改回滚成清单默认值。
- *
- * 由 AiCode（`com.aicode.feature.plugin.runtime.PluginProviderRegistrar`）移植，
- * 对接 AiVerse 的 [AIProviderRepository]；AiVerse 已有该通道（含 [PluginProviderIds] 命名规则），
- * 不再走「核心+降级」的 METHOD_UNSUPPORTED。
+ * 插件在本机服务端口变化后再次注册同一局部 ID 时，只更新宿主路由字段（类型、地址与新端点开关），
+ * 保留使用者改过的名称、模型、Key 与代理等配置。
  */
 @Singleton
 class PluginProviderRegistrar @Inject constructor(
@@ -34,53 +42,63 @@ class PluginProviderRegistrar @Inject constructor(
     private val started = AtomicBoolean(false)
 
     /**
-     * 应用级启动：监听 plugins 流，全量校正各插件的提供商注册。启动时自愈（重启后条目不丢），
-     * 启停/重装由流驱动，不依赖插件页 ViewModel 协程存活（避免页面退出被取消导致只删不插，#474）。
+     * 应用级启动：监听插件流，插件停用或卸载后清掉它注册的提供商。
+     *
+     * 只做清理，不做「按清单补齐」——提供商由插件运行时自行注册，恢复逻辑无从推断清单内容；
+     * 这样也不会因插件尚未就绪而误删条目（#474）。
      */
     fun start(scope: CoroutineScope) {
         if (!started.compareAndSet(false, true)) return
         scope.launch {
             withContext(Dispatchers.IO) { pluginManager.ensureLoaded() }
             pluginManager.plugins.collect { plugins ->
-                plugins.forEach { plugin ->
-                    runCatching {
-                        if (plugin.isActive) sync(plugin.id) else removeAll(plugin.id)
-                    }.onFailure { FileLogger.e(TAG, "校正插件提供商失败: ${plugin.id}", it) }
-                }
+                val activeIds = plugins.filter { it.isActive }.map { it.id }.toSet()
+                runCatching {
+                    providerRepository.getAllProviders().first()
+                        .mapNotNull { PluginProviderIds.pluginIdOf(it.id) }
+                        .distinct()
+                        .filter { it !in activeIds }
+                        .forEach { removeAll(it) }
+                }.onFailure { FileLogger.e(TAG, "清理已停用插件的提供商失败", it) }
             }
         }
     }
 
-    /** 与插件当前清单对齐：新增缺失的提供商，移除不再声明的提供商。 */
-    suspend fun sync(pluginId: String) {
+    /** 注册或更新本插件的一个提供商；返回落库前的最终配置。 */
+    suspend fun register(pluginId: String, spec: PluginProviderSpec): AIProviderConfig {
         pluginManager.ensureLoaded()
-        val plugin = pluginManager.plugins.value.firstOrNull { it.id == pluginId }
-        // 插件尚未就绪（未安装 / 未启用 / 清单或内容缺失）：拿不到可靠清单，保留已有条目，
-        // 不能按空清单把已注册提供商当成 stale 删掉（#474）。
-        if (plugin == null || !plugin.isActive) return
-        val providers = plugin.content?.providers.orEmpty()
-        val existing = pluginProviderIds(pluginId)
-        val wanted = providers.map { PluginProviderIds.idOf(pluginId, it.localId) }.toSet()
-
-        val stale = existing.filterNot { it in wanted }
-        if (stale.isNotEmpty()) providerRepository.deleteProviders(stale)
-
-        val languageTag = Locale.getDefault().toLanguageTag()
-        providers
-            .filter { PluginProviderIds.idOf(pluginId, it.localId) !in existing }
-            .forEach { provider ->
-                providerRepository.saveProvider(
-                    AIProviderConfig(
-                        id = PluginProviderIds.idOf(pluginId, provider.localId),
-                        name = provider.name.resolve(languageTag),
-                        type = ProviderType.OPENAI,
-                        apiKey = PLACEHOLDER_API_KEY,
-                        baseUrl = provider.baseUrl,
-                        defaultModel = "",
-                        customHeaders = mapOf(SESSION_HEADER_NAME to SESSION_HEADER_VALUE)
-                    )
-                )
+        pluginManager.plugins.value.firstOrNull { it.id == pluginId && it.isActive }
+            ?: throw PluginHostException("PLUGIN_INACTIVE", "plugin is not active: $pluginId")
+        val id = PluginProviderIds.idOf(pluginId, spec.localId)
+        val type = providerTypeOf(spec.format)
+        val useResponseApi = spec.useResponseApi && type != ProviderType.ANTHROPIC
+        val useResponseWebSocket = spec.useResponseWebSocket && type == ProviderType.OPENAI && useResponseApi
+        val existing = providerRepository.getProviderById(id)
+        val config = if (existing == null) {
+            if (pluginProviderIds(pluginId).size >= MAX_PROVIDERS_PER_PLUGIN) {
+                throw PluginHostException("PROVIDER_LIMIT", "plugin has too many providers")
             }
+            AIProviderConfig(
+                id = id,
+                name = spec.name,
+                type = type,
+                apiKey = PLACEHOLDER_API_KEY,
+                baseUrl = spec.baseUrl,
+                defaultModel = "",
+                useResponseApi = useResponseApi,
+                useResponseWebSocket = useResponseWebSocket,
+                customHeaders = mapOf(SESSION_HEADER_NAME to SESSION_HEADER_VALUE)
+            )
+        } else {
+            existing.copy(
+                type = type,
+                baseUrl = spec.baseUrl,
+                useResponseApi = useResponseApi,
+                useResponseWebSocket = useResponseWebSocket
+            )
+        }
+        providerRepository.saveProvider(config)
+        return config
     }
 
     /** 插件停用或卸载：移除它注册的全部提供商记录。 */
@@ -94,6 +112,12 @@ class PluginProviderRegistrar @Inject constructor(
             .map { it.id }
             .filter { PluginProviderIds.pluginIdOf(it) == pluginId }
 
+    private fun providerTypeOf(format: String): ProviderType = when (format) {
+        PluginProviderFormats.ANTHROPIC -> ProviderType.ANTHROPIC
+        PluginProviderFormats.GEMINI -> ProviderType.GEMINI
+        else -> ProviderType.OPENAI
+    }
+
     companion object {
         private const val TAG = "PluginProviderRegistrar"
 
@@ -103,5 +127,7 @@ class PluginProviderRegistrar @Inject constructor(
         /** 插件本地网关据此识别宿主当前会话；值由 provider 适配器发请求前替换。 */
         const val SESSION_HEADER_NAME = "X-AiCode-Session-Id"
         const val SESSION_HEADER_VALUE = "{{SESSION_ID}}"
+
+        const val MAX_PROVIDERS_PER_PLUGIN = 64
     }
 }

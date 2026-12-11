@@ -138,31 +138,19 @@
 
 `file` 是包内 `.json`（≤ 256 KiB），内容为 `{"mcpServers": {...}}`，解析不出任何 server 视为无效。每个 server 名会被改写为 `plugin__<插件ID>__<局部ID>__<原名>`（非字母数字下划线连字符的字符替换为 `_`），避免覆盖使用者的全局 MCP 配置。
 
-### 8. providers —— OpenAI 兼容提供商
+### 8. providers —— 运行时注册提供商
 
-```json
-{
-  "providers": [
-    {
-      "id": "gateway",
-      "name": { "zh-CN": "本地网关", "en": "Local Gateway" },
-      "description": { "zh-CN": "本机 OpenAI 兼容服务" },
-      "format": "openai",
-      "baseUrl": "http://127.0.0.1:18080/v1"
-    }
-  ]
-}
-```
+清单里没有 `providers` 贡献：提供商改由插件在运行时注册，因此不会出现「清单声明了但服务没起来」的空条目。
 
-| 字段 | 必填 | 说明 |
+| 步骤 | 调用 | 说明 |
 | --- | --- | --- |
-| `id` | 是 | 局部 ID |
-| `name` | 是 | 本地化 ≤ 80 |
-| `description` | 否 | 本地化 ≤ 600 |
-| `format` | 是 | 目前只有 `openai` |
-| `baseUrl` | 是 | `http` / `https` 绝对地址，不含账号、查询串、锚点，≤ 2048；末尾 `/` 会被去掉 |
+| 注册 | `host.providers.register({providerId, name, format, baseUrl, options?})` | `format` 为 `openai` / `anthropic` / `gemini`；返回 `created` 等最终配置 |
+| 改地址 | `host.providers.setBaseUrl({providerId, baseUrl})` | 本机端口变化时只换地址，保留名称、模型与 Key |
+| 注销 | `host.providers.unregister({providerId})` | 停服或卸载前清理，条目与模型、Key 一并删除 |
+| 维护模型 | `host.providers.addModel` / `deleteModel` / `setModelContext` | `addModel` 可一并写入上下文窗口、能力开关与计价等元数据 |
+| 维护凭据 | `host.providers.setApiKey` | 单 Key，空串清除，只加密落盘、不回显 |
 
-生效方式：启用后在供应商列表注册一个 id 为 `plugin:<插件ID>:<提供商ID>` 的条目，带「插件」标记；停用或卸载即移除。宿主复用现有 OpenAI 适配器请求，不内置其它协议。插件通常要自己启动兼容服务，并把 `runtime.resident` 设为 `true`。进程可通过 `host.providers.*` 维护该提供商的模型列表、上下文窗口与单 Key。
+条目 id 为 `plugin:<插件ID>:<局部ID>`，在供应商列表里带「插件」标记，停用或卸载插件即移除。同一局部 ID 再次注册只刷新类型、地址与两个端点开关，保留使用者改过的名称、模型、Key 与代理。宿主按 `format` 复用对应的 OpenAI / Anthropic / Gemini 适配器；插件通常要自己启动服务，并把 `runtime.resident` 设为 `true`。完整字段与格式差异见[插件提供商](/advanced/plugin/shizuku-providers)。
 
 ### 9. sessionSources —— 外部会话源
 

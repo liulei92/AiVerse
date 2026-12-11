@@ -98,7 +98,6 @@
 | `hooks` | 数组 | 生命周期 hook |
 | `modelAccess` | 对象 | 声明调用使用者已配置的 AI 供应商 |
 | `mcp` | 数组 | MCP 服务器配置 |
-| `providers` | 数组 | OpenAI 兼容提供商 |
 | `executionBackends` | 数组 | 自定义执行后端（文件、命令、终端与工作区），最多 32 项 |
 | `workflows` | 数组 | 自定义 Agent 工作流，最多 32 项 |
 | `sessions` | 数组 | 外部会话源（增量同步与历史分页），最多 32 项 |
@@ -271,31 +270,11 @@
 | `id` | 是 | 局部 ID |
 | `file` | 是 | 包内 `.json` 文件，最大 256 KiB，内容为现有 MCP 配置格式 |
 
-### providers
+### 提供商（运行时注册）
 
-```json
-{
-  "providers": [
-    {
-      "id": "gateway",
-      "name": {"zh-CN": "本地网关", "en": "Local Gateway"},
-      "description": {"zh-CN": "本机 OpenAI 兼容服务"},
-      "format": "openai",
-      "baseUrl": "http://127.0.0.1:18080/v1"
-    }
-  ]
-}
-```
+清单不再声明提供商。插件改在运行时通过 `aicode.providers.register` 注册，格式支持 `openai`、`anthropic`、`gemini`，可登记本机端口变化后的新地址，再维护模型与 Key。详见[插件提供商](/advanced/plugin/shizuku-providers)。
 
-| 字段 | 必填 | 说明 |
-| --- | --- | --- |
-| `id` | 是 | 局部 ID |
-| `name` | 是 | 本地化名称，最多 80 字符 |
-| `description` | 否 | 本地化说明，最多 600 字符 |
-| `format` | 是 | 目前仅支持 `openai` |
-| `baseUrl` | 是 | `http`/`https` 绝对地址，不能包含账号、查询参数或片段，最长 2048 字符 |
-
-宿主按此声明注册提供商；服务启动、模型与凭据维护见[插件提供商](/advanced/plugin/shizuku-providers#插件提供商)。插件 provider 的请求会自动携带 `X-AiVerse-Session-Id` 请求头，值为当前 App 会话 ID，插件网关可用它把请求路由到对应会话。
+旧清单里的 `contributes.providers` 已被移除：解析时会按未知贡献键报 `UNSUPPORTED_CONTRIBUTION`，请删掉该段并改成运行时注册——通常在本机服务启动成功后调用 `register`。插件 provider 的请求会自动携带 `X-AiCode-Session-Id` 请求头，值为当前 App 会话 ID，插件网关可用它把请求路由到对应会话。
 
 ### executionBackends
 
@@ -820,7 +799,7 @@ if (result.decision === 'allow') {
 
 ### 本地化文本
 
-`name`、`description`、各贡献的 `title` / `description` / `providers[].name` 都接受两种写法：
+`name`、`description`、各贡献的 `title` / `description` 都接受两种写法：
 
 ```json
 { "name": "演示套件" }
@@ -880,7 +859,6 @@ if (result.decision === 'allow') {
 | `uiEntries` | 数组 ≤ 64 | 挂到 13 个宿主槽位的入口 | 仅带 `handler` 的入口 |
 | `hooks` | 数组 ≤ 64 | 生命周期 hook | 是 |
 | `mcp` | 数组 ≤ 64 | MCP 服务器配置文件 | 否 |
-| `providers` | 数组 ≤ 64 | OpenAI 兼容提供商 | 否（通常自行设为常驻） |
 | `sessionSources` | 数组 ≤ 64 | 外部会话源 | 是 |
 | `shizuku` | 对象 | 声明使用 Shizuku 执行系统命令 | 否 |
 | `ssh` | 对象 | 声明使用 SSH 桥 | 否 |

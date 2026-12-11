@@ -199,7 +199,7 @@ Session scope, message shapes, run state and approval behavior are in the [page 
 | Interface | Reference |
 | --- | --- |
 | `host.model.*`: model lists, handles and streaming requests | [model handles and streaming calls](/en/advanced/plugin/model-handles#page-and-process-interfaces) |
-| `host.providers.*`: maintain models and credentials of this plugin's providers | [maintaining models and credentials](/en/advanced/plugin/shizuku-providers#models-and-credentials-maintained-by-the-plugin) |
+| `host.providers.*`: register this plugin's provider and maintain its models and credentials | [maintaining models and credentials](/en/advanced/plugin/shizuku-providers#models-and-credentials-maintained-by-the-plugin) |
 | `host.shizuku.exec`: Android system commands | [Shizuku](/en/advanced/plugin/shizuku-providers#shizuku) |
 | `host.overlay.*`: overlay management and messages | [process interface](/en/advanced/plugin/overlay#process-interface) |
 

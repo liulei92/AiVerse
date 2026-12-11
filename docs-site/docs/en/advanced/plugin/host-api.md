@@ -91,17 +91,22 @@ The plugin never sees API keys; requests go through the host adapter and count a
 | `host.model.cancel` | `streamId` | `{ ok }` |
 | `host.model.close` | `handleId` | `{ ok }` |
 
-### Plugin provider maintenance `host.providers.*` (5)
+### Plugin providers `host.providers.*` (8)
 
-Only affects providers the calling plugin registered through `contributes.providers`.
+Only affects providers the calling plugin registered itself; `providerId` accepts a local ID or `plugin:<pluginId>:<localId>`.
 
 | Method | Params | Notes |
 | --- | --- | --- |
+| `host.providers.register` | `providerId`, `name`, `format`, `baseUrl`, `options?` | Registers or refreshes routing fields; returns `{providerId, format, baseUrl, useResponseApi, useResponseWebSocket, created}` |
+| `host.providers.unregister` | `providerId` | Removes the entry; returns `{providerId, removed}` |
+| `host.providers.setBaseUrl` | `providerId`, `baseUrl` | Updates the URL only |
 | `host.providers.listModels` | `providerId` | current model list of that provider |
-| `host.providers.addModel` | `providerId`, `model`, `options.contextTokens?` | appends a model; duplicates succeed; auto-selected when none is selected |
+| `host.providers.addModel` | `providerId`, `model`, plus model metadata | appends a model; duplicates succeed; auto-selected when none is selected |
 | `host.providers.deleteModel` | `providerId`, `model` | deletes; falls back if the selected model was removed |
 | `host.providers.setModelContext` | `providerId`, `model`, `contextTokens` | sets the context window |
 | `host.providers.setApiKey` | `providerId`, `apiKey` | single key; empty string clears; stored encrypted, never echoed |
+
+`format` is `openai` / `anthropic` / `gemini`; `options` only applies to `openai` (both switches) and `gemini` (`useResponseApi` only). Details in [Plugin providers](/en/advanced/plugin/shizuku-providers#register).
 
 ### Host tools (4)
 
