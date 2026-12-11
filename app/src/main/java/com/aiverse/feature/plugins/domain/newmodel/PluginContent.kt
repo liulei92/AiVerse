@@ -304,53 +304,6 @@ object PluginContentLoader {
                 pluginVersion = manifest.version.toString()
             )
         }
-        val executionBackends = if (runtime != null) {
-            manifest.executionBackends.map { backend ->
-                PluginExecutionBackendDefinition(
-                    pluginId = manifest.id,
-                    localId = backend.id,
-                    name = backend.name,
-                    description = backend.description,
-                    capabilities = backend.capabilities,
-                    handlers = backend.handlers,
-                    runtime = runtime,
-                    pluginVersion = manifest.version.toString()
-                )
-            }
-        } else {
-            emptyList()
-        }
-        val workflows = if (runtime != null) {
-            manifest.workflows.map { workflow ->
-                PluginWorkflowDefinition(
-                    pluginId = manifest.id,
-                    localId = workflow.id,
-                    title = workflow.title,
-                    description = workflow.description,
-                    capabilities = workflow.capabilities,
-                    handlers = workflow.handlers,
-                    runtime = runtime,
-                    pluginVersion = manifest.version.toString()
-                )
-            }
-        } else {
-            emptyList()
-        }
-        val sessions = if (runtime != null) {
-            manifest.sessions.map { session ->
-                PluginExternalSessionDefinition(
-                    pluginId = manifest.id,
-                    localId = session.id,
-                    title = session.title,
-                    description = session.description,
-                    handlers = session.handlers,
-                    runtime = runtime,
-                    pluginVersion = manifest.version.toString()
-                )
-            }
-        } else {
-            emptyList()
-        }
         val configPage = manifest.configPage?.let {
             loadConfigPage(dir, manifest.id, manifest.version.toString(), it, errors)
         }
@@ -405,9 +358,6 @@ object PluginContentLoader {
                     hooks = hooks,
                     mcp = mcp,
                     sessionSources = sessionSources,
-                    executionBackends = executionBackends,
-                    workflows = workflows,
-                    sessions = sessions,
                     shizuku = shizuku,
                     ssh = ssh,
                     overlay = overlay,
