@@ -84,6 +84,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -240,18 +241,36 @@ class PluginsViewModel @Inject constructor(
      * UI 据 [InstalledPlugin.builtinCapability] 跳过图标/版本标签/卸载/详情。
      */
     val plugins: StateFlow<List<InstalledPlugin>> =
-        combine(
-            manager.plugins,
-            memoryToggleRepository.enabledFlow,
-            ttsToggleRepository.enabledFlow,
-            schedulerToggleRepository.enabledFlow
-        ) { installed, memoryEnabled, ttsEnabled, schedulerEnabled ->
+        combine(manager.plugins, builtinToggles) { installed, toggles ->
             listOf(
-                builtinTogglePlugin(BuiltinCapability.MEMORY, memoryEnabled, manager.manifestDir),
-                builtinTogglePlugin(BuiltinCapability.TTS, ttsEnabled, manager.manifestDir),
-                builtinTogglePlugin(BuiltinCapability.SCHEDULER, schedulerEnabled, manager.manifestDir)
+                builtinTogglePlugin(BuiltinCapability.MEMORY, toggles.memory, manager.manifestDir),
+                builtinTogglePlugin(BuiltinCapability.TTS, toggles.tts, manager.manifestDir),
+                builtinTogglePlugin(BuiltinCapability.SCHEDULER, toggles.scheduler, manager.manifestDir)
             ) + installed
         }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** 三个内置能力开关的当前值（见 [effectiveToggle]）。 */
+    private data class BuiltinToggles(val memory: Boolean, val tts: Boolean, val scheduler: Boolean)
+
+    /**
+     * 内置能力开关：内存值优先，DataStore 兜底。
+     *
+     * 只订阅 DataStore 时，点开关要等一次磁盘写回才能看到变化（慢一点就像「点了没反应，
+     * 下次进设置页才变」）。[builtinToggleHolder] 在点击瞬间就有值，把它并进来让开关立刻跟手，
+     * DataStore 仍是持久化的唯一真相；两者一致后内存值的差别自然消失。
+     * 这里只让「点完的那一下」即时，不改变列表本身的懒加载：进设置页仍然复用已发出的快照，不重算。
+     */
+    private fun effectiveToggle(
+        dataStore: Flow<Boolean>,
+        holder: StateFlow<Boolean?>
+    ): Flow<Boolean> = combine(dataStore, holder) { stored, optimistic -> optimistic ?: stored }
+
+    private val builtinToggles: Flow<BuiltinToggles> =
+        combine(
+            effectiveToggle(memoryToggleRepository.enabledFlow, builtinToggleHolder.memory),
+            effectiveToggle(ttsToggleRepository.enabledFlow, builtinToggleHolder.tts),
+            effectiveToggle(schedulerToggleRepository.enabledFlow, builtinToggleHolder.scheduler)
+        ) { memory, tts, scheduler -> BuiltinToggles(memory, tts, scheduler) }
 
     /** 记忆「伪插件」的启停：只持久化到 DataStore，头部记忆条目随之刷新。 */
     fun setMemoryEnabled(enabled: Boolean) {
