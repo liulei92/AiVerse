@@ -54,7 +54,7 @@
 
 ### Localized text
 
-`name`, `description`, the `title` / `description` of each contribution and `providers[].name` all accept two forms:
+`name`, `description` and the `title` / `description` of each contribution all accept two forms:
 
 ```json
 { "name": "演示套件" }
@@ -103,7 +103,7 @@ Only these 5 keys are allowed inside `runtime`. `runtime` is mandatory when: `co
 
 ## Contribution types
 
-`contributes` is an object whose allowed keys are **exactly these 16**; any other key is rejected with `UNSUPPORTED_CONTRIBUTION`. Writing `contributes` with all 16 items empty is also invalid.
+`contributes` is an object whose allowed keys are **exactly these 15**; any other key is rejected with `UNSUPPORTED_CONTRIBUTION`. Writing `contributes` with all 15 items empty is also invalid.
 
 | Key | Shape | Purpose | Needs runtime |
 | --- | --- | --- | --- |
@@ -114,7 +114,6 @@ Only these 5 keys are allowed inside `runtime`. `runtime` is mandatory when: `co
 | `uiEntries` | array ≤ 64 | Entries mounted into 13 host slots | only entries with a `handler` |
 | `hooks` | array ≤ 64 | Lifecycle hooks | yes |
 | `mcp` | array ≤ 64 | MCP server config files | no |
-| `providers` | array ≤ 64 | OpenAI-compatible providers | no (usually set resident anyway) |
 | `sessionSources` | array ≤ 64 | External session sources | yes |
 | `shizuku` | object | Declares Shizuku use for system commands | no |
 | `ssh` | object | Declares SSH bridge use | no |

@@ -206,7 +206,7 @@ After declaring `contributes.modelAccess`, call `aicode.model.*` to use configur
 
 ### Plugin providers
 
-Use `aicode.providers.*` to maintain providers this plugin declared; see [maintaining models and credentials](/en/advanced/plugin/shizuku-providers#models-and-credentials-maintained-by-the-plugin). This differs from `model.*`, which reads configured models, and needs no `contributes.modelAccess`.
+Use `aicode.providers.*` to register and maintain this plugin's providers; see [maintaining models and credentials](/en/advanced/plugin/shizuku-providers#models-and-credentials-maintained-by-the-plugin). This differs from `model.*`, which reads configured models, and needs no `contributes.modelAccess`.
 
 ### Tools and MCP
 

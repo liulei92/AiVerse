@@ -30,7 +30,8 @@ plugin.zip
   → once enabled, each contribution type takes effect separately:
       tools / hooks / sessionSources / action entries → process started on demand (JSON-RPC over stdio)
       page entries → host WebView loads the HTML, calls the host through the page bridge
-      skills / agents / mcp / providers / styleTokens → purely declarative, registered directly
+      skills / agents / mcp / styleTokens → purely declarative, registered directly
+      providers → registered at runtime via host.providers.register, added and removed with the plugin
 ```
 
 ## Recommended Stack: TypeScript + Vue
@@ -80,7 +81,7 @@ Common combinations: with `executionBackends` alone, the host still provides fil
 | Use themes, components, plugin events and file watching | `aicode-*`, `events`, `fs.watch` | [Page Styles, Components and Events](./ui-components)<br>[Page Bridge & Slot Entries](./page) |
 | Call configured models directly and orchestrate tool loops | `modelAccess` + `model.*` | [Model Handles and Streaming Calls](./model-handles) |
 | Create floating windows outside the app | `overlay` | [System Overlays](./overlay) |
-| Run Android commands or connect OpenAI-compatible services | `shizuku`, `providers` | [Shizuku and Plugin Providers](./shizuku-providers) |
+| Run Android commands or connect upstream model services | `shizuku` + `host.providers.register` | [Shizuku and Plugin Providers](./shizuku-providers) |
 | Connect external session lists and history messages | `sessionSources` + `runtime` | [External Session Source Protocol](./session) |
 
 ## Trust & Authorization

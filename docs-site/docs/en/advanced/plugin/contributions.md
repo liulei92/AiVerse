@@ -138,31 +138,19 @@ Payloads, return values and timeouts: [hooks: 18 events](./hooks#hooks-18-events
 
 `file` is an in-package `.json` (≤ 256 KiB) with the shape `{"mcpServers": {...}}`; if no server can be parsed the file is invalid. Each server name is rewritten to `plugin__<pluginId>__<localId>__<original>` (characters outside letters, digits, `_`, `-` become `_`) so it cannot override the user's global MCP config.
 
-### 8. providers — OpenAI-compatible providers
+### 8. providers — runtime provider registration
 
-```json
-{
-  "providers": [
-    {
-      "id": "gateway",
-      "name": { "zh-CN": "本地网关", "en": "Local Gateway" },
-      "description": { "zh-CN": "本机 OpenAI 兼容服务" },
-      "format": "openai",
-      "baseUrl": "http://127.0.0.1:18080/v1"
-    }
-  ]
-}
-```
+There is no `providers` contribution in the manifest: providers are registered at runtime, so "declared but the service never started" empty entries cannot happen.
 
-| Field | Required | Notes |
+| Step | Call | Notes |
 | --- | --- | --- |
-| `id` | yes | Local ID |
-| `name` | yes | Localized ≤ 80 |
-| `description` | no | Localized ≤ 600 |
-| `format` | yes | Only `openai` |
-| `baseUrl` | yes | Absolute `http` / `https`, no credentials / query / fragment, ≤ 2048; trailing `/` is stripped |
+| Register | `host.providers.register({providerId, name, format, baseUrl, options?})` | `format` is `openai` / `anthropic` / `gemini`; the result carries `created` and the final config |
+| Change URL | `host.providers.setBaseUrl({providerId, baseUrl})` | For a port change only; keeps name, models and key |
+| Unregister | `host.providers.unregister({providerId})` | Clean up before stopping the service; the entry, its models and key go away |
+| Maintain models | `host.providers.addModel` / `deleteModel` / `setModelContext` | `addModel` can also write context window, capability flags and pricing metadata |
+| Maintain credentials | `host.providers.setApiKey` | Single key; empty string clears; stored encrypted, never echoed |
 
-Effect: once enabled, a provider entry with id `plugin:<pluginId>:<providerId>` is registered and marked as a plugin; disabling or uninstalling removes it. The host reuses its existing OpenAI adapter and adds no other protocol. The plugin usually runs the compatible service itself and should set `runtime.resident` to `true`. The process can maintain that provider's model list, context window and single key through `host.providers.*`.
+The entry id is `plugin:<pluginId>:<localId>` and is marked as a plugin entry in the provider list; disabling or uninstalling the plugin removes it. Registering the same local ID again only refreshes type, URL and the two endpoint switches, keeping any name, models, key and proxy the user edited. The host reuses the matching OpenAI / Anthropic / Gemini adapter per `format`; plugins usually run the service themselves and should set `runtime.resident` to `true`. See [Plugin providers](/en/advanced/plugin/shizuku-providers) for all fields and format differences.
 
 ### 9. sessionSources — external session sources
 

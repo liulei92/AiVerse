@@ -91,17 +91,22 @@
 | `host.model.cancel` | `streamId` | `{ ok }` |
 | `host.model.close` | `handleId` | `{ ok }` |
 
-### 插件提供商维护 `host.providers.*`（5）
+### 插件提供商 `host.providers.*`（8）
 
-只作用于调用方插件自己通过 `contributes.providers` 注册的提供商。
+只作用于调用方插件自己注册的提供商，`providerId` 可传局部 ID 或 `plugin:<插件ID>:<局部ID>`。
 
 | 方法 | 入参 | 说明 |
 | --- | --- | --- |
+| `host.providers.register` | `providerId`, `name`, `format`, `baseUrl`, `options?` | 注册或刷新路由字段，返回 `{providerId, format, baseUrl, useResponseApi, useResponseWebSocket, created}` |
+| `host.providers.unregister` | `providerId` | 注销条目，返回 `{providerId, removed}` |
+| `host.providers.setBaseUrl` | `providerId`, `baseUrl` | 只更新服务地址 |
 | `host.providers.listModels` | `providerId` | 该提供商当前模型列表 |
-| `host.providers.addModel` | `providerId`, `model`, `options.contextTokens?` | 追加模型，重复视为成功；无选中模型时自动选中 |
+| `host.providers.addModel` | `providerId`, `model`, 其余为模型元数据 | 追加模型，重复视为成功；无选中模型时自动选中 |
 | `host.providers.deleteModel` | `providerId`, `model` | 删除；删的是选中模型时回退 |
 | `host.providers.setModelContext` | `providerId`, `model`, `contextTokens` | 设置上下文窗口 |
 | `host.providers.setApiKey` | `providerId`, `apiKey` | 单 Key，空串清除；只加密落盘、不回显 |
+
+`format` 为 `openai` / `anthropic` / `gemini`；`options` 只对 `openai`（两个开关）与 `gemini`（仅 `useResponseApi`）有意义。字段细节见[插件提供商](/advanced/plugin/shizuku-providers#注册)。
 
 ### 宿主工具（4）
 

@@ -56,7 +56,7 @@ SDK 只做进程侧；页面侧类型通过 `@jieapi/plugin-sdk/page` 与 `@jiea
 | `chat-bridge` | uiEntries, hooks | 页面与进程互发事件 |
 | `background-approval` | overlay, hooks | 浮层 + 代审核 |
 | `backup-helper` | backup, hooks, uiEntries | 备份事件与 `backup.data` |
-| `provider-demo` | providers, hooks, tools, configPage | 常驻进程启动本地 OpenAI 兼容服务 |
+| `provider-demo` | hooks, tools, configPage | 常驻进程启动本地 OpenAI 兼容服务，启动后运行时注册提供商 |
 | `external-api` | tools, configPage | 调用外部 API 的工具 |
 | `ssh-manager` | hooks, uiEntries, tools | `app.started` 连接服务器并暴露工具 |
 | `team-chat` | modelAccess, uiEntries | 用使用者供应商做群聊 |
