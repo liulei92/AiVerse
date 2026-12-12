@@ -10,6 +10,7 @@ import com.aiverse.feature.plugins.data.index.NoMatchingReleaseException
 import com.aiverse.feature.plugins.data.index.PluginIndexClient
 import com.aiverse.feature.plugins.data.index.PluginIndexException
 import com.aiverse.feature.plugins.data.index.PluginIndexPlugin
+import com.aiverse.feature.plugins.data.index.PluginIndexSnapshot
 import com.aiverse.feature.plugins.data.index.PluginIndexSource
 import com.aiverse.feature.plugins.data.index.PluginRepoStats
 import com.aiverse.feature.plugins.data.index.PluginOfficialRepositories
@@ -37,6 +38,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -424,40 +426,67 @@ class PluginStoreViewModel @Inject constructor(
             val cachedBySource = cachedItems.groupBy { it.source.id }
             val rankingsRequest = async { fetchStoreRankings(sources, force) }
 
-            // 第二段：网络索引，成功则替换该来源条目，失败沿用缓存。
-            val items = mutableListOf<PluginStoreItem>()
+            // 第二段：各来源并发拉取，谁先回来先铺谁；失败的来源沿用缓存条目。
+            val loadedBySource = mutableMapOf<String, List<PluginStoreItem>>()
             var firstError: PluginStoreError? = null
             var failureCount = 0
+            val arrivals = Channel<Pair<PluginIndexSource, Result<PluginIndexSnapshot>>>(sources.size)
             sources.forEach { source ->
-                val snapshot = try {
-                    client.fetchIndex(source, forceRefresh = force)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    FileLogger.w(TAG, "读取插件索引失败: ${source.id}", e)
+                launch {
+                    val result: Result<PluginIndexSnapshot> = try {
+                        Result.success(client.fetchIndex(source, forceRefresh = force))
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Result.failure(e)
+                    }
+                    arrivals.send(source to result)
+                }
+            }
+            repeat(sources.size) {
+                val (source, result) = arrivals.receive()
+                val snapshot = result.getOrNull()
+                if (snapshot == null) {
+                    val cause = result.exceptionOrNull()
+                    FileLogger.w(TAG, "读取插件索引失败: ${source.id}", cause)
                     failureCount++
                     if (firstError == null) {
                         firstError = PluginStoreError(
-                            code = if (e is PluginIndexException) {
+                            code = if (cause is PluginIndexException) {
                                 PluginStoreErrorCode.INVALID_INDEX
                             } else {
                                 PluginStoreErrorCode.NETWORK
                             },
-                            detail = e.message
+                            detail = cause?.message
                         )
                     }
-                    items += cachedBySource[source.id].orEmpty()
-                    return@forEach
-                }
-                items += storeItems(source, snapshot.index.plugins)
-                if (!snapshot.stale) {
-                    try {
-                        sourceRepository.markFetched(source.id, snapshot.fetchedAt)
-                    } catch (e: IOException) {
-                        FileLogger.w(TAG, "无法保存插件索引刷新时间: ${source.id}", e)
+                } else {
+                    loadedBySource[source.id] = storeItems(source, snapshot.index.plugins)
+                    if (!snapshot.stale) {
+                        try {
+                            sourceRepository.markFetched(source.id, snapshot.fetchedAt)
+                        } catch (e: IOException) {
+                            FileLogger.w(TAG, "无法保存插件索引刷新时间: ${source.id}", e)
+                        }
                     }
                 }
+                // 每回来一个来源就合并发布一次：首屏不再等最慢的那个索引。
+                val merged = sources.flatMap { s ->
+                    loadedBySource[s.id] ?: cachedBySource[s.id].orEmpty()
+                }
+                val trending =
+                    computeTrendingEntries(merged, rankingsBySource, System.currentTimeMillis())
+                publishStoreItems(merged) {
+                    it.copy(
+                        loading = false,
+                        refreshing = true,
+                        trendingEntries = trending,
+                        error = firstError
+                    )
+                }
             }
+            arrivals.close()
+            val items = sources.flatMap { s -> loadedBySource[s.id] ?: cachedBySource[s.id].orEmpty() }
             // 榜单通常比索引快；没等到就先显示缓存榜，稍后补齐。
             val rankingsReady = rankingsRequest.isCompleted
             val firstRankings = if (rankingsReady) rankingsRequest.await() else cachedRankings
@@ -558,10 +587,14 @@ class PluginStoreViewModel @Inject constructor(
     fun loadRepoStats(item: PluginStoreItem, forceRefresh: Boolean = false) {
         val key = item.storeItemKey()
         val current = _state.value.repoStatsByItemKey[key]
-        val fresh = current?.stats?.let {
-            System.currentTimeMillis() - it.fetchedAt < REPO_STATS_FRESH_MS
+        if (current?.loading == true) return
+        val now = System.currentTimeMillis()
+        // 只有「日志是权威的」且没过期才算加载完成：榜单兜底只能补星标和安装量，
+        // 补不出日志，这种半截结果不该拦住后面的补拉。
+        val settled = current?.stats?.let {
+            it.notesFetched && now - it.fetchedAt < REPO_STATS_FRESH_MS
         } == true
-        if (!forceRefresh && (current?.loading == true || fresh)) return
+        if (!forceRefresh && settled) return
         _state.update {
             it.copy(
                 repoStatsByItemKey = it.repoStatsByItemKey + (
@@ -574,16 +607,34 @@ class PluginStoreViewModel @Inject constructor(
             )
         }
         viewModelScope.launch {
+            // 先铺磁盘缓存：换进程后第一次进详情页也能立刻看到星标和安装量，日志后台再补。
+            if (!forceRefresh && current?.stats == null) {
+                runCatching { client.readCachedRepoStats(item.plugin) }.getOrNull()?.let { cached ->
+                    _state.update { state ->
+                        state.copy(
+                            repoStatsByItemKey = state.repoStatsByItemKey + (
+                                key to PluginRepoStatsUiState(
+                                    loading = true,
+                                    failed = false,
+                                    stats = cached
+                                )
+                                )
+                        )
+                    }
+                }
+            }
             val stats = runCatching {
                 client.fetchRepoStats(item.plugin, item.source, forceRefresh)
             }.getOrNull()
             _state.update {
+                // 刷新失败时保留已经铺上去的缓存值，不要把它换回空态。
+                val resolved = stats ?: it.repoStatsByItemKey[key]?.stats
                 it.copy(
                     repoStatsByItemKey = it.repoStatsByItemKey + (
                         key to PluginRepoStatsUiState(
                             loading = false,
-                            failed = stats == null,
-                            stats = stats
+                            failed = resolved == null,
+                            stats = resolved
                         )
                         )
                 )

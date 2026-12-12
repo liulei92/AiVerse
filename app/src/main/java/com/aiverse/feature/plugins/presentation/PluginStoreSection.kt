@@ -977,17 +977,25 @@ private fun StoreChangelogContent(state: PluginRepoStatsUiState?, onRetry: () ->
             }
         }
         releases.isEmpty() -> {
-            Box(
+            // 空日志有两种来源：该插件确实没有带资产的 Release，或这次只拿到了榜单兜底
+            // （星标/安装量补上了、日志补不出来）。后者要给一个手动重试，否则只能干等缓存过期。
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = t.scale(40)),
-                contentAlignment = Alignment.Center
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm)
             ) {
                 Text(
                     text = stringResource(R.string.plugins_store_changelog_empty),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (state?.loading != true) {
+                    TextButton(onClick = onRetry) {
+                        Text(stringResource(R.string.plugins_store_retry))
+                    }
+                }
             }
         }
         else -> {
