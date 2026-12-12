@@ -24,6 +24,19 @@ internal class StreamingAssistantStore(
     fun finishRun(sessionId: String, token: Any, finishedAt: Long? = null) = synchronized(lock) {
         if (runs[sessionId] !== token) return@synchronized
         runs.remove(sessionId)
+        settleLocked(sessionId, finishedAt)
+    }
+
+    /**
+     * 丢弃会话上残留的运行态，不看 token：调用方已经确认这一轮不会再有收尾回调
+     * （卡在不可中断调用里被强制回收），否则流式内容会一直挂在「进行中」。
+     */
+    fun abandonRun(sessionId: String, finishedAt: Long? = null) = synchronized(lock) {
+        if (runs.remove(sessionId) == null) return@synchronized
+        settleLocked(sessionId, finishedAt)
+    }
+
+    private fun settleLocked(sessionId: String, finishedAt: Long?) {
         val current = _messages.value[sessionId]
         val messages = when {
             current == null -> _messages.value

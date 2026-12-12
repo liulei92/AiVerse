@@ -85,6 +85,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -827,6 +828,12 @@ class AgentRunManager @Inject constructor(
             // 先登记「取消中」再取消 job：job 结束回调里会清掉，顺序反了会漏掉这段真空期。
             _cancellingSessions.update { it + sessionId }
             job.cancel()
+            scheduleStopWatchdog(sessionId, job)
+        } else if (job != null && !job.isCompleted) {
+            // 上一轮已经在「取消中」但迟迟没退出（典型：卡在不可中断的阻塞调用里）。
+            // 用户再点一次停止时直接强制回收，否则下一条消息会永远停在「上一轮正在停止」。
+            FileLogger.w(TAG, "stopAgent: sid=$sessionId 已在取消中但未结束，强制回收")
+            forceReleaseSession(sessionId, job)
         }
         if (sessionJobs[sessionId]?.isActive != true) {
             setAgentState(sessionId, AgentUIState.Idle)
@@ -887,6 +894,47 @@ class AgentRunManager @Inject constructor(
 
     fun clearContextUsage(sessionId: String) {
         _contextUsages.update { it - sessionId }
+    }
+
+    /**
+     * 停止后的兜底：正常情况下 job 会立刻响应 cancel 并在 finally 里摘除自己；
+     * 但如果它卡在不可中断的阻塞调用（阻塞 IO、底层没响应中断的库）里，
+     * `isCompleted` 会一直是 false，会话被永久判为占用，队列里的消息再也发不出去。
+     * 超过 [STOP_FORCE_RELEASE_MS] 仍未结束就强制回收，让后续消息能继续发。
+     */
+    private fun scheduleStopWatchdog(sessionId: String, job: Job) {
+        scope.launch {
+            val finished = withTimeoutOrNull(STOP_FORCE_RELEASE_MS) {
+                job.join()
+                true
+            } ?: false
+            if (!finished) {
+                FileLogger.w(
+                    TAG,
+                    "stopAgent: sid=$sessionId 在 ${STOP_FORCE_RELEASE_MS}ms 内仍未结束，强制回收运行态"
+                )
+                forceReleaseSession(sessionId, job)
+            }
+        }
+    }
+
+    /** 把卡死的 job 从会话上摘掉并放行队列；只回收仍是同一个 job 的会话，避免误伤新的一轮。 */
+    private fun forceReleaseSession(sessionId: String, job: Job) {
+        synchronized(sessionJobs) {
+            if (sessionJobs[sessionId] !== job) return
+            sessionJobs.remove(sessionId)
+        }
+        job.cancel()
+        _cancellingSessions.update { it - sessionId }
+        streamingAssistantStore.abandonRun(sessionId, System.currentTimeMillis())
+        _runningTools.update { it - sessionId }
+        setPreparingTool(sessionId, null)
+        setCompacting(sessionId, false)
+        setRetryState(sessionId, null)
+        setRequestQueueState(sessionId, null)
+        setKeySwitchState(sessionId, null)
+        setAgentState(sessionId, AgentUIState.Idle)
+        processNextInQueue(sessionId)
     }
 
     fun stopAllAgents() {
@@ -1794,6 +1842,9 @@ class AgentRunManager @Inject constructor(
         const val MAX_GOAL_EMPTY_TURNS = 3
         const val KEEPALIVE_TIMEOUT_MS = 60 * 60 * 1000L
         const val WAKE_LOCK_RENEW_MARGIN_MS = 10 * 60 * 1000L
+
+        /** 点停止后等 job 自行收尾的上限；超过就强制回收，避免会话永久占用、队列卡死。 */
+        const val STOP_FORCE_RELEASE_MS = 15_000L
         val TASK_NOTIFICATION_TITLE_REGEX = Regex("<title>([^<]+)</title>")
 
         /** 服务端指名思考参数的关键词（`effort` 单独出现较宽，与「不被接受」语义合用才成立）。 */
