@@ -97,7 +97,14 @@ data class PluginRepoStats(
     val releases: List<PluginReleaseNote>,
     val fetchedAt: Long,
     /** 网络刷新失败时返回了过期缓存。 */
-    val stale: Boolean = false
+    val stale: Boolean = false,
+    /**
+     * 更新日志是否权威：来自发布列表，或已确认该插件确实没有带资产的 Release。
+     *
+     * 索引榜单兜底只能补星标与安装量，补不出日志；这种「有量无日志」的结果不能当成
+     * 已加载完成，否则一小时内都不会再去拉日志。
+     */
+    val notesFetched: Boolean = false
 )
 
 /** 商店图标的本地缓存条目：文件本身可用，[isFresh] 表示还在有效期内。 */
@@ -328,6 +335,18 @@ class PluginIndexClient @Inject constructor(
     private val repoStatsCache = java.util.concurrent.ConcurrentHashMap<String, PluginRepoStats>()
     private val repoStatsLocks = java.util.concurrent.ConcurrentHashMap<String, Mutex>()
 
+    /** 上次真正打网络取指标的时刻：半截缓存垫屏后，冷却期内不重复等超时。 */
+    private val repoStatsAttemptAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /**
+     * 仓库发布列表的短时缓存（按 owner/repo）：详情页预解析安装包与指标统计要的是同一份数据，
+     * 各自拉一遍就是同一个大响应下两遍、匿名接口额度也双倍消耗。缓存让后到的那一路直接复用。
+     */
+    private data class CachedRepoReleases(val releases: List<GitHubRelease>, val expiresAt: Long)
+
+    private val repoReleasesCache = java.util.concurrent.ConcurrentHashMap<String, CachedRepoReleases>()
+    private val repoReleasesLocks = java.util.concurrent.ConcurrentHashMap<String, Mutex>()
+
     private fun releaseCacheKey(plugin: PluginIndexPlugin): String =
         listOf(
             plugin.repository,
@@ -387,11 +406,7 @@ class PluginIndexClient @Inject constructor(
         repo: String,
         expectedName: String?
     ): PluginReleaseAsset? {
-        val releases = runCatching {
-            apiGet<List<GitHubRelease>>(
-                apiCandidates(GITHUB_API + "/repos/$owner/$repo/releases?per_page=$MAX_RELEASES")
-            )
-        }.getOrNull() ?: return null
+        val releases = runCatching { repoReleases(owner, repo) }.getOrNull() ?: return null
         // 草稿 release 的 asset 对外不可下载，预先排除。
         val assets = releases.asSequence()
             .filterNot { it.draft }
@@ -449,10 +464,21 @@ class PluginIndexClient @Inject constructor(
     }
 
     /**
+     * 只读缓存（内存 → 磁盘），不联网：详情页先拿它铺一屏，再后台刷新。
+     *
+     * 换进程再进详情页也能立刻看到星标与安装量，不必等一轮网络；日志随后补。
+     */
+    suspend fun readCachedRepoStats(plugin: PluginIndexPlugin): PluginRepoStats? = withContext(Dispatchers.IO) {
+        val (owner, repo) = parseGitHubRepo(plugin.repository) ?: return@withContext null
+        val key = "$owner/$repo|${plugin.id}"
+        repoStatsCache[key] ?: readRepoStatsCache(key)?.also { repoStatsCache[key] = it }
+    }
+
+    /**
      * 读取商店详情需要的仓库指标：星标、该插件 zip 的累计下载量与 Release 更新日志。
      *
-     * 一小时内命中内存缓存；刷新失败时退回上一次成功结果并标 [PluginRepoStats.stale]，
-     * 只有从未成功过才返回 null（详情页显示「—」）。
+     * 一小时内命中缓存（只要有星标或安装量就算可用）；刷新失败时退回上一次成功结果并标
+     * [PluginRepoStats.stale]，只有从未成功过才返回 null（详情页显示「—」）。
      */
     suspend fun fetchRepoStats(
         plugin: PluginIndexPlugin,
@@ -467,17 +493,25 @@ class PluginIndexClient @Inject constructor(
             val cached = repoStatsCache[key] ?: readRepoStatsCache(key)?.also {
                 repoStatsCache[key] = it
             }
-            // 只有「星标和下载量都拿到」的才算可用缓存：以前把失败时的半截结果也写进缓存，
-            // 之后一小时内都直接返回那份空下载量，看起来就像永远加载不出来。
-            val cacheComplete = cached != null && cached.stars != null && cached.downloads != null
-            if (!forceRefresh && cacheComplete &&
-                System.currentTimeMillis() - cached!!.fetchedAt < REPO_STATS_CACHE_TTL_MS
-            ) {
-                return@withLock cached
+            val now = System.currentTimeMillis()
+            // 有星标、有安装量或有日志，任意一项都算可用缓存：以前要求星标与安装量都拿到，
+            // 一次 403 之后缓存永远不命中，每次进详情页都要重新等一轮网络。
+            // 「完整」则要求日志也拿到过，缺日志的半截结果只垫一屏，仍会再补一次。
+            val cacheUsable = cached != null &&
+                (cached.stars != null || cached.downloads != null || cached.releases.isNotEmpty())
+            val cacheComplete = cached != null && (cached.notesFetched || cached.releases.isNotEmpty())
+            if (!forceRefresh && cacheUsable) {
+                val fresh = now - cached!!.fetchedAt < REPO_STATS_CACHE_TTL_MS
+                val cooling = now - (repoStatsAttemptAt[key] ?: 0L) < REPO_STATS_RETRY_COOLDOWN_MS
+                if ((cacheComplete && fresh) || (!cacheComplete && cooling)) {
+                    return@withLock cached
+                }
             }
+            repoStatsAttemptAt[key] = now
             // 星标与发布列表分开请求：一项失败不再带崩另一项
             // （之前星标 403 会让下载量和更新日志一起变空）。
             // 两个请求并发跑，并且各自兜住自己的异常：一项失败不影响另一项，也不会把总耗时翻倍。
+            // 发布列表走 repoReleases：详情页预解析刚拉过的同一份数据直接复用，不再下第二遍。
             val (info, releases) = coroutineScope {
                 val infoJob = async {
                     runCatching {
@@ -487,7 +521,7 @@ class PluginIndexClient @Inject constructor(
                     }.getOrNull()
                 }
                 val releasesJob = async {
-                    runCatching { fetchAllRepoReleases(owner, repo) }
+                    runCatching { repoReleases(owner, repo, forceRefresh) }
                         .onFailure {
                             FileLogger.w(TAG, "读取仓库发布列表失败: ${plugin.id}", it)
                         }
@@ -522,11 +556,15 @@ class PluginIndexClient @Inject constructor(
                 downloads = downloads,
                 releases = notes,
                 fetchedAt = System.currentTimeMillis(),
-                stale = usedCacheOnly
+                stale = usedCacheOnly,
+                notesFetched = releases != null
             )
             repoStatsCache[key] = stats
-            // 只缓存完整结果，半截数据不落盘，下次进详情页还能重新拉。
-            if (stats.stars != null && stats.downloads != null) {
+            // 落盘条件：这次真拿到了发布列表，或缓存里本来就有日志。
+            // 榜单兜底只能补出「有安装量、没日志」的假完整结果，写进缓存后一小时内
+            // 都会显示「暂无更新日志」，网络恢复了也刷不出来。
+            val notesMeaningful = releases != null || stats.releases.isNotEmpty()
+            if (stats.stars != null && stats.downloads != null && notesMeaningful) {
                 runCatching { writeRepoStatsCache(key, stats) }
                     .onFailure { FileLogger.w(TAG, "写入插件仓库缓存失败: ${plugin.id}", it) }
             }
@@ -575,6 +613,31 @@ class PluginIndexClient @Inject constructor(
             releases?.let { sumPluginDownloads(plugin.id, it) } ?: "未算出"
         )
         FileLogger.i(TAG, builder.toString())
+    }
+
+    /**
+     * 取仓库的发布列表（最多 [MAX_RELEASE_PAGES] 页），[REPO_RELEASES_CACHE_TTL_MS] 内复用。
+     *
+     * 值用 Mutex 串行化：两路并发进来时后者等前者把缓存填好，直接拿到同一份结果，
+     * 不会各下一次。解析安装包只需要其中一页，但一并缓存整份更划算——指标统计本来就要全量。
+     */
+    private suspend fun repoReleases(
+        owner: String,
+        repo: String,
+        forceRefresh: Boolean = false
+    ): List<GitHubRelease> {
+        val key = "${owner.lowercase()}/${repo.lowercase()}"
+        val lock = repoReleasesLocks.computeIfAbsent(key) { Mutex() }
+        return lock.withLock {
+            val cached = repoReleasesCache[key]
+            if (!forceRefresh && cached != null && cached.expiresAt > System.currentTimeMillis()) {
+                return@withLock cached.releases
+            }
+            val releases = fetchAllRepoReleases(owner, repo)
+            repoReleasesCache[key] =
+                CachedRepoReleases(releases, System.currentTimeMillis() + REPO_RELEASES_CACHE_TTL_MS)
+            releases
+        }
     }
 
     /** 逐页拉发布列表（每页 100，最多 3 页），和上游 AiCode 的 fetchAllReleases 一致。 */
@@ -674,7 +737,8 @@ class PluginIndexClient @Inject constructor(
             releases = doc.releases.map {
                 PluginReleaseNote(it.tag, it.title, it.publishedAt, it.body, it.prerelease)
             },
-            fetchedAt = doc.fetchedAt
+            fetchedAt = doc.fetchedAt,
+            notesFetched = doc.notesFetched
         )
     }.getOrNull()
 
@@ -683,6 +747,7 @@ class PluginIndexClient @Inject constructor(
             fetchedAt = stats.fetchedAt,
             stars = stats.stars,
             downloads = stats.downloads,
+            notesFetched = stats.notesFetched,
             releases = stats.releases.map {
                 RepoStatsNoteDoc(it.tag, it.title, it.publishedAt, it.body, it.prerelease)
             }
@@ -957,6 +1022,8 @@ class PluginIndexClient @Inject constructor(
         val fetchedAt: Long,
         val stars: Int? = null,
         val downloads: Long? = null,
+        /** 日志是否权威；旧缓存没有这个字段，读回来按「否」处理，下次仍会补拉。 */
+        val notesFetched: Boolean = false,
         val releases: List<RepoStatsNoteDoc> = emptyList()
     )
 
@@ -1223,6 +1290,10 @@ class PluginIndexClient @Inject constructor(
 
         /** 仓库指标（星标/下载量/更新日志）内存缓存有效期。 */
         const val REPO_STATS_CACHE_TTL_MS = 60L * 60 * 1000
+        /** 发布列表短时缓存有效期：详情页预解析与指标统计共用一份响应。 */
+        const val REPO_RELEASES_CACHE_TTL_MS = 5L * 60 * 1000
+        /** 只拿到半截指标（缺更新日志）时的重试冷却：避免每次重进详情页都白等一轮超时。 */
+        const val REPO_STATS_RETRY_COOLDOWN_MS = 60L * 1000L
         /** 仓库指标磁盘缓存目录（filesDir 下），跨进程重启复用。 */
         private const val REPO_STATS_CACHE_DIR = "plugin-repo-stats"
 
