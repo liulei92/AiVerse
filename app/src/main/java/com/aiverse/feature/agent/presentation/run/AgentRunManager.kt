@@ -926,7 +926,7 @@ class AgentRunManager @Inject constructor(
         }
         job.cancel()
         _cancellingSessions.update { it - sessionId }
-        streamingAssistantStore.finishRun(sessionId, null, System.currentTimeMillis())
+        streamingAssistantStore.abandonRun(sessionId, System.currentTimeMillis())
         _runningTools.update { it - sessionId }
         setPreparingTool(sessionId, null)
         setCompacting(sessionId, false)
