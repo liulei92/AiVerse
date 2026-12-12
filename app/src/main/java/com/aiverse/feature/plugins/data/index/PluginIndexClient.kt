@@ -43,6 +43,19 @@ import okhttp3.Request
 /** 用户主动取消下载：属于预期流程，不当作失败展示，也不触发换镜像重试。 */
 class PluginDownloadCancelledException : IOException("插件下载已取消")
 
+/**
+ * GitHub REST 响应的解码器：比索引用的 [PluginIndexJson] 宽松一档。
+ *
+ * GitHub 的 release 允许 `name` / `body` 为空（JSON null），而模型里它们是非空字段；
+ * 不开 [coerceInputValues] 时，一条没有说明的 release 就能让整页解析失败，
+ * 表现就是「星标正常、安装量与更新日志整片为空」。
+ */
+private val GitHubJson = Json {
+    ignoreUnknownKeys = true
+    explicitNulls = false
+    coerceInputValues = true
+}
+
 data class PluginIndexSnapshot(
     val index: PluginIndexDocument,
     val stale: Boolean,
@@ -798,8 +811,17 @@ class PluginIndexClient @Inject constructor(
                     }
                     val body = response.body?.string() ?: throw NoMatchingReleaseException("GitHub 响应为空")
                     return try {
-                        PluginIndexJson.decodeFromString<T>(body)
+                        GitHubJson.decodeFromString<T>(body)
                     } catch (e: Exception) {
+                        // 带上长度与首个片段：解析失败有三种常见来源——GitHub 的字段是 null、
+                        // 代理把错误页以 200 返回、响应被截断，只有看到内容才能分辨。
+                        FileLogger.w(
+                            TAG,
+                            "GitHub 响应解析失败: $url status=${response.code} " +
+                                "ct=${response.header("Content-Type")} len=${body.length} " +
+                                "head=${body.take(120).replace('\n', ' ')}",
+                            e
+                        )
                         throw NoMatchingReleaseException("GitHub 响应解析失败")
                     }
                 }
