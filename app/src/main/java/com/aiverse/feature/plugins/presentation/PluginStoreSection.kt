@@ -47,6 +47,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -79,6 +80,7 @@ import com.aiverse.feature.settings.presentation.component.SettingsEmptyState
 import com.aiverse.feature.settings.presentation.component.SettingsGroup
 import com.aiverse.feature.settings.presentation.component.SettingsGroupHeader
 import com.aiverse.feature.settings.presentation.component.SettingsRow
+import com.aiverse.feature.settings.presentation.component.settingsPageBackground
 import com.aiverse.feature.settings.presentation.component.openUrl
 import compose.icons.FeatherIcons
 import compose.icons.feathericons.Book
@@ -97,8 +99,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
 /** 商店列表在分类标签之外的快捷筛选。 */
-private enum class StoreQuickFilter { OFFICIAL, UPDATABLE, TRENDING }
-
 /**
  * 插件商店列表：搜索框置顶，其下是「全部 / 官方 / 可更新 / 热榜 + 分类标签」筛选行。
  *
@@ -117,9 +117,10 @@ internal fun PluginStoreSection(
     val listState = rememberLazyListState()
     val context = LocalContext.current
     val languageTag = currentLanguageTag()
-    var searchQuery by rememberSaveable { mutableStateOf("") }
-    var selectedTag by rememberSaveable { mutableStateOf<String?>(null) }
-    var selectedQuickFilter by rememberSaveable { mutableStateOf<StoreQuickFilter?>(null) }
+    // 浏览态放在 ViewModel：详情页返回后要停在原来的分类/快捷筛选上，不能被重置成「全部」。
+    val searchQuery by viewModel.browseQuery.collectAsStateWithLifecycle()
+    val selectedTag by viewModel.browseTag.collectAsStateWithLifecycle()
+    val selectedQuickFilter by viewModel.browseQuickFilter.collectAsStateWithLifecycle()
 
     LaunchedEffect(state.preview) {
         state.preview?.let { preview ->
@@ -145,7 +146,7 @@ internal fun PluginStoreSection(
     }
     LaunchedEffect(availableTags, selectedTag) {
         val activeTag = selectedTag
-        if (activeTag != null && activeTag !in availableTags) selectedTag = null
+        if (activeTag != null && activeTag !in availableTags) viewModel.setBrowseTag(null)
     }
 
     // 热榜按当天时段轮换，切到热榜时才开定时器。
@@ -246,7 +247,7 @@ internal fun PluginStoreSection(
                     item(key = "search", contentType = "search") {
                         ModelSearchField(
                             query = searchQuery,
-                            onQueryChange = { searchQuery = it },
+                            onQueryChange = { viewModel.setBrowseQuery(it) },
                             placeholder = stringResource(R.string.plugins_search_placeholder),
                             modifier = Modifier.padding(bottom = Spacing.xs)
                         )
@@ -257,17 +258,18 @@ internal fun PluginStoreSection(
                             selectedTag = selectedTag,
                             selectedQuickFilter = selectedQuickFilter,
                             onSelectAll = {
-                                selectedTag = null
-                                selectedQuickFilter = null
+                                viewModel.setBrowseTag(null)
+                                viewModel.setBrowseQuickFilter(null)
                             },
                             onSelectQuickFilter = { filter ->
-                                selectedQuickFilter =
+                                viewModel.setBrowseQuickFilter(
                                     if (selectedQuickFilter == filter) null else filter
-                                selectedTag = null
+                                )
+                                viewModel.setBrowseTag(null)
                             },
                             onSelectTag = { tag ->
-                                selectedTag = tag
-                                selectedQuickFilter = null
+                                viewModel.setBrowseTag(tag)
+                                viewModel.setBrowseQuickFilter(null)
                             },
                             modifier = Modifier.padding(bottom = Spacing.xs)
                         )
@@ -377,29 +379,39 @@ private fun PluginFilterRow(
     }
 }
 
-/** 筛选胶囊：选中态用主色容器，未选中用中性胶囊底色。 */
+/**
+ * 筛选胶囊：整颗正圆头（percent 50），点按的水波纹也裁在圆角里。
+ *
+ * 不用 [Surface] + `clickable`：那个组合里 ripple 长在 Surface 的裁剪之外，按下去会露出
+ * 一块方形阴影；这里自己 clip + background + clickable，胶囊内外都是圆的。
+ */
 @Composable
 private fun StoreFilterChip(text: String, selected: Boolean, onClick: () -> Unit) {
-    Surface(
-        modifier = Modifier.clickable(onClick = onClick),
-        shape = RoundedCornerShape(Radius.pill),
-        color = if (selected) {
-            MaterialTheme.colorScheme.primaryContainer
-        } else {
-            MaterialTheme.semanticColors.capsuleSurface
-        },
-        contentColor = if (selected) {
-            MaterialTheme.colorScheme.onPrimaryContainer
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        }
+    val shape = RoundedCornerShape(percent = 50)
+    Box(
+        modifier = Modifier
+            .clip(shape)
+            .background(
+                color = if (selected) {
+                    MaterialTheme.colorScheme.primaryContainer
+                } else {
+                    MaterialTheme.semanticColors.capsuleSurface
+                },
+                shape = shape
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = Spacing.md, vertical = Spacing.xs)
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.bodySmall,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            maxLines = 1,
-            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs)
+            color = if (selected) {
+                MaterialTheme.colorScheme.onPrimaryContainer
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            maxLines = 1
         )
     }
 }
@@ -589,13 +601,18 @@ internal fun PluginStoreDetailSection(
     val latest = state.items.firstOrNull {
         it.source.id == item.source.id && it.plugin.id == item.plugin.id
     } ?: item
-    val context = LocalContext.current
     val languageTag = currentLanguageTag()
     val installing = state.installingPluginId == latest.plugin.id
     // 非官方插件先走阅读确认：官方插件保持一键安装。
     var showUnofficialGate by remember(latest.source.id, latest.plugin.id) { mutableStateOf(false) }
     var selectedTab by rememberSaveable(latest.source.id, latest.plugin.id) { mutableIntStateOf(0) }
     val repoStatsState = state.repoStatsByItemKey[latest.storeItemKey()]
+    val installError = state.error?.takeIf {
+        it.pluginId == latest.plugin.id &&
+            (it.code == PluginStoreErrorCode.DOWNLOAD_FAILED ||
+                it.code == PluginStoreErrorCode.NO_COMPATIBLE_RELEASE ||
+                it.code == PluginStoreErrorCode.PREVIEW_FAILED)
+    }
 
     // 进详情页就预解析，点安装时不用再等一次 GitHub 请求。
     LaunchedEffect(latest.plugin.id, latest.plugin.version, latest.updateAvailable) {
@@ -632,112 +649,139 @@ internal fun PluginStoreDetailSection(
         )
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Spacing.lg)
-            .padding(top = Spacing.md, bottom = Spacing.xl)
-    ) {
-        StoreHeaderCard(item = latest, languageTag = languageTag)
-
-        Spacer(modifier = Modifier.height(Spacing.sm))
-        StoreMetricsCard(item = latest, statsState = repoStatsState)
-
-        Spacer(modifier = Modifier.height(Spacing.md))
-        SegmentedTabs(
-            selected = selectedTab,
-            labels = listOf(
-                stringResource(R.string.plugins_store_tab_overview),
-                stringResource(R.string.plugins_store_tab_changelog)
-            ),
-            onSelect = { selectedTab = it }
-        )
-        Spacer(modifier = Modifier.height(Spacing.sm))
-
-        if (selectedTab == 0) {
-            StoreOverviewContent(item = latest, languageTag = languageTag)
-        } else {
-            StoreChangelogContent(
-                state = repoStatsState,
-                onRetry = { viewModel.loadRepoStats(latest, forceRefresh = true) }
-            )
-        }
-
-        Button(
-            // 下载中按钮变「取消安装」：慢网/镜像卡住时能直接断开，不必杀进程。
-            onClick = {
-                when {
-                    installing -> viewModel.cancelInstall()
-                    latest.official -> viewModel.install(latest)
-                    else -> showUnofficialGate = true
-                }
-            },
-            enabled = installing || (latest.compatible &&
-                (latest.installedVersion == null || latest.updateAvailable)),
-            colors = if (installing) {
-                ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
-                    contentColor = MaterialTheme.colorScheme.primary,
-                    disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
-                    disabledContentColor = MaterialTheme.colorScheme.primary
-                )
-            } else {
-                ButtonDefaults.buttonColors()
-            },
-            contentPadding = PaddingValues(0.dp),
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = Spacing.lg)
-                .height(t.scale(48))
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Spacing.lg)
+                // 底部给常驻安装条留出高度，滚到底时内容不会被按钮压住。
+                .padding(top = Spacing.md, bottom = t.scale(104))
         ) {
-            // 与上游一致：进度以按钮底色的形式从左往右铺，文字始终居中，不再单独摆一根进度条。
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                val filled = if (installing) state.installProgress / 100f else 0f
-                if (filled > 0f) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.CenterStart)
-                            .fillMaxHeight()
-                            .fillMaxWidth(filled.coerceIn(0f, 1f))
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.22f))
-                    )
-                }
-                Text(
-                    text = when {
-                        installing && state.installProgress > 0 ->
-                            stringResource(R.string.plugins_store_download_progress, state.installProgress)
-                        installing -> stringResource(R.string.plugins_store_resolving)
-                        !latest.compatible -> latest.plugin.minAppVersion?.let { minimum ->
-                            stringResource(R.string.plugins_store_requires_min_version, minimum)
-                        } ?: stringResource(R.string.plugins_store_incompatible)
-                        latest.installedVersion != null && !latest.updateAvailable ->
-                            stringResource(R.string.plugins_store_installed)
-                        latest.updateAvailable -> stringResource(R.string.plugins_store_update)
-                        else -> stringResource(R.string.plugins_store_install)
-                    },
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = Spacing.lg)
+            StoreHeaderCard(item = latest, languageTag = languageTag)
+
+            Spacer(modifier = Modifier.height(Spacing.sm))
+            StoreMetricsCard(item = latest, statsState = repoStatsState)
+
+            Spacer(modifier = Modifier.height(Spacing.md))
+            SegmentedTabs(
+                selected = selectedTab,
+                labels = listOf(
+                    stringResource(R.string.plugins_store_tab_overview),
+                    stringResource(R.string.plugins_store_tab_changelog)
+                ),
+                onSelect = { selectedTab = it }
+            )
+            Spacer(modifier = Modifier.height(Spacing.sm))
+
+            if (selectedTab == 0) {
+                StoreOverviewContent(item = latest, languageTag = languageTag)
+            } else {
+                StoreChangelogContent(
+                    state = repoStatsState,
+                    onRetry = { viewModel.loadRepoStats(latest, forceRefresh = true) }
                 )
             }
         }
-        val installError = state.error?.takeIf {
-            it.pluginId == latest.plugin.id &&
-                (it.code == PluginStoreErrorCode.DOWNLOAD_FAILED ||
-                    it.code == PluginStoreErrorCode.NO_COMPATIBLE_RELEASE ||
-                    it.code == PluginStoreErrorCode.PREVIEW_FAILED)
-        }
-        if (installError != null) {
-            Text(
-                text = storeErrorMessage(installError),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(top = Spacing.sm, start = Spacing.xs, end = Spacing.xs)
-            )
+
+        // 安装按钮固定贴底（与官方版一致），不随内容滚走。
+        StoreInstallBar(
+            item = latest,
+            installing = installing,
+            progress = state.installProgress,
+            error = installError,
+            onInstall = {
+                if (latest.official) viewModel.install(latest) else showUnofficialGate = true
+            },
+            onCancel = viewModel::cancelInstall,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
+    }
+}
+
+/** 详情页常驻底部安装条：错误提示 + 安装按钮（下载中以按钮底色铺进度）。 */
+@Composable
+private fun StoreInstallBar(
+    item: PluginStoreItem,
+    installing: Boolean,
+    progress: Int,
+    error: PluginStoreError?,
+    onInstall: () -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val t = LocalUIDensityTokens.current
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = settingsPageBackground()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+        ) {
+            if (error != null) {
+                Text(
+                    text = storeErrorMessage(error),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+            Button(
+                // 下载中按钮变「取消安装」：慢网/镜像卡住时能直接断开，不必杀进程。
+                onClick = if (installing) onCancel else onInstall,
+                enabled = installing || (item.compatible &&
+                    (item.installedVersion == null || item.updateAvailable)),
+                colors = if (installing) {
+                    ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+                        contentColor = MaterialTheme.colorScheme.primary,
+                        disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+                        disabledContentColor = MaterialTheme.colorScheme.primary
+                    )
+                } else {
+                    ButtonDefaults.buttonColors()
+                },
+                contentPadding = PaddingValues(0.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(t.scale(48))
+            ) {
+                // 与上游一致：进度以按钮底色的形式从左往右铺，文字始终居中，不再单独摆一根进度条。
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    val filled = if (installing) progress / 100f else 0f
+                    if (filled > 0f) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.CenterStart)
+                                .fillMaxHeight()
+                                .fillMaxWidth(filled.coerceIn(0f, 1f))
+                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.22f))
+                        )
+                    }
+                    Text(
+                        text = when {
+                            installing && progress > 0 ->
+                                stringResource(R.string.plugins_store_download_progress, progress)
+                            installing -> stringResource(R.string.plugins_store_resolving)
+                            !item.compatible -> item.plugin.minAppVersion?.let { minimum ->
+                                stringResource(R.string.plugins_store_requires_min_version, minimum)
+                            } ?: stringResource(R.string.plugins_store_incompatible)
+                            item.installedVersion != null && !item.updateAvailable ->
+                                stringResource(R.string.plugins_store_installed)
+                            item.updateAvailable -> stringResource(R.string.plugins_store_update)
+                            else -> stringResource(R.string.plugins_store_install)
+                        },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = Spacing.lg)
+                    )
+                }
+            }
         }
     }
 }
@@ -778,14 +822,6 @@ private fun StoreMetricsCard(item: PluginStoreItem, statsState: PluginRepoStatsU
                 value = item.plugin.minPluginApiVersion?.let { "≥ $it" },
                 label = stringResource(R.string.plugins_store_metric_plugin_api),
                 loading = false
-            )
-        }
-        if (stats?.stale == true) {
-            Text(
-                text = stringResource(R.string.plugins_store_changelog_cached),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.semanticColors.subtleText,
-                modifier = Modifier.padding(start = Spacing.lg, bottom = t.scale(6))
             )
         }
     }
@@ -959,6 +995,15 @@ private fun StoreChangelogContent(state: PluginRepoStatsUiState?, onRetry: () ->
                 releases.forEach { release ->
                     PluginReleaseCard(release)
                 }
+                // 和官方一致：缓存的更新日志在列表末尾标一行，标明这不是刚拉到的。
+                if (stats?.stale == true) {
+                    Text(
+                        text = stringResource(R.string.plugins_store_changelog_cached),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.semanticColors.subtleText,
+                        modifier = Modifier.padding(start = Spacing.xs)
+                    )
+                }
             }
         }
     }
@@ -1081,22 +1126,42 @@ private fun StoreHeaderCard(item: PluginStoreItem, languageTag: String) {
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Text(
-                        text = item.plugin.author,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    val description = item.plugin.description.resolve(languageTag)
-                    if (description.isNotBlank()) {
-                        Spacer(modifier = Modifier.height(Spacing.xs))
-                        Text(
-                            text = description,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(end = Spacing.xl)
-                        )
+                    // 开发者与版本号两栏：上面是值，下面一行是标签；简介只在下方「简介」分组里出现一次。
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = t.scale(2), end = t.scale(72)),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = item.plugin.author,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = stringResource(R.string.plugins_store_developer_label),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
+                            )
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(
+                                text = item.plugin.version.orEmpty().ifBlank { "—" },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1
+                            )
+                            Text(
+                                text = stringResource(R.string.plugins_store_version_label),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
+                            )
+                        }
                     }
                 }
             }

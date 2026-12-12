@@ -20,14 +20,19 @@ import java.net.URI
 import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.CacheControl
@@ -56,8 +61,13 @@ internal data class PluginStoreRanking(
     val generatedAt: Long,
     val repositories: Map<String, String>,
     val periods: List<PluginStoreRankingPeriod>,
-    val recommendationPriorities: Map<String, List<Long>>
+    val recommendationPriorities: Map<String, List<Long>>,
+    /** 索引仓库发布的累计指标（工作流带 token 抓的），客户端不必再打 GitHub API 吃匿名限流。 */
+    val metrics: Map<String, PluginStoreMetrics> = emptyMap()
 )
+
+/** 索引仓库发布的累计指标：星标数与历史全部版本的下载量。 */
+internal data class PluginStoreMetrics(val stars: Int?, val downloads: Long?)
 
 internal data class PluginStoreRankingPeriod(val startsAt: Long, val recommendations: List<String>)
 
@@ -112,7 +122,7 @@ class NoMatchingReleaseException(message: String) : IOException(message)
  * 此处再克隆一份独立超时与关闭缓存，避免互相影响。
  *
  * 索引、包下载与仓库查询的镜像前缀都从 [PluginStoreSettingsRepository] 读取（与插件商店设置一致）：
- * 默认走 CDN，失败依次回退备用节点与直连；镜像留空时直连。
+ * 用户填了镜像就走镜像、失败再直连；没填就直连。
  * 索引也走镜像，但代理常把错误页以 200 返回，因此每个候选地址都要解析成功才算命中。
  */
 @Singleton
@@ -123,10 +133,16 @@ class PluginIndexClient @Inject constructor(
 ) {
     private val http = client.newBuilder()
         .connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
-        // 不设 callTimeout 总超时：插件包可达 6MB 以上，国内慢网下持续有数据流就不该被一刀切中断；
-        // 停滞由 readTimeout 判定。与 ApkDownloader 的超时约定保持一致。
         .readTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+        // 与上游 AiCode 一致：单次 API 调用最多 60 秒（慢镜像下一次 release 列表能拉到 50 秒以上）。
+        .callTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
         .cache(null)
+        .build()
+
+    // 插件包下载单独一份：不设 callTimeout（可到 6MB 以上，慢网下持续有数据就不打断），
+    // 停滞交给 readTimeout。与上游 AiCode 的 downloadHttp 一致。
+    private val downloadHttp = http.newBuilder()
+        .callTimeout(0, java.util.concurrent.TimeUnit.MILLISECONDS)
         .build()
 
     // 下载可取消：OkHttp 的阻塞读不响应协程取消，只能由调用方显式置位并 cancel 当前 Call。
@@ -274,16 +290,20 @@ class PluginIndexClient @Inject constructor(
     }
 
     /**
-     * 读取设置里的镜像前缀，生成「用户镜像 → 备用节点 → 直连」的候选地址列表。
-     * 镜像留空（[PluginStoreSettingsRepository.mirrorPrefix] 返回 null）时只返回直连地址。
+     * GitHub API 的候选地址：直连优先、用户镜像兜底。
+     *
+     * 和上游 AiCode 一致——官方 API 一直直连 `api.github.com`。镜像转发对 API 只是多一跳，
+     * 还可能把大 JSON 截断/返回 HTML 错误页，表现就是「星标 0 能出、下载量却空」。
      */
+    private suspend fun apiCandidates(url: String): List<String> =
+        listOf(url) + mirrorCandidates(url).filter { it != url }
+
     private suspend fun mirrorCandidates(url: String): List<String> {
+        // 只认用户在「插件商店设置」里填的镜像：填了就先走它、失败再直连；没填就直连。
+        // 不再内置第二备用镜像——多一次转发就多 1–2 秒，还会盖掉用户自己的选择。
         val mirror = storeSettingsRepository.downloadMirror.first()
         val prefix = PluginStoreSettingsRepository.mirrorPrefix(mirror) ?: return listOf(url)
-        val altPrefix = PluginStoreSettingsRepository.mirrorPrefix(
-            PluginStoreSettingsRepository.ALT_DOWNLOAD_MIRROR
-        )!!
-        return listOf("$prefix/$url", "$altPrefix/$url", url)
+        return listOf("$prefix/$url", url)
     }
 
     /**
@@ -369,7 +389,7 @@ class PluginIndexClient @Inject constructor(
     ): PluginReleaseAsset? {
         val releases = runCatching {
             apiGet<List<GitHubRelease>>(
-                mirrorCandidates("$GITHUB_API/repos/$owner/$repo/releases?per_page=$MAX_RELEASES")
+                apiCandidates(GITHUB_API + "/repos/$owner/$repo/releases?per_page=$MAX_RELEASES")
             )
         }.getOrNull() ?: return null
         // 草稿 release 的 asset 对外不可下载，预先排除。
@@ -406,7 +426,7 @@ class PluginIndexClient @Inject constructor(
         expectedName: String?
     ): PluginReleaseAsset {
         val listing = apiGet<List<GitHubContent>>(
-            mirrorCandidates("$GITHUB_API/repos/$owner/$repo/contents/$PACKAGES_DIR?ref=$DEFAULT_BRANCH")
+            apiCandidates(GITHUB_API + "/repos/$owner/$repo/contents/$PACKAGES_DIR?ref=$DEFAULT_BRANCH")
         )
         val candidates = listing.filter { it.type == "file" && it.name.endsWith(".zip") }
         val matched = when {
@@ -436,36 +456,140 @@ class PluginIndexClient @Inject constructor(
      */
     suspend fun fetchRepoStats(
         plugin: PluginIndexPlugin,
+        source: PluginIndexSource? = null,
         forceRefresh: Boolean = false
     ): PluginRepoStats? = withContext(Dispatchers.IO) {
         val (owner, repo) = parseGitHubRepo(plugin.repository) ?: return@withContext null
         val key = "$owner/$repo|${plugin.id}"
         val lock = repoStatsLocks.computeIfAbsent(key) { Mutex() }
         lock.withLock {
-            val cached = repoStatsCache[key]
-            if (!forceRefresh && cached != null &&
-                System.currentTimeMillis() - cached.fetchedAt < REPO_STATS_CACHE_TTL_MS
+            // 内存 → 磁盘：磁盘缓存让「杀掉进程再进详情页」也能秒开，和上游 AiCode 一致。
+            val cached = repoStatsCache[key] ?: readRepoStatsCache(key)?.also {
+                repoStatsCache[key] = it
+            }
+            // 只有「星标和下载量都拿到」的才算可用缓存：以前把失败时的半截结果也写进缓存，
+            // 之后一小时内都直接返回那份空下载量，看起来就像永远加载不出来。
+            val cacheComplete = cached != null && cached.stars != null && cached.downloads != null
+            if (!forceRefresh && cacheComplete &&
+                System.currentTimeMillis() - cached!!.fetchedAt < REPO_STATS_CACHE_TTL_MS
             ) {
                 return@withLock cached
             }
-            try {
-                val info = apiGet<GitHubRepo>(mirrorCandidates("$GITHUB_API/repos/$owner/$repo"))
-                val releases = apiGet<List<GitHubRelease>>(
-                    mirrorCandidates("$GITHUB_API/repos/$owner/$repo/releases?per_page=$MAX_RELEASES")
-                )
-                val stats = PluginRepoStats(
-                    stars = info.stargazersCount,
-                    downloads = sumPluginDownloads(plugin.id, releases),
-                    releases = pluginReleaseNotes(plugin.id, releases),
-                    fetchedAt = System.currentTimeMillis()
-                )
-                repoStatsCache[key] = stats
-                stats
-            } catch (e: IOException) {
-                FileLogger.w(TAG, "读取插件仓库信息失败: ${plugin.id}", e)
-                cached?.copy(stale = true)
+            // 星标与发布列表分开请求：一项失败不再带崩另一项
+            // （之前星标 403 会让下载量和更新日志一起变空）。
+            // 两个请求并发跑，并且各自兜住自己的异常：一项失败不影响另一项，也不会把总耗时翻倍。
+            val (info, releases) = coroutineScope {
+                val infoJob = async {
+                    runCatching {
+                        apiGet<GitHubRepo>(apiCandidates(GITHUB_API + "/repos/$owner/$repo"))
+                    }.onFailure {
+                        FileLogger.w(TAG, "读取仓库信息失败: ${plugin.id}", it)
+                    }.getOrNull()
+                }
+                val releasesJob = async {
+                    runCatching { fetchAllRepoReleases(owner, repo) }
+                        .onFailure {
+                            FileLogger.w(TAG, "读取仓库发布列表失败: ${plugin.id}", it)
+                        }
+                        .getOrNull()
+                }
+                infoJob.await() to releasesJob.await()
+            }
+            // GitHub 匿名接口 60 次/小时，连着看几个详情就 403；索引仓库用工作流（带 token）
+            // 算好的累计指标兜底，保证星标和下载量还能出数。
+            val published: PluginStoreMetrics? = if (info == null || releases == null) {
+                runCatching {
+                    source?.let { fetchStoreRanking(it)?.metrics?.get(plugin.id) }
+                }.getOrNull()
+            } else {
+                null
+            }
+            // 完整响应落到文件日志，便于在设备上核对接口到底回了什么。
+            logRepoStatsResponse(plugin, info, releases, cached, published)
+            val stars = info?.stargazersCount ?: cached?.stars ?: published?.stars
+            val downloads = releases?.let { sumPluginDownloads(plugin.id, it) }
+                ?: cached?.downloads ?: published?.downloads
+            val notes = releases?.let { pluginReleaseNotes(plugin.id, it) }
+                ?: cached?.releases ?: emptyList()
+            if (stars == null && downloads == null && notes.isEmpty()) {
+                return@withLock cached?.copy(stale = true)
+            }
+            // stale 只表示「这次是拿旧缓存顶上的」：只要拿到了实时数据（哪怕用索引兜底补了一项），
+            // 就不在更新日志末尾挂「展示缓存内容」，避免兜底也被当成缓存。
+            val usedCacheOnly = info == null && releases == null
+            val stats = PluginRepoStats(
+                stars = stars,
+                downloads = downloads,
+                releases = notes,
+                fetchedAt = System.currentTimeMillis(),
+                stale = usedCacheOnly
+            )
+            repoStatsCache[key] = stats
+            // 只缓存完整结果，半截数据不落盘，下次进详情页还能重新拉。
+            if (stats.stars != null && stats.downloads != null) {
+                runCatching { writeRepoStatsCache(key, stats) }
+                    .onFailure { FileLogger.w(TAG, "写入插件仓库缓存失败: ${plugin.id}", it) }
+            }
+            stats
+        }
+    }
+
+    /**
+     * 把这次指标请求的原始返回写进文件日志：星标、每条 Release 的 tag/标题/时间/assets 与正文。
+     * 只在失败排查时需要，正常路径下也一并记录，方便用户在设备上看完整结果。
+     */
+    private fun logRepoStatsResponse(
+        plugin: PluginIndexPlugin,
+        info: GitHubRepo?,
+        releases: List<GitHubRelease>?,
+        cached: PluginRepoStats?,
+        published: PluginStoreMetrics?
+    ) {
+        val builder = StringBuilder()
+        builder.append("插件 ").append(plugin.id).append(" 仓库 ").append(plugin.repository).append('\n')
+        builder.append("星标返回: ").append(info?.stargazersCount ?: "失败").append('\n')
+        builder.append("缓存星标: ").append(cached?.stars ?: "-")
+            .append(" 缓存下载量: ").append(cached?.downloads ?: "-").append('\n')
+        builder.append("索引兜底: 星标=").append(published?.stars ?: "-")
+            .append(" 下载量=").append(published?.downloads ?: "-").append('\n')
+        if (releases == null) {
+            builder.append("发布列表返回: 失败\n")
+        } else {
+            builder.append("发布列表返回: ").append(releases.size).append(" 条\n")
+            releases.forEachIndexed { index, release ->
+                builder.append("  [").append(index).append("] ").append(release.tagName)
+                    .append(" name=").append(release.name)
+                    .append(" publishedAt=").append(release.publishedAt ?: "-")
+                    .append(" draft=").append(release.draft)
+                    .append(" prerelease=").append(release.prerelease)
+                    .append(" assets=").append(
+                        release.assets.joinToString(",") { "${it.name}(${it.downloadCount}/${it.size})" }
+                    )
+                    .append('\n')
+                release.body.lineSequence().forEach { line ->
+                    builder.append("    | ").append(line).append('\n')
+                }
             }
         }
+        builder.append("累计下载量: ").append(
+            releases?.let { sumPluginDownloads(plugin.id, it) } ?: "未算出"
+        )
+        FileLogger.i(TAG, builder.toString())
+    }
+
+    /** 逐页拉发布列表（每页 100，最多 3 页），和上游 AiCode 的 fetchAllReleases 一致。 */
+    private suspend fun fetchAllRepoReleases(owner: String, repo: String): List<GitHubRelease> {
+        val all = mutableListOf<GitHubRelease>()
+        for (page in 1..MAX_RELEASE_PAGES) {
+            val batch = apiGet<List<GitHubRelease>>(
+                apiCandidates(
+                    GITHUB_API + "/repos/$owner/$repo/releases?per_page=$MAX_RELEASES&page=$page"
+                )
+            )
+            all += batch
+            if (batch.size < MAX_RELEASES) break
+        }
+        return all
     }
 
     /** 取消正在进行的包下载；没有下载时是空操作（下次 download 会自动复位）。 */
@@ -537,6 +661,42 @@ class PluginIndexClient @Inject constructor(
             }
             .toList()
 
+    private fun repoStatsCacheFile(key: String): File =
+        File(File(context.filesDir, REPO_STATS_CACHE_DIR), sha256(key.toByteArray()).take(32) + ".json")
+
+    private fun readRepoStatsCache(key: String): PluginRepoStats? = runCatching {
+        val file = repoStatsCacheFile(key)
+        if (!file.isFile) return@runCatching null
+        val doc = Json.decodeFromString<RepoStatsCacheDoc>(file.readText())
+        PluginRepoStats(
+            stars = doc.stars,
+            downloads = doc.downloads,
+            releases = doc.releases.map {
+                PluginReleaseNote(it.tag, it.title, it.publishedAt, it.body, it.prerelease)
+            },
+            fetchedAt = doc.fetchedAt
+        )
+    }.getOrNull()
+
+    private fun writeRepoStatsCache(key: String, stats: PluginRepoStats) {
+        val doc = RepoStatsCacheDoc(
+            fetchedAt = stats.fetchedAt,
+            stars = stats.stars,
+            downloads = stats.downloads,
+            releases = stats.releases.map {
+                RepoStatsNoteDoc(it.tag, it.title, it.publishedAt, it.body, it.prerelease)
+            }
+        )
+        val file = repoStatsCacheFile(key)
+        file.parentFile?.mkdirs()
+        val temp = File(file.parentFile, "${file.name}.tmp")
+        temp.writeText(Json.encodeToString(doc))
+        if (!temp.renameTo(file)) {
+            file.delete()
+            temp.renameTo(file)
+        }
+    }
+
     private fun parseGitHubRepo(repository: String): Pair<String, String>? {
         val uri = runCatching { URI(repository) }.getOrNull() ?: return null
         if (uri.scheme != "https" || uri.host != "github.com") return null
@@ -547,10 +707,18 @@ class PluginIndexClient @Inject constructor(
 
     private inline fun <reified T> apiGet(url: String): T = apiGet(listOf(url))
 
-    /** 按顺序尝试多个地址（镜像优先，直连兜底），全部失败抛最后一个地址的异常。 */
-    private inline fun <reified T> apiGet(urls: List<String>): T {
+    /**
+     * 按顺序尝试多个地址（镜像优先，直连兜底），全部失败抛最后一个地址的异常。
+     *
+     * 镜像常把错误页以 200 返回、或者直接 4xx，这类失败必须立刻落到下一个候选，
+     * 而不是把整次请求判死——否则「填了镜像」比直连更容易失败，详情页几秒就报错。
+     */
+    private inline fun <reified T> apiGet(
+        urls: List<String>,
+        client: OkHttpClient = http
+    ): T {
         require(urls.isNotEmpty())
-        var lastError: IOException? = null
+        var lastError: Exception? = null
         for (url in urls) {
             val request = Request.Builder()
                 .url(url)
@@ -559,7 +727,7 @@ class PluginIndexClient @Inject constructor(
                 .header("X-GitHub-Api-Version", "2022-11-28")
                 .build()
             try {
-                http.newCall(request).execute().use { response ->
+                client.newCall(request).execute().use { response ->
                     if (!response.isSuccessful) {
                         throw NoMatchingReleaseException("GitHub 请求失败: HTTP ${response.code}")
                     }
@@ -570,7 +738,9 @@ class PluginIndexClient @Inject constructor(
                         throw NoMatchingReleaseException("GitHub 响应解析失败")
                     }
                 }
-            } catch (e: IOException) {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
                 lastError = e
             }
         }
@@ -623,7 +793,7 @@ class PluginIndexClient @Inject constructor(
     ): ByteArray {
         val builder = Request.Builder().url(url).header("User-Agent", "aiverse-plugin-index")
         if (noCache) builder.cacheControl(CacheControl.Builder().noCache().build())
-        val call = http.newCall(builder.build())
+        val call = downloadHttp.newCall(builder.build())
         activeDownloadCall = call
         try {
             return readResponse(call, url, maxBytes, expectedSize, expectZip, onProgress)
@@ -781,6 +951,24 @@ class PluginIndexClient @Inject constructor(
         val assets: List<GitHubAsset> = emptyList()
     )
 
+    /** 仓库指标的磁盘缓存文档：字段与 [PluginRepoStats] 一一对应。 */
+    @Serializable
+    private data class RepoStatsCacheDoc(
+        val fetchedAt: Long,
+        val stars: Int? = null,
+        val downloads: Long? = null,
+        val releases: List<RepoStatsNoteDoc> = emptyList()
+    )
+
+    @Serializable
+    private data class RepoStatsNoteDoc(
+        val tag: String,
+        val title: String? = null,
+        val publishedAt: String? = null,
+        val body: String = "",
+        val prerelease: Boolean = false
+    )
+
     /** 仓库信息：详情页只用到星标数。 */
     @Serializable
     private data class GitHubRepo(
@@ -825,7 +1013,9 @@ class PluginIndexClient @Inject constructor(
     private data class StoreRankingEntry(
         val score: JsonPrimitive,
         val repository: String,
-        val recommendation: List<JsonPrimitive>
+        val recommendation: List<JsonPrimitive>,
+        val stars: Int? = null,
+        val downloads: Long? = null
     )
 
     private fun rawUrl(owner: String, repo: String, path: String): String =
@@ -918,6 +1108,7 @@ class PluginIndexClient @Inject constructor(
         val scores = mutableMapOf<String, Double?>()
         val repositories = mutableMapOf<String, String>()
         val recommendationPriorities = mutableMapOf<String, List<Long>>()
+        val metrics = mutableMapOf<String, PluginStoreMetrics>()
         for ((id, entry) in stats.plugins) {
             if (!PluginManifestParser.isValidPluginId(id) || !GITHUB_REPOSITORY_KEY.matches(entry.repository) ||
                 entry.recommendation.size != periods.size
@@ -930,6 +1121,12 @@ class PluginIndexClient @Inject constructor(
             }
             scores[id] = score
             repositories[id] = entry.repository
+            val stars = entry.stars?.takeIf { it >= 0 }
+            val downloads = entry.downloads?.takeIf { it >= 0L }
+            // 旧快照没有这两个字段：不写空条目，避免和缓存里的同名榜单不等价。
+            if (stars != null || downloads != null) {
+                metrics[id] = PluginStoreMetrics(stars, downloads)
+            }
             recommendationPriorities[id] = entry.recommendation.map { value ->
                 val content = value.content
                 val priority = content.toLongOrNull() ?: return null
@@ -945,7 +1142,8 @@ class PluginIndexClient @Inject constructor(
             generatedInstant.toEpochMilli(),
             repositories,
             periods,
-            recommendationPriorities
+            recommendationPriorities,
+            metrics
         )
     }
 
@@ -1020,9 +1218,14 @@ class PluginIndexClient @Inject constructor(
 
         /** Release 回退时一次拉取的 release 数量上限；100 是 GitHub 单页最大允许值。 */
         const val MAX_RELEASES = 100
+        /** 发布列表最多翻 3 页（300 条），与上游一致。 */
+        const val MAX_RELEASE_PAGES = 3
 
         /** 仓库指标（星标/下载量/更新日志）内存缓存有效期。 */
         const val REPO_STATS_CACHE_TTL_MS = 60L * 60 * 1000
+        /** 仓库指标磁盘缓存目录（filesDir 下），跨进程重启复用。 */
+        private const val REPO_STATS_CACHE_DIR = "plugin-repo-stats"
+
         /** 更新日志最多展示最近多少条带插件资产的 Release。 */
         const val MAX_RELEASE_NOTES = 20
 

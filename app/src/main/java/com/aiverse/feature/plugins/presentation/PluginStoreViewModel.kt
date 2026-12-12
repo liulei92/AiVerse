@@ -65,6 +65,9 @@ data class PluginStoreItem(
     val official: Boolean
 )
 
+/** 指标缓存有效期：1 小时内重复进详情页不重复请求，和上游一致。 */
+private const val REPO_STATS_FRESH_MS = 60L * 60 * 1000
+
 /** 条目的稳定标识：同一插件出现在多个来源时按来源区分。 */
 internal fun PluginStoreItem.storeItemKey(): String = "${source.id}:${plugin.id}"
 
@@ -204,6 +207,9 @@ data class PluginStoreUiState(
         }
 }
 
+/** 商店顶部快捷筛选；「全部」= 三个都是 null。 */
+enum class StoreQuickFilter { OFFICIAL, UPDATABLE, TRENDING }
+
 /**
  * 插件商店：按来源顺序拉取索引、聚合条目，并负责下载与预览。
  *
@@ -222,6 +228,27 @@ class PluginStoreViewModel @Inject constructor(
 
     private val _state = MutableStateFlow(PluginStoreUiState())
     val state: StateFlow<PluginStoreUiState> = _state.asStateFlow()
+
+    // 商店列表的浏览态（搜索词 / 分类 / 快捷筛选）放在 ViewModel 里：
+    // 点进详情页时列表整段离开组合，rememberSaveable 恢复不回来，返回后会掉回「全部」。
+    private val _browseQuery = MutableStateFlow("")
+    val browseQuery: StateFlow<String> = _browseQuery.asStateFlow()
+    private val _browseTag = MutableStateFlow<String?>(null)
+    val browseTag: StateFlow<String?> = _browseTag.asStateFlow()
+    private val _browseQuickFilter = MutableStateFlow<StoreQuickFilter?>(null)
+    val browseQuickFilter: StateFlow<StoreQuickFilter?> = _browseQuickFilter.asStateFlow()
+
+    fun setBrowseQuery(value: String) {
+        _browseQuery.value = value
+    }
+
+    fun setBrowseTag(value: String?) {
+        _browseTag.value = value
+    }
+
+    fun setBrowseQuickFilter(value: StoreQuickFilter?) {
+        _browseQuickFilter.value = value
+    }
 
     /** 一次加载结束后要提示的失败来源数；仅在用户下拉刷新或确实有来源失败时发送。 */
     private val _refreshResult = MutableSharedFlow<Int>(extraBufferCapacity = 1)
@@ -531,7 +558,10 @@ class PluginStoreViewModel @Inject constructor(
     fun loadRepoStats(item: PluginStoreItem, forceRefresh: Boolean = false) {
         val key = item.storeItemKey()
         val current = _state.value.repoStatsByItemKey[key]
-        if (!forceRefresh && (current?.loading == true || current?.stats != null)) return
+        val fresh = current?.stats?.let {
+            System.currentTimeMillis() - it.fetchedAt < REPO_STATS_FRESH_MS
+        } == true
+        if (!forceRefresh && (current?.loading == true || fresh)) return
         _state.update {
             it.copy(
                 repoStatsByItemKey = it.repoStatsByItemKey + (
@@ -544,7 +574,9 @@ class PluginStoreViewModel @Inject constructor(
             )
         }
         viewModelScope.launch {
-            val stats = runCatching { client.fetchRepoStats(item.plugin, forceRefresh) }.getOrNull()
+            val stats = runCatching {
+                client.fetchRepoStats(item.plugin, item.source, forceRefresh)
+            }.getOrNull()
             _state.update {
                 it.copy(
                     repoStatsByItemKey = it.repoStatsByItemKey + (
