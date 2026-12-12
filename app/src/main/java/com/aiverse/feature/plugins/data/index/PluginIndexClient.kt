@@ -80,7 +80,15 @@ internal data class PluginStoreRanking(
 )
 
 /** 索引仓库发布的累计指标：星标数与历史全部版本的下载量。 */
-internal data class PluginStoreMetrics(val stars: Int?, val downloads: Long?)
+internal data class PluginStoreMetrics(
+    val stars: Int?,
+    val downloads: Long?,
+    /**
+     * 快照里附带的「最新一版」摘要，只用于发布列表拉不到时兜底出一条更新日志；
+     * 旧快照没有这个字段，此时为 null，详情页仍显示空态。
+     */
+    val latestRelease: PluginReleaseNote? = null
+)
 
 internal data class PluginStoreRankingPeriod(val startsAt: Long, val recommendations: List<String>)
 
@@ -556,8 +564,14 @@ class PluginIndexClient @Inject constructor(
             val stars = info?.stargazersCount ?: cached?.stars ?: published?.stars
             val downloads = releases?.let { sumPluginDownloads(plugin.id, it) }
                 ?: cached?.downloads ?: published?.downloads
-            val notes = releases?.let { pluginReleaseNotes(plugin.id, it) }
-                ?: cached?.releases ?: emptyList()
+            val cachedNotes = cached?.releases.orEmpty()
+            val notes = when {
+                releases != null -> pluginReleaseNotes(plugin.id, releases)
+                cachedNotes.isNotEmpty() -> cachedNotes
+                // 最后一道兜底：发布列表彻底拉不到时，用快照里那一版顶一条日志，
+                // 至少让用户看到「最新版本是什么、什么时候发的、这一版多少人下」。
+                else -> listOfNotNull(published?.latestRelease)
+            }
             if (stars == null && downloads == null && notes.isEmpty()) {
                 return@withLock cached?.copy(stale = true)
             }
@@ -574,9 +588,9 @@ class PluginIndexClient @Inject constructor(
             )
             repoStatsCache[key] = stats
             // 落盘条件：这次真拿到了发布列表，或缓存里本来就有日志。
-            // 榜单兜底只能补出「有安装量、没日志」的假完整结果，写进缓存后一小时内
-            // 都会显示「暂无更新日志」，网络恢复了也刷不出来。
-            val notesMeaningful = releases != null || stats.releases.isNotEmpty()
+            // 榜单兜底只能补出「有安装量、没日志」的假完整结果（哪怕它带了一条最新版摘要），
+            // 写进缓存后一小时内都会显示这条兜底日志，网络恢复了也刷不出来。
+            val notesMeaningful = releases != null || cachedNotes.isNotEmpty()
             if (stats.stars != null && stats.downloads != null && notesMeaningful) {
                 runCatching { writeRepoStatsCache(key, stats) }
                     .onFailure { FileLogger.w(TAG, "写入插件仓库缓存失败: ${plugin.id}", it) }
@@ -603,6 +617,8 @@ class PluginIndexClient @Inject constructor(
             .append(" 缓存下载量: ").append(cached?.downloads ?: "-").append('\n')
         builder.append("索引兜底: 星标=").append(published?.stars ?: "-")
             .append(" 下载量=").append(published?.downloads ?: "-").append('\n')
+        builder.append("索引兜底日志: ")
+            .append(published?.latestRelease?.tag?.takeIf { it.isNotBlank() } ?: "无").append('\n')
         if (releases == null) {
             builder.append("发布列表返回: 失败\n")
         } else {
@@ -736,6 +752,21 @@ class PluginIndexClient @Inject constructor(
                 )
             }
             .toList()
+
+    /**
+     * 快照里的最新一版 → 一条更新日志。版本号与正文都为空时返回 null，
+     * 免得详情页多出一张什么都没有的卡片。
+     */
+    private fun StoreRankingLatestRelease.toReleaseNote(): PluginReleaseNote? {
+        if (version.isBlank() && notes.isBlank()) return null
+        return PluginReleaseNote(
+            tag = version,
+            title = name?.takeIf { it.isNotBlank() && it != version },
+            publishedAt = publishedAt,
+            body = notes,
+            prerelease = false
+        )
+    }
 
     private fun repoStatsCacheFile(key: String): File =
         File(File(context.filesDir, REPO_STATS_CACHE_DIR), sha256(key.toByteArray()).take(32) + ".json")
@@ -1104,7 +1135,22 @@ class PluginIndexClient @Inject constructor(
         val repository: String,
         val recommendation: List<JsonPrimitive>,
         val stars: Int? = null,
-        val downloads: Long? = null
+        val downloads: Long? = null,
+        @SerialName("latest_release") val latestRelease: StoreRankingLatestRelease? = null
+    )
+
+    /**
+     * 快照里的最新一版摘要。工作流只放这一条，正文已在生成侧截断；
+     * 字段全部给默认值，缺字段的旧快照不会让整份榜单解析失败。
+     */
+    @Serializable
+    private data class StoreRankingLatestRelease(
+        val version: String = "",
+        val name: String? = null,
+        @SerialName("published_at") val publishedAt: String? = null,
+        val downloads: Long? = null,
+        val notes: String = "",
+        val truncated: Boolean = false
     )
 
     private fun rawUrl(owner: String, repo: String, path: String): String =
@@ -1212,9 +1258,10 @@ class PluginIndexClient @Inject constructor(
             repositories[id] = entry.repository
             val stars = entry.stars?.takeIf { it >= 0 }
             val downloads = entry.downloads?.takeIf { it >= 0L }
-            // 旧快照没有这两个字段：不写空条目，避免和缓存里的同名榜单不等价。
-            if (stars != null || downloads != null) {
-                metrics[id] = PluginStoreMetrics(stars, downloads)
+            val latest = entry.latestRelease?.toReleaseNote()
+            // 旧快照没有这些字段：不写空条目，避免和缓存里的同名榜单不等价。
+            if (stars != null || downloads != null || latest != null) {
+                metrics[id] = PluginStoreMetrics(stars, downloads, latest)
             }
             recommendationPriorities[id] = entry.recommendation.map { value ->
                 val content = value.content
