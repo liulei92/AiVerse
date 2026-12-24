@@ -88,7 +88,8 @@ internal fun pickRepositoryPluginAssets(
         .groupBy { it.second.first }
         .map { (id, entries) ->
             val stable = entries.filter { it.second.second.preRelease.isEmpty() }
-            val (candidate, version) = (stable.ifEmpty { entries }).maxByOrNull { it.second.second }!!
+            val (candidate, idAndVersion) = (stable.ifEmpty { entries }).maxByOrNull { it.second.second }!!
+            val version = idAndVersion.second
             PluginReleaseAsset(
                 pluginId = id,
                 version = version.toString(),
