@@ -87,7 +87,7 @@ Declared files have their own per-file caps:
 
 ## Import and update
 
-Transfer the `.zip` to the phone, open **Settings → Plugins**, tap import in the top-right corner and pick the file. The confirmation page lists the capabilities the plugin provides; confirm to finish installing, and the plugin stays disabled until you enable it in the list or on the detail page.
+Transfer the `.zip` to the phone, open **Settings → Plugins** and tap "**+**" in the top-right corner to import a local file, or import from a repository / link: repository mode accepts `owner/repo`, GitHub repository URLs and their Releases / tree pages, reading `{id}_{version}.zip` assets from Releases; link mode accepts direct plugin package links and Release asset links. The confirmation page lists the capabilities the plugin provides; confirm to finish installing, and the plugin stays disabled until you enable it in the list or on the detail page.
 
 - A package with the same `id` replaces the previous install directory, even at an identical version; every import needs a fresh confirmation.
 - Disabling only turns capabilities off; uninstalling clears the plugin directory and its `data://` data.

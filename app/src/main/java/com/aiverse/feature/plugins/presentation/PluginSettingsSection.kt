@@ -160,6 +160,7 @@ internal fun PluginSettingsSection(
     val scope = rememberCoroutineScope()
     var selectedPluginId by rememberSaveable { mutableStateOf<String?>(initialDetailPluginId) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    var showAddSheet by rememberSaveable { mutableStateOf(false) }
     var selectedStoreItem by remember { mutableStateOf<PluginStoreItem?>(null) }
     var selectedDevProject by remember { mutableStateOf<PluginDevProject?>(null) }
     // 记住插件列表当前 tab：从商店详情返回时恢复到商店（page 2）而非已安装（page 0）。
@@ -167,14 +168,10 @@ internal fun PluginSettingsSection(
     val zipLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let(viewModel::import)
     }
-    // 顶栏「＋」导入与「⚙」设置按钮由 SettingsScreen 统一 TopAppBar 提供；
-    // 通过上报回调把「拉起系统文件选择器」「打开设置弹层」暴露给父级（路径 B）。
+    // 顶栏「＋」先弹「添加插件」选择本地导入或仓库 / 链接导入；「⚙」打开设置弹层。
+    // 通过上报回调把触发入口暴露给父级 TopAppBar。
     LaunchedEffect(Unit) {
-        onImport {
-            zipLauncher.launch(
-                arrayOf("application/zip", "application/octet-stream", "application/x-zip-compressed")
-            )
-        }
+        onImport { showAddSheet = true }
         onOpenSettings { showSettings = true }
     }
     LaunchedEffect(selectedPluginId) { onDetailPluginChanged(selectedPluginId) }
@@ -274,6 +271,18 @@ internal fun PluginSettingsSection(
     // 导入/预览确认弹层宿主：放在所有提前 return 的子页分支之前，确保商店详情页点「安装」
     // 也能立即弹出预览（之前只渲染在插件列表页，详情页提前 return 导致预览要返回列表才出现）。
     PluginImportHost(viewModel = viewModel)
+    if (showAddSheet) {
+        PluginAddSheet(
+            viewModel = viewModel,
+            onImportFile = {
+                showAddSheet = false
+                zipLauncher.launch(
+                    arrayOf("application/zip", "application/octet-stream", "application/x-zip-compressed")
+                )
+            },
+            onDismiss = { showAddSheet = false }
+        )
+    }
 
     if (selectedPlugin != null) {
         val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f

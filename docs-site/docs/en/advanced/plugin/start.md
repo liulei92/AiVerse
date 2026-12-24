@@ -74,7 +74,7 @@ python3 -c "import shutil; shutil.make_archive('../demo-kit-1.0.0', 'zip', '.')"
 
 ### Install
 
-"Settings → Plugins → + (top right)" imports a `.zip`: extract and validate → install preview (lists every contribution and authorization) → confirm → written to `plugins/<id>/`. A new version with the same `id` replaces the old one; disabling only turns capabilities off and keeps data; uninstalling removes the plugin directory and `plugins/data/<id>/` (i.e. `data://`).
+"Settings → Plugins → + (top right)" imports a local `.zip`, resolves `{id}_{version}.zip` assets from a GitHub repository address (`owner/repo` or repository URL), or downloads a direct plugin package / Release asset link: extract and validate → install preview (lists every contribution and authorization) → confirm → written to `plugins/<id>/`. A new version with the same `id` replaces the old one; disabling only turns capabilities off and keeps data; uninstalling removes the plugin directory and `plugins/data/<id>/` (i.e. `data://`).
 
 ### Developer sideloading
 

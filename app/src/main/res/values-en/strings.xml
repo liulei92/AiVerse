@@ -590,6 +590,9 @@
     <string name="plugins_info_repository">Source repository</string>
     <string name="plugins_info_origin">Source</string>
     <string name="plugins_origin_local">Imported from a local file</string>
+    <string name="plugins_origin_repository">%1$s (GitHub repository)</string>
+    <string name="plugins_origin_repository_official">%1$s (official repository)</string>
+    <string name="plugins_origin_link">Direct plugin link</string>
     <string name="plugins_origin_index_official">%1$s (official index)</string>
     <string name="plugins_origin_index_community">%1$s (community index)</string>
     <string name="plugins_status_damaged">Damaged</string>
@@ -649,6 +652,16 @@
     <string name="plugins_reading">Reading plugin package…</string>
     <string name="plugins_import_failed_title">Can\'t import this plugin</string>
     <string name="plugins_import_failed_more">%1$d more problems</string>
+    <string name="plugins_import">Add plugin</string>
+    <string name="plugins_add_from_file">Import from local</string>
+    <string name="plugins_add_from_file_desc">Pick a .zip plugin package from this device</string>
+    <string name="plugins_add_from_repository">Import from repository or link</string>
+    <string name="plugins_add_from_repository_desc">Enter a GitHub repository, Release asset or direct plugin link</string>
+    <string name="plugins_add_repository_label">GitHub repository or plugin link</string>
+    <string name="plugins_add_repository_prompt">Enter a GitHub repository (for example https://github.com/owner/repo or owner/repo) to install the plugin from its Releases; you can also paste a direct plugin download link or Release asset link.</string>
+    <string name="plugins_add_repository_risk">Plugins run third-party code on your device. Only install repositories or links you trust.</string>
+    <string name="plugins_add_repository_choose">Multiple plugins found. Choose one to install:</string>
+    <string name="plugins_repository_short_hint">owner/repository</string>
     <string name="plugins_preview_title">Install plugin</string>
     <string name="plugins_preview_contents">What it provides</string>
     <string name="plugins_item_subtitle">v%1$s · %2$s</string>
@@ -660,6 +673,8 @@
     <string name="plugins_install_repository_mismatch">The addresses do not match</string>
     <string name="plugins_install_source_official">Source: %1$s (official index)</string>
     <string name="plugins_install_source_community">Source: %1$s (community index)</string>
+    <string name="plugins_install_source_repository">Source: %1$s (GitHub repository)</string>
+    <string name="plugins_install_source_link">Source: direct plugin link</string>
     <string name="plugins_install_source_changed">The source has changed. Replacing the plugin revokes its existing Shizuku and overlay permissions and closes any open overlays.</string>
 
     <!-- Plugin package import: error messages -->
@@ -770,6 +785,10 @@
     <string name="plugin_import_failed">Failed to import plugin</string>
     <string name="plugin_import_download_failed">Failed to download plugin. Check the link and try again.</string>
     <string name="plugin_import_link_invalid">Invalid import link</string>
+    <string name="plugins_error_import_input_invalid">Enter a GitHub repository or an http(s) direct plugin link.</string>
+    <string name="plugins_error_repository_unreachable">This GitHub repository couldn\'t be reached. Check the address and network, then try again.</string>
+    <string name="plugins_error_release_not_found">The repository\'s Releases contain no installable plugin package (assets must be named {id}_{version}.zip).</string>
+    <string name="plugins_error_download_failed">The plugin package failed to download. Check your connection and try again.</string>
 
     <!-- Plugin developer sideload -->
     <string name="plugins_dev_empty_title">No plugins in the dev directory</string>

@@ -134,7 +134,9 @@ data class PluginPreview(
     /** 被替换安装的来源信息；新装时为 null，供界面判断来源是否变化。 */
     val installedSourceId: String? = null,
     val installedRepository: String? = null,
-    val installedOfficial: Boolean? = null
+    val installedOfficial: Boolean? = null,
+    /** 已安装插件的来源类型（local / index / repository / link）；旧数据可能为空。 */
+    val installedOrigin: String? = null
 )
 
 sealed interface PluginPreviewResult {
@@ -645,7 +647,8 @@ class PluginManager internal constructor(
                 installedVersion = existing?.version,
                 installedSourceId = existing?.sourceId,
                 installedRepository = existing?.repository,
-                installedOfficial = existing?.official
+                installedOfficial = existing?.official,
+                installedOrigin = existing?.origin
             )
         )
     }
