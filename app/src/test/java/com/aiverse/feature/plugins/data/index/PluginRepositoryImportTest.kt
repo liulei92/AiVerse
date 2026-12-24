@@ -11,7 +11,7 @@ class PluginRepositoryImportTest {
         assertEquals("https://github.com/yhdmgf/AiVerse", normalizeRepositoryInput("yhdmgf/AiVerse/"))
         assertEquals("https://github.com/yhdmgf/AiVerse", normalizeRepositoryInput("https://github.com/yhdmgf/AiVerse.git"))
         assertEquals("https://github.com/Owner/Repo", normalizeRepositoryInput("HTTPS://GitHub.com/Owner/Repo/"))
-        assertEquals("https://github.com/yhdmgf/AiVerse", repositoryDisplayName("https://github.com/yhdmgf/AiVerse/releases"))
+        assertEquals("yhdmgf/AiVerse", repositoryDisplayName("https://github.com/yhdmgf/AiVerse/releases"))
     }
 
     @Test
@@ -36,8 +36,11 @@ class PluginRepositoryImportTest {
 
         val picked = pickRepositoryPluginAssets(candidates)
 
-        assertEquals(listOf("yhdmgf.one", "yhdmgf.two"), picked.map { it.pluginId })
-        assertEquals(listOf("1.2.5", "1.0.0-rc1"), picked.map { it.version })
-        assertEquals("https://example.com/125", picked.first().url)
+        assertEquals(2, picked.size)
+        assertEquals("yhdmgf.one", picked[0].pluginId)
+        assertEquals("1.2.5", picked[0].version)
+        assertEquals("https://example.com/125", picked[0].url)
+        assertEquals("yhdmgf.two", picked[1].pluginId)
+        assertEquals("1.0.0-rc1", picked[1].version)
     }
 }
