@@ -183,17 +183,20 @@ internal fun PluginStoreSection(
             emptyMap()
         }
     }
-    val filteredItems = remember(state.items, visibleItems, searchQuery, selectedTag, selectedQuickFilter) {
-        // 有搜索词就搜整个商店：搜作者名能一次列出他写的全部插件，不被分类或热榜榜内名额截断。
-        searchStoreItems(state.items, searchQuery)
-            ?: visibleItems.filter { item ->
-                when (selectedQuickFilter) {
-                    StoreQuickFilter.OFFICIAL -> item.official
-                    StoreQuickFilter.UPDATABLE -> item.updateAvailable && item.compatible
-                    StoreQuickFilter.TRENDING -> true
-                    null -> selectedTag == null || selectedTag in item.plugin.tags
-                }
-            }
+    val filteredItems = remember(
+        state.items,
+        visibleItems,
+        searchQuery,
+        selectedTag,
+        selectedQuickFilter
+    ) {
+        filterAndSearchStoreItems(
+            items = state.items,
+            trendingItems = visibleItems,
+            query = searchQuery,
+            selectedTag = selectedTag,
+            quickFilter = selectedQuickFilter
+        )
     }
     // 安装/下载错误归属具体插件，只在该插件详情页展示；整页错误只处理索引错误。
     val indexError = state.error?.takeIf { it.pluginId == null }

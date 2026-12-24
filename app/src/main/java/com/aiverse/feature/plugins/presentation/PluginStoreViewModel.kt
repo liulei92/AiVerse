@@ -246,12 +246,8 @@ class PluginStoreViewModel @Inject constructor(
     val browseQuickFilter: StateFlow<StoreQuickFilter?> = _browseQuickFilter.asStateFlow()
 
     fun setBrowseQuery(value: String) {
+        // 搜索词与当前快捷筛选 / 分类标签叠加生效，不清空筛选，方便在标签内直接改关键词。
         _browseQuery.value = value
-        // 搜索走全库，分类与快捷筛选不再参与过滤；一并清掉，免得高亮着的 chip 与结果对不上。
-        if (value.isNotBlank()) {
-            _browseTag.value = null
-            _browseQuickFilter.value = null
-        }
     }
 
     fun setBrowseTag(value: String?) {
