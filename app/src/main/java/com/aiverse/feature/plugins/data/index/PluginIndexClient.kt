@@ -96,7 +96,9 @@ data class PluginReleaseAsset(
     val version: String,
     val name: String,
     val url: String,
-    val size: Long
+    val size: Long,
+    /** 仓库导入时由 `{id}_{version}.zip` 解析出的插件 ID；索引安装保持空串。 */
+    val pluginId: String = ""
 )
 
 /** 一条 Release 更新日志；[body] 是 Release 正文的 Markdown。 */
@@ -412,7 +414,7 @@ class PluginIndexClient @Inject constructor(
                 size = 0L
             )
         }
-        val (owner, repo) = parseGitHubRepo(plugin.repository)
+        val (owner, repo) = parseGitHubRepository(plugin.repository)
             ?: throw NoMatchingReleaseException("不是 GitHub 仓库: ${plugin.repository}")
         val expectedName = plugin.version?.let { assetName(plugin.id, it) }
         // ② 生态约定：包在 GitHub Releases 的 asset 里。
@@ -420,6 +422,26 @@ class PluginIndexClient @Inject constructor(
         // ③ AiVerse 约定：包在仓库 main 分支的 packages/ 目录。
         resolveFromPackages(plugin, owner, repo, expectedName)
     }
+
+    /**
+     * 列出一个 GitHub 仓库 Release 里全部可安装的插件包。
+     *
+     * 每个插件 ID 只保留最高版本（正式版优先于同号预发布版）；仓库没有可识别的
+     * `{id}_{version}.zip` 资产时返回空列表。地址非法或网络失败时抛异常，由调用方区分错误。
+     */
+    suspend fun resolveRepositoryReleases(repository: String): List<PluginReleaseAsset> =
+        withContext(Dispatchers.IO) {
+            val (owner, repo) = parseGitHubRepository(repository)
+                ?: throw NoMatchingReleaseException("不是 GitHub 仓库: $repository")
+            val releases = repoReleases(owner, repo, forceRefresh = true)
+            val candidates = releases.asSequence()
+                .filterNot { it.draft }
+                .flatMap { it.assets.asSequence() }
+                .filter { it.name.endsWith(".zip") }
+                .map { RepositoryAssetCandidate(it.name, it.browserDownloadUrl, it.size) }
+                .toList()
+            pickRepositoryPluginAssets(candidates)
+        }
 
     /**
      * 从 GitHub Releases 的 asset 里找插件包（插件生态的发布方式）。
@@ -499,7 +521,7 @@ class PluginIndexClient @Inject constructor(
      * 换进程再进详情页也能立刻看到星标与安装量，不必等一轮网络；日志随后补。
      */
     suspend fun readCachedRepoStats(plugin: PluginIndexPlugin): PluginRepoStats? = withContext(Dispatchers.IO) {
-        val (owner, repo) = parseGitHubRepo(plugin.repository) ?: return@withContext null
+        val (owner, repo) = parseGitHubRepository(plugin.repository) ?: return@withContext null
         val key = "$owner/$repo|${plugin.id}"
         repoStatsCache[key] ?: readRepoStatsCache(key)?.also { repoStatsCache[key] = it }
     }
@@ -515,7 +537,7 @@ class PluginIndexClient @Inject constructor(
         source: PluginIndexSource? = null,
         forceRefresh: Boolean = false
     ): PluginRepoStats? = withContext(Dispatchers.IO) {
-        val (owner, repo) = parseGitHubRepo(plugin.repository) ?: return@withContext null
+        val (owner, repo) = parseGitHubRepository(plugin.repository) ?: return@withContext null
         val key = "$owner/$repo|${plugin.id}"
         val lock = repoStatsLocks.computeIfAbsent(key) { Mutex() }
         lock.withLock {
@@ -766,14 +788,6 @@ class PluginIndexClient @Inject constructor(
             file.delete()
             temp.renameTo(file)
         }
-    }
-
-    private fun parseGitHubRepo(repository: String): Pair<String, String>? {
-        val uri = runCatching { URI(repository) }.getOrNull() ?: return null
-        if (uri.scheme != "https" || uri.host != "github.com") return null
-        val segments = uri.path.trim('/').split('/')
-        if (segments.size != 2 || segments.any { it.isBlank() }) return null
-        return segments[0] to segments[1].removeSuffix(".git")
     }
 
     private inline fun <reified T> apiGet(url: String): T = apiGet(listOf(url))

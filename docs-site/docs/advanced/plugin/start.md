@@ -74,7 +74,7 @@ python3 -c "import shutil; shutil.make_archive('../demo-kit-1.0.0', 'zip', '.')"
 
 ### 安装
 
-「设置 → 插件 → 右上角 +」导入 `.zip`：解压校验 → 安装预览（列出全部贡献与授权项）→ 确认 → 写入 `plugins/<id>/`。同一 `id` 的新版本覆盖安装；停用只关闭能力、不删数据；卸载删除插件目录与 `plugins/data/<id>/`（即 `data://`）。
+「设置 → 插件 → 右上角 +」支持导入本地 `.zip`，也支持从 GitHub 仓库地址（`owner/repo` 或仓库链接）解析 Release 里的 `{id}_{version}.zip` 资产，或直接粘贴插件包 / Release 资产直链：解压校验 → 安装预览（列出全部贡献与授权项）→ 确认 → 写入 `plugins/<id>/`。同一 `id` 的新版本覆盖安装；停用只关闭能力、不删数据；卸载删除插件目录与 `plugins/data/<id>/`（即 `data://`）。
 
 ### 开发者侧载
 

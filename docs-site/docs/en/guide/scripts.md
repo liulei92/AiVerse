@@ -37,12 +37,12 @@ Open "**Settings → Plugins**":
 | Location | Contents |
 | --- | --- |
 | Top tabs | "Installed" and "Plugin store"; "Developing" appears once developer sideloading is on |
-| "＋" (top right) | Import from a zip |
+| "＋" (top right) | Add plugin: import from local, or from a repository / link |
 | Gear (top right) | "Plugin settings": third-party sources, mirror URL, developer sideloading switch |
 | Search field | Shown once there are 3 or more installed plugins; filters by name; the store page has its own search |
 | Long-press in the installed list | Enters multi-select: batch uninstall, batch share, batch export |
 
-## Three ways to install
+## Four ways to install
 
 ### Option 1: from a zip
 
@@ -77,7 +77,16 @@ author.plugin-name_version.zip
 - Local zip imports are not bound by the file name; store submissions are.
 :::
 
-### Option 2: from the plugin store
+### Option 2: from a repository or link
+
+Tap "**＋**" (top right) and choose "**Import from repository or link**":
+
+- **GitHub repository**: enter `owner/repo` or `https://github.com/owner/repo` (repository Releases / tree page URLs also work). The host reads `{id}_{version}.zip` assets from non-draft Releases and keeps only the highest version per plugin ID, preferring stable releases over prereleases. If the repository publishes several plugins, you choose one; a single match goes straight to the install preview.
+- **Direct plugin link**: paste any `http(s)` plugin package download URL or a GitHub Release asset link (`https://github.com/owner/repo/releases/download/...`); the host downloads the zip and runs the same install preview.
+- Non-official repositories show a third-party code warning below the input. Only import repositories or links you trust.
+- If the repository's Releases contain no package named `{id}_{version}.zip`, the host reports that no installable plugin was found.
+
+### Option 3: from the plugin store
 
 1. Switch to the "**Plugin store**" tab.
 2. Browse by group (built-in / custom) or search; entries carry "Official", "Unofficial", "Installed", "Update available" or "Incompatible" badges.
@@ -114,9 +123,9 @@ The header shows the plugin name, author and a "Developer" tag on the left, and 
 | --- | --- |
 | Third-party plugin sources | Open it to add or remove third-party index URLs (multiple allowed); removal asks for confirmation; the official index is always kept first and cannot be removed |
 | Mirror URL | Speeds up GitHub package downloads; empty means direct; must start with `http://` or `https://` or it is ignored |
-| Developer sideloading | See option 3 |
+| Developer sideloading | See option 4 |
 
-### Option 3: the developing directory (edit and retry)
+### Option 4: the developing directory (edit and retry)
 
 For writing plugins or editing their source directly:
 
