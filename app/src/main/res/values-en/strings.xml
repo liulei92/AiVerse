@@ -785,6 +785,7 @@
     <!-- Import a plugin directly via the aiverse://?url= protocol (testing) -->
     <string name="plugin_import_title">Import plugin</string>
     <string name="plugin_import_downloading">Downloading plugin…</string>
+    <string name="plugin_import_reading_file">Reading plugin package…</string>
     <string name="plugin_import_confirm">Install</string>
     <string name="plugin_import_cancel">Cancel</string>
     <string name="plugin_import_success">Plugin imported</string>

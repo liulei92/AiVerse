@@ -73,6 +73,25 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="aiverse" android:host="plugin" />
             </intent-filter>
+            <!-- 文件管理器「打开方式」打开 zip 插件包：选择器副标题显示「导入插件」。 -->
+            <intent-filter android:label="@string/plugin_import_title">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-zip-compressed" />
+                <data android:mimeType="application/x-zip" />
+            </intent-filter>
+            <!-- 其它应用分享 zip 插件包给 AiVerse：选择器副标题显示「导入插件」。 -->
+            <intent-filter android:label="@string/plugin_import_title">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-zip-compressed" />
+                <data android:mimeType="application/x-zip" />
+            </intent-filter>
         </activity>
 
         <!-- 未捕获异常时由 AIEditorApp 的全局 handler 拉起，全屏展示崩溃详情供复制反馈。独立进程运行，避免被主进程崩溃影响或引发 Application 业务逻辑重跑。 -->

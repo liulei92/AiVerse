@@ -1,5 +1,6 @@
 package com.aiverse.feature.plugins.presentation
 
+import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,13 +30,14 @@ import com.aiverse.R
 import com.aiverse.core.theme.Spacing
 
 /**
- * 协议直链插件导入页（`aiverse://plugin?url=`）：作为应用内真实路由挂在主 NavHost 下，
- * 不再是独立临时 Activity。下载校验完成后右上角提供「安装」，成功后由外层跳转
- * 到设置 → 插件已安装列表，返回栈保持 设置 → 对话页。
+ * 插件导入页：支持 `aiverse://plugin?url=` 协议直链，以及文件管理器「打开方式」/ 其它应用分享的 zip。
+ * 作为应用内真实路由挂在主 NavHost 下，不再是独立临时 Activity。下载或读取校验完成后右上角提供
+ * 「安装」，成功后由外层跳转到设置 → 插件已安装列表，返回栈保持 设置 → 对话页。
  */
 @Composable
 internal fun PluginImportRoute(
-    url: String,
+    url: String?,
+    uri: Uri? = null,
     onBack: () -> Unit,
     onInstalled: () -> Unit,
     viewModel: PluginsViewModel = hiltViewModel()
@@ -43,10 +45,14 @@ internal fun PluginImportRoute(
     val state by viewModel.importState.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
-    LaunchedEffect(url) {
-        // 已在同一路由收到新链接时清掉上一次预览，再开始新的下载校验。
+    LaunchedEffect(url, uri) {
+        // 已在同一路由收到新链接 / 新文件时清掉上一次预览，再开始新的校验。
         viewModel.dismissImport()
-        viewModel.importFromUrl(url)
+        if (uri != null) {
+            viewModel.import(uri)
+        } else {
+            viewModel.importFromUrl(url.orEmpty())
+        }
     }
     LaunchedEffect(viewModel) {
         viewModel.pluginInstalledEvents.collect {
@@ -99,7 +105,9 @@ internal fun PluginImportRoute(
                     CircularProgressIndicator()
                     Spacer(modifier = Modifier.height(Spacing.md))
                     Text(
-                        text = stringResource(R.string.plugin_import_downloading),
+                        text = stringResource(
+                            if (uri != null) R.string.plugin_import_reading_file else R.string.plugin_import_downloading
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

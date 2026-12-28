@@ -170,9 +170,11 @@ import com.aiverse.feature.onboarding.presentation.LocalOnboardingTargetRegistry
 import com.aiverse.feature.onboarding.presentation.OnboardingOverlay
 import com.aiverse.feature.onboarding.presentation.OnboardingTargetRegistry
 import com.aiverse.feature.plugins.domain.newmodel.PluginPage
+import com.aiverse.feature.plugins.presentation.PluginImportRequest
 import com.aiverse.feature.plugins.presentation.PluginWebBridge
 import com.aiverse.feature.plugins.presentation.PluginsViewModel
 import com.aiverse.feature.plugins.presentation.currentLanguageTag
+import com.aiverse.feature.plugins.presentation.parsePluginImportRequest
 import com.aiverse.feature.plugins.presentation.drawer.AllToolsScreen
 import com.aiverse.feature.plugins.presentation.drawer.ProjectToolsDrawer
 import com.aiverse.feature.plugins.presentation.drawer.ProjectToolsViewModel
@@ -269,15 +271,25 @@ import com.aiverse.feature.agent.domain.tool.browser.navigate
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
-    /** `aiverse://plugin?url=` 深链由主 Activity 承载（应用内真实路由，不再用独立临时 Activity）。 */
+    /** 插件导入入口：`aiverse://plugin?url=` 深链，或其它应用分享 / 打开方式传入的 zip。 */
     private val pendingPluginImportUrlState = mutableStateOf<String?>(null)
+    private val pendingPluginImportUriState = mutableStateOf<Uri?>(null)
     private val pendingPluginImportVersion = mutableIntStateOf(0)
 
     private fun handlePluginImportIntent(intent: Intent?) {
-        val data = intent?.data ?: return
-        if (data.scheme != "aiverse" || data.host != "plugin") return
-        pendingPluginImportUrlState.value = data.getQueryParameter("url")?.trim().orEmpty()
-        pendingPluginImportVersion.intValue += 1
+        when (val request = parsePluginImportRequest(intent)) {
+            is PluginImportRequest.Url -> {
+                pendingPluginImportUrlState.value = request.url
+                pendingPluginImportUriState.value = null
+                pendingPluginImportVersion.intValue += 1
+            }
+            is PluginImportRequest.File -> {
+                pendingPluginImportUrlState.value = null
+                pendingPluginImportUriState.value = request.uri
+                pendingPluginImportVersion.intValue += 1
+            }
+            null -> Unit
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -674,6 +686,7 @@ class MainActivity : ComponentActivity() {
                                 pluginUpdateNotifier = this@MainActivity.pluginUpdateNotifier,
                                 fileTreeDisplayPrefs = fileTreeDisplayPrefs,
                                 pluginImportUrl = pendingPluginImportUrlState.value,
+                                pluginImportUri = pendingPluginImportUriState.value,
                                 pluginImportRequestVersion = pendingPluginImportVersion.intValue,
                                 pluginThemeRepository = this@MainActivity.pluginThemeRepository,
                                 pluginBackgroundBitmap = preloadedBackground
@@ -813,6 +826,7 @@ fun AppNavigation(
     pluginUpdateNotifier: com.aiverse.feature.plugins.domain.PluginUpdateNotifier,
     fileTreeDisplayPrefs: FileTreeDisplayPrefs,
     pluginImportUrl: String? = null,
+    pluginImportUri: Uri? = null,
     pluginImportRequestVersion: Int = 0,
     pluginThemeRepository: com.aiverse.feature.plugins.data.PluginThemeRepository? = null,
     pluginBackgroundBitmap: androidx.compose.ui.graphics.ImageBitmap? = null
@@ -831,9 +845,9 @@ fun AppNavigation(
         AIEditorApp.currentRoute = currentRoute
     }
 
-    // 处理 aiverse://plugin?url= 深链：交给应用内插件导入路由，同时在返回栈底部保留聊天首页。
+    // 处理插件导入意图（深链或外部 zip）：交给应用内插件导入路由，同时在返回栈底部保留聊天首页。
     LaunchedEffect(pluginImportRequestVersion) {
-        if (pluginImportRequestVersion > 0 && pluginImportUrl != null) {
+        if (pluginImportRequestVersion > 0 && (pluginImportUrl != null || pluginImportUri != null)) {
             navController.navigate("pluginImport") { launchSingleTop = true }
         }
     }
@@ -1647,7 +1661,8 @@ fun AppNavigation(
             }
             composable("pluginImport") {
                 com.aiverse.feature.plugins.presentation.PluginImportRoute(
-                    url = pluginImportUrl.orEmpty(),
+                    url = pluginImportUrl,
+                    uri = pluginImportUri,
                     onBack = { navController.popBackStack() },
                     onInstalled = {
                         // 安装成功落到设置 → 插件 → 已安装列表；返回栈固定为 对话页 → 设置。
