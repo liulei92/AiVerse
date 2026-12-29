@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""把 app/src/test 下的单元测试类按权重贪心均衡分成 N 个分片，供 CI 并行跑单测。
+"""把 app/src/test 下的单元测试类按权重贪心均衡分成 N 个分片，供需要时手动并行跑单测。
 
 用法:
   unit-test-shards.py --total 3 --shard 2     # 输出第 2 个分片的测试类全限定名（每行一个）
@@ -83,7 +83,7 @@ def partition(tests, total):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--total", type=int, required=True, help="分片总数（CI 的 UNIT_TEST_SHARDS）")
+    parser.add_argument("--total", type=int, required=True, help="分片总数")
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--shard", type=int, help="输出该分片（1..total）的测试类")
     group.add_argument("--verify", action="store_true", help="校验分片划分不重不漏")

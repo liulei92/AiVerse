@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.aiverse.core.theme.LocalUIDensityTokens
+import com.aiverse.core.theme.ThemeIcon
 import com.aiverse.feature.agent.domain.model.ChatSession
 import com.aiverse.feature.plugins.domain.newmodel.PluginPage
 import com.aiverse.feature.plugins.domain.newmodel.PluginUiEntry
@@ -172,7 +173,8 @@ internal fun SheetActionRow(
     icon: ImageVector,
     label: String,
     tint: Color,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    iconKey: String? = null
 ) {
     val t = LocalUIDensityTokens.current
     Surface(onClick = onClick, color = Color.Transparent) {
@@ -182,12 +184,22 @@ internal fun SheetActionRow(
                 .padding(horizontal = t.lg, vertical = t.md),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-                tint = tint
-            )
+            if (iconKey != null) {
+                ThemeIcon(
+                    key = iconKey,
+                    imageVector = icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = tint
+                )
+            } else {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = tint
+                )
+            }
             Spacer(Modifier.width(t.lg))
             Text(
                 text = label,

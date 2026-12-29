@@ -165,10 +165,15 @@ jobs:
       - name: 选择可用 Gradle 镜像（非 2xx 自动切下一个）
         run: bash scripts/select-gradle-mirror.sh
 
+      - name: 按 runner 内存自动配置 Gradle JVM
+        run: bash scripts/gradle-jvmargs.sh
+
       - name: 构建 ${{ matrix.name }} release（覆盖版本号 ${{ needs.prepare.outputs.full }}）
         run: >-
           ./gradlew :app:${{ matrix.gradle_task }}
           -PversionNameOverride=${{ needs.prepare.outputs.full }}
+          -Dorg.gradle.jvmargs="$GRADLE_JVMARGS"
+          --console=plain
           --stacktrace
 
       # 各自构建 + upload-artifact，发布阶段统一 download 汇总。

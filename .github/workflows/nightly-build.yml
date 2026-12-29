@@ -197,12 +197,17 @@ jobs:
       - name: 选择可用 Gradle 镜像（非 2xx 自动切下一个）
         run: bash scripts/select-gradle-mirror.sh
 
+      - name: 按 runner 内存自动配置 Gradle JVM
+        run: bash scripts/gradle-jvmargs.sh
+
       # 各自构建对应架构的 beta 包：版本号用 -PversionNameOverride 传 prepare 算出的 $VER（纯 x.y.z），
       # 与手动构建同一覆盖开关对接，使 APK 的 versionName 与本次发布的 release tag（beta-$VER）一致。
       - name: 构建 ${{ matrix.name }} beta（正式签名）
         run: >-
           ./gradlew :app:${{ matrix.gradle_task }}
           -PversionNameOverride=${{ needs.prepare.outputs.ver }}
+          -Dorg.gradle.jvmargs="$GRADLE_JVMARGS"
+          --console=plain
           --stacktrace
 
       # 各自构建 + upload-artifact，发布阶段统一 download 汇总（artifact 名 apk-<arch>，供 release 用 pattern: apk-* 匹配）。

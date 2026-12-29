@@ -71,7 +71,7 @@ import compose.icons.feathericons.RefreshCw
 import compose.icons.feathericons.Save
 import compose.icons.feathericons.Search
 import compose.icons.feathericons.Server
-import compose.icons.feathericons.Share2
+import compose.icons.feathericons.Wifi
 import compose.icons.feathericons.Shield
 import compose.icons.feathericons.Sliders
 import compose.icons.feathericons.Terminal
@@ -294,7 +294,7 @@ internal fun SettingsMenu(
             )
             SettingsDivider()
             SettingsRow(
-                icon = FeatherIcons.Share2,
+                icon = FeatherIcons.Wifi,
                 iconKey = "settings.proxy",
                 title = stringResource(SettingsSection.Proxy.titleRes),
                 onClick = { onOpen(SettingsSection.Proxy) }

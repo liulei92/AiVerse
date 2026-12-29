@@ -360,7 +360,7 @@ Room：`feature/agent/data/local/database/AgentDatabase.kt` + 各 DAO。迁移�
 | 用途 | 命令 / 位置 |
 | --- | --- |
 | **日常验证（默认）** | 提 PR 自动触发 `.github/workflows/pr-check.yml`；要重跑到 Actions 页手动触发并选分支 |
-| `PR 检查` 执行内容 | 单测 `:app:testUniversalDebugUnitTest`（`UNIT_TEST_SHARDS` 个分片矩阵并行，每片 `-PkoverDisabled=true`）+ 编译冒烟 `:app:assembleUniversalDebug` + Android lint（`workflow_dispatch` 手动触发时才跑，历史 error 暂不阻断）+ 插件 / Web UI 类型检查与生成物对账（`frontend-checks` job）+ 迁移对账 + 插件 / 镜像脚本对账 + `sign` job 重签，最后上传 `app-universal-debug` / `apk-signature-info` / `unit-test-reports-shard-N` / `android-lint-report`；Kover 覆盖率门禁 `koverVerifyUniversalDebug` CI 不跑（需要时本地手动全量执行） |
+| `PR 检查` 执行内容 | 编译冒烟 `:app:assembleUniversalDebug` 与单测 `:app:testUniversalDebugUnitTest` 合并在同一个 `build` job 中复用编译产物执行（单测 `-PtestForks=4 -PkoverDisabled=true`）+ Android lint（`workflow_dispatch` 手动触发时才跑，历史 error 暂不阻断）+ 插件 / Web UI 类型检查与生成物对账（`frontend-checks` job）+ 迁移对账 + 插件 / 镜像脚本对账 + `sign` job 重签，最后上传 `app-universal-debug` / `apk-signature-info` / `unit-test-reports` / `android-lint-report`；Kover 覆盖率门禁 `koverVerifyUniversalDebug` CI 不跑（需要时本地手动全量执行） |
 | 取真机验证包 | 同一次 `PR 检查` run 的 Artifacts → `app-universal-debug`（已用正式版同一套密钥重签 v1+v2+v3；`apk-signature-info` 是 `apksigner verify` 输出） |
 | 本地可选冒烟（仅快速反馈，非闸门） | `./gradlew :app:assembleUniversalDebug`（容器内务必 3GB 堆 + `sh gradlew`） |
 | 本地手动跑单测 / 迁移对账（仅调试） | `./gradlew :app:testUniversalDebugUnitTest`（建议也带 3GB 堆）/ `python3 scripts/check_migrations.py` |

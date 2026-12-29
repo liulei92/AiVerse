@@ -9,9 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ContentCut
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -35,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.aiverse.core.theme.LocalUIDensityTokens
+import com.aiverse.core.theme.ThemeIcon
 import com.aiverse.feature.agent.presentation.BrowseClipboard
 import com.aiverse.feature.agent.presentation.FileTreeNode
 import com.aiverse.feature.plugins.domain.newmodel.PluginUiEntry
@@ -49,6 +47,8 @@ import compose.icons.feathericons.Edit2
 import compose.icons.feathericons.ExternalLink
 import compose.icons.feathericons.FilePlus
 import compose.icons.feathericons.FolderPlus
+import compose.icons.feathericons.Info
+import compose.icons.feathericons.Scissors
 import compose.icons.feathericons.Send
 import compose.icons.feathericons.Trash2
 import compose.icons.feathericons.X
@@ -110,15 +110,26 @@ internal fun ClipboardIndicator(
         onClick = onClear,
         modifier = modifier.size(32.dp)
     ) {
-        Icon(
-            imageVector = if (clipboard.isCut) Icons.Filled.ContentCut else FeatherIcons.Copy,
-            contentDescription = stringResource(
-                if (clipboard.isCut) R.string.file_browser_clipboard_cut
-                else R.string.file_browser_clipboard_copy
-            ),
-            modifier = Modifier.size(16.dp),
-            tint = MaterialTheme.colorScheme.primary
+        val description = stringResource(
+            if (clipboard.isCut) R.string.file_browser_clipboard_cut
+            else R.string.file_browser_clipboard_copy
         )
+        if (clipboard.isCut) {
+            ThemeIcon(
+                key = "file.clipboardCut",
+                imageVector = FeatherIcons.Scissors,
+                contentDescription = description,
+                modifier = Modifier.size(16.dp),
+                tint = MaterialTheme.colorScheme.primary
+            )
+        } else {
+            Icon(
+                imageVector = FeatherIcons.Copy,
+                contentDescription = description,
+                modifier = Modifier.size(16.dp),
+                tint = MaterialTheme.colorScheme.primary
+            )
+        }
     }
 }
 
@@ -306,7 +317,8 @@ internal fun FileTreeActionSheet(
                     onClick = onCopy
                 )
                 SheetActionRow(
-                    icon = Icons.Filled.ContentCut,
+                    icon = FeatherIcons.Scissors,
+                    iconKey = "file.cut",
                     label = stringResource(R.string.common_cut),
                     tint = MaterialTheme.colorScheme.onSurface,
                     onClick = onCut
@@ -326,7 +338,8 @@ internal fun FileTreeActionSheet(
             }
             // 「属性」：常规操作末尾（删除项之后、插件入口之前），根节点也显示。
             SheetActionRow(
-                icon = Icons.Outlined.Info,
+                icon = FeatherIcons.Info,
+                iconKey = "file.properties",
                 label = stringResource(R.string.file_browser_properties),
                 tint = MaterialTheme.colorScheme.onSurface,
                 onClick = onProps
