@@ -39,6 +39,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,6 +75,7 @@ import com.aiverse.core.ui.ChevronRotationStyle
 import com.aiverse.core.ui.ContentWidth
 import com.aiverse.core.ui.ExpandableChevronIcon
 import com.aiverse.core.ui.LucideIcons
+import com.aiverse.feature.agent.domain.model.injectedPromptPreview
 import com.aiverse.feature.agent.presentation.AgentUIMessage
 import com.aiverse.feature.agent.presentation.hasVisibleContent
 import com.aiverse.feature.agent.presentation.MessageRole
@@ -414,25 +416,74 @@ internal fun AgentMessageItem(
                         } else if (isUser) {
                             val bubbleStyle = LocalUserBubbleStyle.current
                             val chatFontSizeSp = LocalChatFontSizeSp.current
+                            // 代发提示词（如展开后的技能模板）：带头部标签，长正文默认折叠为第一段，
+                            // 点「显示提示词 / 隐藏提示词」切换；短正文或单段长文不折叠。
+                            val injectedTitle = message.injectedTitle
+                            val promptPreview = remember(message.id, message.content, injectedTitle) {
+                                if (injectedTitle == null) null else injectedPromptPreview(message.content)
+                            }
+                            var promptOpen by rememberSaveable(message.id) { mutableStateOf(false) }
+                            val userText = if (promptPreview != null && !promptOpen) promptPreview else message.content
                             // 用户消息：右对齐，外观由所选聊天气泡样式决定。
                             // 无气泡（NO_BUBBLE）与助手侧一致：正文直接铺在页面底色上（扁平文档流），不套容器。
+                            val userBubbleTextColor = chatBubbleTextColor(ChatBubbleRole.USER)
                             val userBody: @Composable () -> Unit = {
-                                SelectionContainer {
-                                    CompositionLocalProvider(
-                                        LocalTextSelectionColors provides TextSelectionColors(
-                                            handleColor = MaterialTheme.colorScheme.primary,
-                                            backgroundColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.24f),
-                                        )
-                                    ) {
-                                        Text(
-                                            text = message.content,
-                                            color = chatBubbleTextColor(ChatBubbleRole.USER),
-                                            style = MaterialTheme.typography.bodyMedium.copy(
-                                                fontSize = chatFontSizeSp.sp,
-                                                lineHeight = (chatFontSizeSp + 4).sp
-                                            ),
-                                            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm)
-                                        )
+                                Column(
+                                    modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm)
+                                ) {
+                                    if (injectedTitle != null) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = stringResource(
+                                                    R.string.chat_injected_prompt_label,
+                                                    injectedTitle
+                                                ),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = userBubbleTextColor.copy(alpha = 0.7f),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f, fill = false)
+                                            )
+                                            if (promptPreview != null) {
+                                                Spacer(Modifier.width(t.sm))
+                                                Text(
+                                                    text = stringResource(
+                                                        if (promptOpen) {
+                                                            R.string.chat_hide_prompt
+                                                        } else {
+                                                            R.string.chat_show_prompt
+                                                        }
+                                                    ),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.Medium,
+                                                    color = userBubbleTextColor,
+                                                    modifier = Modifier
+                                                        .clip(RoundedCornerShape(t.rXs))
+                                                        .clickable { promptOpen = !promptOpen }
+                                                        .padding(vertical = 2.dp)
+                                                )
+                                            }
+                                        }
+                                        Spacer(Modifier.height(t.xs))
+                                    }
+                                    SelectionContainer {
+                                        CompositionLocalProvider(
+                                            LocalTextSelectionColors provides TextSelectionColors(
+                                                handleColor = MaterialTheme.colorScheme.primary,
+                                                backgroundColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.24f),
+                                            )
+                                        ) {
+                                            Text(
+                                                text = userText,
+                                                color = userBubbleTextColor,
+                                                style = MaterialTheme.typography.bodyMedium.copy(
+                                                    fontSize = chatFontSizeSp.sp,
+                                                    lineHeight = (chatFontSizeSp + 4).sp
+                                                )
+                                            )
+                                        }
                                     }
                                 }
                             }

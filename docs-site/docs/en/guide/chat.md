@@ -146,6 +146,7 @@ Skills:
 
 -   Every enabled skill can be triggered directly with `/skillname`, and the AI executes that skill's body as this round's instruction; the menu shows a "Skill" marker to the right of skills.
 -   Skills can take arguments, e.g. `/pdf-report a4`: the arguments replace the `$ARGUMENTS` placeholder in the skill's body; when the body has no placeholder, the arguments are appended to the end.
+-   A triggered skill shows in the chat as one message with a `Sent by AiVerse · /skillname args` header. When the body spans more than 4 lines and has paragraph breaks, it collapses to the first paragraph with a `Show prompt` toggle next to the label; short bodies or long bodies without a paragraph break show in full as before. Copying always copies the full body; reverting or editing the message restores `/skillname args` into the input box instead of the whole skill template.
 
 Commands are queued while the AI is busy and execute automatically once it's idle. The command text is shown in the conversation as a user message and enters the context.
 

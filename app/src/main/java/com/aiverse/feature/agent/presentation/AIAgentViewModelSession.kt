@@ -56,6 +56,8 @@ import com.aiverse.feature.settings.data.remote.ModelMetadataService
 import com.aiverse.feature.agent.domain.model.AgentMessage
 import com.aiverse.feature.agent.domain.model.ChatSession
 import com.aiverse.feature.agent.domain.model.CONTEXT_COMPACTION_MARKER
+import com.aiverse.feature.agent.domain.model.injectedRestoreText
+import com.aiverse.feature.agent.domain.model.parseInjectedTitle
 import com.aiverse.feature.agent.domain.model.ReasoningEffort
 import com.aiverse.feature.agent.domain.model.ServiceTier
 import com.aiverse.feature.agent.domain.provider.preferredOnLevel
@@ -332,7 +334,8 @@ import com.aiverse.feature.agent.presentation.run.updateQueuedRequest
         inputAttachments: List<AgentAttachment> = emptyList(),
         isAutoTrigger: Boolean = false,
         persistUserMessage: Boolean = true,
-        targetSessionId: String? = null
+        targetSessionId: String? = null,
+        metaJson: String? = null
     ): Boolean {
         // 选中的插件工作流不具备附件能力时拦截发送：不消费草稿/附件，由调用方保留输入。
         if ((inputAttachments.isNotEmpty() || inputImages.isNotEmpty()) && currentSessionRejectsAttachments()) {
@@ -364,7 +367,8 @@ import com.aiverse.feature.agent.presentation.run.updateQueuedRequest
             inputAttachments = inputAttachments,
             isAutoTrigger = isAutoTrigger,
             persistUserMessage = persistUserMessage,
-            targetSessionId = targetSessionId ?: _currentSessionId.value
+            targetSessionId = targetSessionId ?: _currentSessionId.value,
+            metaJson = metaJson
         )
         return true
     }
@@ -393,19 +397,27 @@ import com.aiverse.feature.agent.presentation.run.updateQueuedRequest
     }
 
     /**
-     * 执行斜杠命令：先把命令文本作为用户消息落库（进入对话上下文），再按类型派发——
-     * 内置命令走本地动作，技能则把其正文作为本轮指令触发 agent 回合。
+     * 执行斜杠命令：先按类型派发——内置命令先把命令文本作为用户消息落库（进入对话上下文）再走本地动作，
+     * 技能则不预落库，只由本轮技能消息（带 `metaJson`）落一条。
      * 执行期间标记为命令占用（防新消息并行执行），结束后接续队列中排队的下一条。
      */
     internal fun AIAgentViewModel.runResolvedCommand(resolved: ResolvedCommand, input: String, sessionId: String) {
         viewModelScope.launch {
             if (!agentRunManager.markCommandStarted(sessionId)) return@launch
             try {
-                messagePersistenceUseCase.persist(sessionId, MessageRole.USER, input)
-                sessionUseCase.touch(sessionId, messagePersistenceUseCase.nextTimestamp())
+                // 技能轮只落一条带 meta 的用户消息（正文是模板，展示折叠、撤销回填 `/skill args`），
+                // 不再额外落 `/skill args` 原文——否则同一轮会出现两条用户消息并把命令重复送给模型。
+                if (resolved !is ResolvedCommand.SkillCommand) {
+                    messagePersistenceUseCase.persist(sessionId, MessageRole.USER, input)
+                    sessionUseCase.touch(sessionId, messagePersistenceUseCase.nextTimestamp())
+                }
                 when (resolved) {
                     is ResolvedCommand.Action -> resolved.handler.execute(this@runResolvedCommand, resolved.args)
-                    is ResolvedCommand.SkillCommand -> runSkill(resolved.skill, resolved.args)
+                    is ResolvedCommand.SkillCommand -> {
+                        val workspace = sessionUseCase.getSessionById(sessionId)?.workspacePath
+                            ?: _currentWorkspace.value
+                        enqueueSkillRequest(resolved.skill, resolved.args, sessionId, workspace)
+                    }
                 }
             } finally {
                 agentRunManager.onCommandFinished(sessionId)
@@ -899,6 +911,9 @@ import com.aiverse.feature.agent.presentation.run.updateQueuedRequest
         val targetMsgEntity = agentMessageDao.getMessageById(messageId) ?: return@launch
         if (targetMsgEntity.isCompactionMarker || targetMsgEntity.isContextSummary) return@launch
         val attachments = targetMsgEntity.toUIMessage().attachments
+        // 代发提示词（如技能模板）撤销时只回填原命令 `/skill args`，不把整段模板塞回输入框。
+        val restoreText = injectedRestoreText(parseInjectedTitle(targetMsgEntity.metaJson))
+            ?: targetMsgEntity.content
 
         var codeRestored = false
         var conversationRewound = false
@@ -911,12 +926,12 @@ import com.aiverse.feature.agent.presentation.run.updateQueuedRequest
                 }
                 messagePersistenceUseCase.rewindConversation(sessionId, targetMsgEntity.timestamp)
                 conversationRewound = true
-                withContext(Dispatchers.Main) { onFillPrompt(targetMsgEntity.content, attachments) }
+                withContext(Dispatchers.Main) { onFillPrompt(restoreText, attachments) }
             }
             RewindOption.RESTORE_CONVERSATION -> {
                 messagePersistenceUseCase.rewindConversation(sessionId, targetMsgEntity.timestamp)
                 conversationRewound = true
-                withContext(Dispatchers.Main) { onFillPrompt(targetMsgEntity.content, attachments) }
+                withContext(Dispatchers.Main) { onFillPrompt(restoreText, attachments) }
             }
             RewindOption.RESTORE_CODE -> {
                 if (checkpoint != null) {

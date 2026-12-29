@@ -3155,6 +3155,9 @@
     <!-- Helper Strings -->
     <string name="container_channel_deleted">通道已删除</string>
     <string name="chat_more_options">更多选项</string>
+    <string name="chat_injected_prompt_label">由 AiVerse 发送 · %1$s</string>
+    <string name="chat_show_prompt">显示提示词</string>
+    <string name="chat_hide_prompt">隐藏提示词</string>
     <string name="chat_action_edit">编辑消息</string>
     <string name="chat_action_copy">复制文本</string>
     <string name="chat_action_favorite">收藏</string>

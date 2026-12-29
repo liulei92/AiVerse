@@ -228,7 +228,9 @@ data class AgentUIMessage(
     /** 插件 chat.message.display 转换后的展示正文；仅覆盖气泡展示，不写回消息原文。 */
     val displayContent: String? = null,
     /** 是否粘住到会话左缘标签栏（#807）。 */
-    val isPinned: Boolean = false
+    val isPinned: Boolean = false,
+    /** 宿主代用户发出的消息的指令名（如技能发信时的 `/skill args`）；普通用户消息为 null。 */
+    val injectedTitle: String? = null
 )
 
 @Immutable
@@ -344,7 +346,9 @@ data class QueuedRequest(
     val inputAttachments: List<AgentAttachment> = emptyList(),
     val isAutoTrigger: Boolean = false,
     /** 是否把本轮用户消息落库；goal 续跑等内部轮次置 false，避免污染会话历史。 */
-    val persistUserMessage: Boolean = true
+    val persistUserMessage: Boolean = true,
+    /** 代发消息的元数据（JSON，见 [com.aiverse.feature.agent.domain.model.injectedMetaJson]），随队列项保留到落库。 */
+    val metaJson: String? = null
 )
 
 /** 会话级持续目标（goal）的 UI 快照：文本、状态与已续跑轮数。 */

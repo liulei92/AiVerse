@@ -49,6 +49,7 @@ data class PendingNotification(
     val runIndex: Int? = null,
     val changedFileCount: Int? = null,
     val userMessageId: String? = null,
+    val metaJson: String? = null,
     val seq: Long = 0
 )
 

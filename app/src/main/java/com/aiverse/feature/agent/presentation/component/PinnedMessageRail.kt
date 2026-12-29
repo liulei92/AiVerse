@@ -100,14 +100,23 @@ internal fun PinnedMessageRail(
             verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             pins.forEachIndexed { index, message ->
-                val label = remember(message.content, message.attachments, imageLabel, attachmentLabel) {
-                    pinnedTagLabel(
-                        content = message.content,
-                        attachments = message.attachments,
-                        imageLabel = imageLabel,
-                        attachmentLabel = attachmentLabel,
-                        fallbackLabel = fallbackLabel
-                    )
+                val label = remember(
+                    message.content,
+                    message.attachments,
+                    message.injectedTitle,
+                    imageLabel,
+                    attachmentLabel
+                ) {
+                    // 代发提示词（技能模板）用命令名做标签（与原标签同样取前 2 字），不用模板首行。
+                    message.injectedTitle?.takeIf { it.startsWith("/") }
+                        ?.removePrefix("/")?.take(2)?.takeIf { it.isNotBlank() }
+                        ?: pinnedTagLabel(
+                            content = message.content,
+                            attachments = message.attachments,
+                            imageLabel = imageLabel,
+                            attachmentLabel = attachmentLabel,
+                            fallbackLabel = fallbackLabel
+                        )
                 }
                 PinnedTag(
                     label = label,

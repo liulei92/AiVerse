@@ -1,7 +1,6 @@
 package com.aiverse.feature.agent.domain.command
 
 import androidx.annotation.StringRes
-import com.aiverse.feature.agent.domain.skill.Skill
 
 /** 提示型命令正文里的参数占位符。 */
 internal const val ARGUMENTS_PLACEHOLDER = "\$ARGUMENTS"
@@ -77,9 +76,6 @@ interface SlashCommandContext {
 
     /** /help —— 触发一次 agent 回合，智能检索官网文档并附来源回答；[prompt] 为指令正文。 */
     fun showHelp(prompt: String)
-
-    /** 技能触发：把 [skill] 正文作为本轮指令执行，[args] 为附加参数。 */
-    fun runSkill(skill: Skill, args: String)
 
     /**
      * /goal —— 管理当前会话的持续目标。[rawArgs] 为命令名之后的原始文本：

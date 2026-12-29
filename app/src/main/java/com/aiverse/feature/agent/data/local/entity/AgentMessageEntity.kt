@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.aiverse.feature.agent.domain.command.TASK_RESULT_CARD_PREFIX
+import com.aiverse.feature.agent.domain.model.parseInjectedTitle
 import com.aiverse.feature.agent.domain.command.decodeTaskResultCard
 import com.aiverse.feature.agent.presentation.AgentAttachment
 import com.aiverse.feature.agent.presentation.BACKGROUND_NOTIFICATION_PREFIX
@@ -63,7 +64,9 @@ data class AgentMessageEntity(
     val generationMillis: Int? = null,
     /** 是否粘住到会话左缘标签栏（#807）。同样追加在末尾，避免影响备份按位置映射。 */
     @ColumnInfo(defaultValue = "0")
-    val isPinned: Boolean = false
+    val isPinned: Boolean = false,
+    /** 仅 USER 行：宿主代发消息的元数据（JSON），如技能展开后记下的 `/skill args`。同样只能追加在末尾。 */
+    val metaJson: String? = null
 ) {
     fun toUIMessage(): AgentUIMessage = toUiRow().toUIMessage()
 
@@ -84,7 +87,8 @@ data class AgentMessageEntity(
         cachedInputTokens = cachedInputTokens,
         ttfbMillis = ttfbMillis,
         generationMillis = generationMillis,
-        isPinned = isPinned
+        isPinned = isPinned,
+        metaJson = metaJson
     )
 }
 
@@ -109,7 +113,8 @@ data class AgentMessageUiRow(
     val cachedInputTokens: Int = 0,
     val ttfbMillis: Int? = null,
     val generationMillis: Int? = null,
-    val isPinned: Boolean = false
+    val isPinned: Boolean = false,
+    val metaJson: String? = null
 ) {
     fun toUIMessage(): AgentUIMessage {
         val roleEnum = MessageRole.valueOf(role)
@@ -138,7 +143,8 @@ data class AgentMessageUiRow(
             cachedInputTokens = cachedInputTokens,
             ttfbMillis = ttfbMillis,
             generationMillis = generationMillis,
-            isPinned = isPinned
+            isPinned = isPinned,
+            injectedTitle = parseInjectedTitle(metaJson)
         )
     }
 }

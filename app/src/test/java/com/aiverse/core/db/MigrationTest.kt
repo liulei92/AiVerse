@@ -143,4 +143,25 @@ class MigrationTest {
             columns.containsKey("serviceTier") && columns["serviceTier"] == "'STANDARD'"
         )
     }
+
+    @Test
+    fun migrate_77_to_78_adds_agent_message_meta() {
+        helper.createDatabase(dbName, 77).close()
+
+        val db = Room.databaseBuilder(context, AgentDatabase::class.java, dbName)
+            .addMigrations(*MigrationLoader.loadMigrations(context))
+            .build()
+        val columns = mutableSetOf<String>()
+        db.openHelper.writableDatabase
+            .query("PRAGMA table_info(`agent_messages`)")
+            .use { cursor ->
+                while (cursor.moveToNext()) columns += cursor.getString(1)
+            }
+        db.close()
+
+        assertTrue(
+            "迁移 78 应为 agent_messages 增加 metaJson 列，实际列：$columns",
+            columns.contains("metaJson")
+        )
+    }
 }

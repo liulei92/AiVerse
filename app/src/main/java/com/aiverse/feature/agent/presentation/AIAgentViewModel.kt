@@ -114,7 +114,6 @@ import com.aiverse.feature.agent.domain.command.SlashCommandRegistry.ResolvedCom
 import com.aiverse.feature.agent.domain.command.SlashNavTarget
 import com.aiverse.feature.agent.domain.mention.FileMentionRepository
 import com.aiverse.feature.agent.domain.mention.FileMentionState
-import com.aiverse.feature.agent.domain.skill.Skill
 import com.aiverse.feature.agent.presentation.notification.AgentLiveNotificationManager
 import com.aiverse.feature.agent.presentation.notification.AgentApprovalNotificationManager
 import com.aiverse.feature.agent.presentation.run.AgentRunManager
@@ -1483,9 +1482,6 @@ class AIAgentViewModel @Inject constructor(
 
     /** /help —— 触发 agent 回合，智能检索官网文档并附来源回答。 */
     override fun showHelp(prompt: String) { showHelpImpl(prompt) }
-
-    /** 技能触发 —— 把技能正文作为本轮指令执行。 */
-    override fun runSkill(skill: Skill, args: String) { runSkillImpl(skill, args) }
 
     /** /usage —— 以 Markdown 表格输出今日与累计的调用次数、token 用量与预估费用。 */
     override fun showUsage() { showUsageImpl() }

@@ -122,7 +122,8 @@ import javax.inject.Singleton
         isAutoTrigger: Boolean = false,
         persistUserMessage: Boolean = true,
         targetSessionId: String? = null,
-        messageId: String? = null
+        messageId: String? = null,
+        metaJson: String? = null
     ) {
         val sid = targetSessionId ?: return
         val started = executeAgentRequestStream(
@@ -136,7 +137,8 @@ import javax.inject.Singleton
             targetSessionId = sid,
             isAutoTrigger = isAutoTrigger,
             persistUserMessage = persistUserMessage,
-            messageId = messageId
+            messageId = messageId,
+            metaJson = metaJson
         )
         if (started != null) return
         run {
@@ -150,7 +152,8 @@ import javax.inject.Singleton
                 inputImages = inputImages,
                 inputAttachments = inputAttachments,
                 isAutoTrigger = isAutoTrigger,
-                persistUserMessage = persistUserMessage
+                persistUserMessage = persistUserMessage,
+                metaJson = metaJson
             )
             val currentList = _queuedRequests.value[sid] ?: emptyList()
             _queuedRequests.update { it + (sid to (currentList + req)) }
@@ -189,7 +192,7 @@ import javax.inject.Singleton
         _queuedRequests.update { it + (
             sessionId to queue.map { req ->
                 if (req.id != id) req
-                else req.copy(request = text, modelRequest = syncQueuedModelRequest(req, text))
+                else req.copy(request = text, modelRequest = syncQueuedModelRequest(req, text), metaJson = null)
             }
             ) }
         publishQueueChanged(sessionId)
@@ -215,7 +218,8 @@ import javax.inject.Singleton
             title = "",
             outcome = NotificationOutcome.COMPLETED,
             message = req.request,
-            userMessageId = req.id
+            userMessageId = req.id,
+            metaJson = req.metaJson
         )
         val job = sessionJobs[sessionId]?.takeIf {
             it.isActive && !it.isCompleted && canInterruptPureTextStreaming(sessionId)
@@ -295,7 +299,8 @@ import javax.inject.Singleton
             targetSessionId = sessionId,
             isAutoTrigger = next.isAutoTrigger,
             persistUserMessage = next.persistUserMessage,
-            messageId = next.id
+            messageId = next.id,
+            metaJson = next.metaJson
         ) ?: return
         _queuedRequests.update { it + (
             sessionId to queue.filterNot { it.id == next.id }

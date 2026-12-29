@@ -155,7 +155,8 @@ import javax.inject.Singleton
         persistUserMessage: Boolean = true,
         skipTitleUpdate: Boolean = false,
         notificationSeqs: List<Long> = emptyList(),
-        messageId: String? = null
+        messageId: String? = null,
+        metaJson: String? = null
     ): Job? {
         val sessionId = targetSessionId ?: return null
         val runToken = Any()
@@ -226,12 +227,14 @@ import javax.inject.Singleton
             } else if (!isAutoTrigger) {
                 if (notificationSeqs.isEmpty()) {
                     messagePersistenceUseCase.persist(
-                        sessionId, MessageRole.USER, request, id = userMsgId, attachments = inputAttachments
+                        sessionId, MessageRole.USER, request, id = userMsgId, attachments = inputAttachments,
+                        metaJson = metaJson
                     )
                 } else {
                     withContext(kotlinx.coroutines.NonCancellable) {
                         messagePersistenceUseCase.persist(
-                            sessionId, MessageRole.USER, request, id = userMsgId, attachments = inputAttachments
+                            sessionId, MessageRole.USER, request, id = userMsgId, attachments = inputAttachments,
+                            metaJson = metaJson
                         )
                         agentNotificationCenter.ack(sessionId, notificationSeqs)
                     }
@@ -249,7 +252,8 @@ import javax.inject.Singleton
                 }
             } else {
                 messagePersistenceUseCase.persist(
-                    sessionId, MessageRole.USER, modelRequest, id = userMsgId, attachments = inputAttachments
+                    sessionId, MessageRole.USER, modelRequest, id = userMsgId, attachments = inputAttachments,
+                    metaJson = metaJson
                 )
             }
             messagePersistenceUseCase.invalidateHistory(sessionId)

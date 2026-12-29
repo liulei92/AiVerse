@@ -139,6 +139,7 @@ import com.aiverse.feature.agent.presentation.hasVisibleContent
 import com.aiverse.feature.agent.presentation.StreamingAssistantMessage
 import com.aiverse.feature.agent.presentation.component.LocalChatFileAccess
 import com.aiverse.feature.agent.domain.model.Role
+import com.aiverse.feature.agent.domain.model.injectedRestoreText
 import com.aiverse.feature.agent.domain.model.ReasoningEffort
 import com.aiverse.feature.agent.presentation.RoleSwitcherViewModel
 import com.aiverse.feature.agent.domain.model.InstalledApp
@@ -2871,7 +2872,7 @@ fun AIChatPanel(
             targetRewindMessageId?.let { targetId ->
                 val targetMsg = messages.find { it.id == targetId }
                 RewindOptionsBottomSheet(
-                    promptSnippet = targetMsg?.content ?: "",
+                    promptSnippet = targetMsg?.let { injectedRestoreText(it.injectedTitle) ?: it.content } ?: "",
                     onOptionSelected = { option ->
                         viewModel.executeRewindOption(targetId, option) { text, attachments ->
                             viewModel.updateInputDraft(text)
@@ -2993,7 +2994,7 @@ fun AIChatPanel(
 
             editingMessage?.let { message ->
                 EditMessageDialog(
-                    initialText = message.content,
+                    initialText = injectedRestoreText(message.injectedTitle) ?: message.content,
                     onDismiss = { editingMessage = null },
                     onConfirm = { newContent ->
                         viewModel.updateMessageContent(message.id, newContent)

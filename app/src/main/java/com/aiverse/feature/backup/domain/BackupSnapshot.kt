@@ -433,7 +433,9 @@ data class AgentMessageDto(
     /** 首内容块到调用结束的生成时长；用于恢复后展示历史均速。 */
     val generationMillis: Int? = null,
     /** 是否粘住到会话左缘标签栏（#807）；旧备份无此字段默认 false。 */
-    val isPinned: Boolean = false
+    val isPinned: Boolean = false,
+    /** 代发提示词元数据（如 `/skill args`）；旧备份无此字段默认 null，按普通消息展示。 */
+    val metaJson: String? = null
 )
 
 @Serializable

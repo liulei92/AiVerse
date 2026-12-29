@@ -249,13 +249,15 @@ private fun MessageTimelineRow(
         )
     }
     val roleLabel = stringResource(roleLabelRes)
-    val preview = remember(message.id, message.content) {
-        message.content.lineSequence()
-            .firstOrNull { it.isNotBlank() }
-            ?.trim()
-            ?.take(120)
-            ?: message.toolName
-            ?: ""
+    val preview = remember(message.id, message.content, message.injectedTitle) {
+        // 代发提示词（技能模板）用头部标签展示，不抽模板首行。
+        message.injectedTitle?.takeIf { it.startsWith("/") }?.take(120)
+            ?: message.content.lineSequence()
+                .firstOrNull { it.isNotBlank() }
+                ?.trim()
+                ?.take(120)
+                ?: message.toolName
+                ?: ""
     }
     // 预览正文（空则退化为角色名）。带关键词时把命中片段标为主题色加粗。
     val basePreview = preview.ifEmpty { roleLabel }
