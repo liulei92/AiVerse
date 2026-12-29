@@ -118,11 +118,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aiverse.core.ui.ChevronRotationStyle
 import com.aiverse.core.ui.ExpandableChevronIcon
 import compose.icons.FeatherIcons
-import compose.icons.feathericons.Bookmark
 import compose.icons.feathericons.Download
 import compose.icons.feathericons.Globe
 import compose.icons.feathericons.Plus
 import compose.icons.feathericons.Settings
+import compose.icons.feathericons.Star
 import compose.icons.feathericons.Trash2
 import compose.icons.feathericons.X
 import androidx.compose.ui.res.stringResource
@@ -595,7 +595,7 @@ fun ChatDrawerContent(
             SettingsDivider()
             if (onOpenFavorites != null) {
                 SettingsRow(
-                    icon = FeatherIcons.Bookmark,
+                    icon = FeatherIcons.Star,
                     title = stringResource(R.string.favorites_title),
                     onClick = onOpenFavorites
                 )

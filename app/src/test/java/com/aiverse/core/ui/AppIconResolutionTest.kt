@@ -7,7 +7,17 @@ import com.aiverse.core.theme.ThemeIconEntry
 import com.aiverse.core.theme.ThemeIconSet
 import com.aiverse.core.theme.ThemePackAssetReader
 import compose.icons.FeatherIcons
+import compose.icons.feathericons.Activity
+import compose.icons.feathericons.ArrowDown
+import compose.icons.feathericons.ArrowUp
+import compose.icons.feathericons.CheckCircle
+import compose.icons.feathericons.Edit3
+import compose.icons.feathericons.Globe
+import compose.icons.feathericons.Menu
+import compose.icons.feathericons.MessageSquare
+import compose.icons.feathericons.PlayCircle
 import compose.icons.feathericons.Search
+import compose.icons.feathericons.Star
 import compose.icons.feathericons.Trash2
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -54,5 +64,19 @@ class AppIconResolutionTest {
             viewportHeight = 24f
         ).build()
         assertNull(themeGlyphId(custom))
+    }
+
+    @Test
+    fun themeCoveredActionIconsResolveToFeatherGlyphNames() {
+        assertEquals("activity", themeGlyphId(FeatherIcons.Activity))
+        assertEquals("arrow-down", themeGlyphId(FeatherIcons.ArrowDown))
+        assertEquals("arrow-up", themeGlyphId(FeatherIcons.ArrowUp))
+        assertEquals("check-circle", themeGlyphId(FeatherIcons.CheckCircle))
+        assertEquals("edit-3", themeGlyphId(FeatherIcons.Edit3))
+        assertEquals("globe", themeGlyphId(FeatherIcons.Globe))
+        assertEquals("menu", themeGlyphId(FeatherIcons.Menu))
+        assertEquals("message-square", themeGlyphId(FeatherIcons.MessageSquare))
+        assertEquals("play-circle", themeGlyphId(FeatherIcons.PlayCircle))
+        assertEquals("star", themeGlyphId(FeatherIcons.Star))
     }
 }

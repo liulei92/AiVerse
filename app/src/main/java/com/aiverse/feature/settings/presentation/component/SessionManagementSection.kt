@@ -72,6 +72,8 @@ import com.aiverse.feature.settings.presentation.SessionScopeFilter
 import com.aiverse.feature.settings.presentation.WorkspaceBucket
 import com.aiverse.feature.settings.presentation.WorkspaceBucketSource
 import compose.icons.FeatherIcons
+import compose.icons.feathericons.ArrowDown
+import compose.icons.feathericons.ArrowUp
 import compose.icons.feathericons.ChevronRight
 import compose.icons.feathericons.Copy
 import compose.icons.feathericons.Download
@@ -83,8 +85,6 @@ import compose.icons.feathericons.Trash2
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.PushPin
 import com.aiverse.feature.agent.presentation.deleteSessions
 import com.aiverse.feature.agent.presentation.exportSession
 import com.aiverse.feature.agent.presentation.renameSession
@@ -782,7 +782,7 @@ private fun ManagedSessionCard(
                 }
                 isPinned -> {
                     Icon(
-                        imageVector = Icons.Outlined.PushPin,
+                        imageVector = FeatherIcons.ArrowUp,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(14.dp)
@@ -891,7 +891,7 @@ private fun ManagedSessionActionSheet(
                 )
             }
             SessionActionSheetItem(
-                icon = Icons.Outlined.PushPin,
+                icon = if (session.isPinned) FeatherIcons.ArrowDown else FeatherIcons.ArrowUp,
                 text = stringResource(
                     if (session.isPinned) R.string.chat_unpin_session else R.string.chat_pin_session
                 ),

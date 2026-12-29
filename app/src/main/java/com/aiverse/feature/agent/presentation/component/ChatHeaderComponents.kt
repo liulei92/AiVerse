@@ -125,7 +125,8 @@ import com.aiverse.feature.settings.domain.model.ModelMetadata
 import compose.icons.FeatherIcons
 import compose.icons.feathericons.MoreHorizontal
 import compose.icons.feathericons.GitBranch
-import compose.icons.feathericons.MessageCircle
+import compose.icons.feathericons.Menu
+import compose.icons.feathericons.MessageSquare
 import compose.icons.feathericons.Plus
 import coil.compose.AsyncImage
 import compose.icons.feathericons.Terminal
@@ -462,7 +463,7 @@ private fun RoleSwitcherPill(
     }
 }
 
-/** 顶栏侧栏开关：两条错位横杠（一长一短错开）自绘图形，替代三横线汉堡，图形约 20dp、触摸区 40dp。 */
+/** 顶栏侧栏开关：统一走主题图标入口，位置键 `chat.menu`，未覆盖时回落到 Feather Menu，图形约 20dp、触摸区 36dp。 */
 @Composable
 private fun HeaderMenuBarsButton(
     onClick: () -> Unit,
@@ -475,30 +476,16 @@ private fun HeaderMenuBarsButton(
         modifier = modifier
             .size(t.scale(36))
             .clip(RoundedCornerShape(t.buttonCorner))
-            .clickable(onClick = onClick)
-            .semantics { this.contentDescription = contentDescription },
+            .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Canvas(modifier = Modifier.size(t.scale(20))) {
-            val stroke = t.scale(2).toPx()
-            val cap = StrokeCap.Round
-            // 长横杠：居中偏左，靠上。
-            drawLine(
-                color = tint,
-                start = androidx.compose.ui.geometry.Offset(size.width * 0.12f, size.height * 0.32f),
-                end = androidx.compose.ui.geometry.Offset(size.width * 0.88f, size.height * 0.32f),
-                strokeWidth = stroke,
-                cap = cap
-            )
-            // 短横杠：左端内收、靠下，与长杠错位。
-            drawLine(
-                color = tint,
-                start = androidx.compose.ui.geometry.Offset(size.width * 0.30f, size.height * 0.68f),
-                end = androidx.compose.ui.geometry.Offset(size.width * 0.82f, size.height * 0.68f),
-                strokeWidth = stroke,
-                cap = cap
-            )
-        }
+        ThemeIcon(
+            key = "chat.menu",
+            imageVector = FeatherIcons.Menu,
+            contentDescription = contentDescription,
+            tint = tint,
+            modifier = Modifier.size(t.scale(20))
+        )
     }
 }
 
@@ -531,7 +518,7 @@ private fun HeaderOverflowMenu(
         )
         AppMenuItem(
             label = stringResource(R.string.chat_message_navigation),
-            icon = FeatherIcons.MessageCircle,
+            icon = FeatherIcons.MessageSquare,
             onClick = {
                 menuExpanded = false
                 onOpenMessageTimeline()

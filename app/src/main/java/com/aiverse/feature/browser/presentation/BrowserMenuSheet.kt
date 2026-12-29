@@ -40,10 +40,10 @@ import com.aiverse.feature.settings.presentation.component.SettingsGroup
 import com.aiverse.feature.settings.presentation.component.SettingsRow
 import compose.icons.FeatherIcons
 import compose.icons.feathericons.ArrowLeft
-import compose.icons.feathericons.Bookmark
 import compose.icons.feathericons.Camera
 import compose.icons.feathericons.Check
 import compose.icons.feathericons.Clock
+import compose.icons.feathericons.Star
 import compose.icons.feathericons.Code
 import compose.icons.feathericons.Globe
 import compose.icons.feathericons.Monitor
@@ -206,7 +206,7 @@ internal fun BrowserMenuSheet(
 
                         // 5. 书签 - 点击展开二级书签列表
                         SettingsRow(
-                            icon = FeatherIcons.Bookmark,
+                            icon = FeatherIcons.Star,
                             title = stringResource(R.string.browser_bookmarks_title),
                             trailing = {
                                 Text(

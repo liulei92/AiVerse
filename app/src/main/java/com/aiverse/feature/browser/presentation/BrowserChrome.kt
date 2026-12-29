@@ -75,10 +75,10 @@ import com.aiverse.feature.agent.domain.tool.browser.BrowserSslWarning
 import com.aiverse.feature.agent.domain.tool.browser.BrowserTabState
 import compose.icons.FeatherIcons
 import compose.icons.feathericons.ArrowLeft
-import compose.icons.feathericons.Bookmark
 import compose.icons.feathericons.ChevronLeft
 import compose.icons.feathericons.ChevronRight
 import compose.icons.feathericons.Globe
+import compose.icons.feathericons.Star
 import compose.icons.feathericons.Menu
 import compose.icons.feathericons.Plus
 import compose.icons.feathericons.RefreshCw
@@ -437,7 +437,7 @@ internal fun BrowserBookmarkItemRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = FeatherIcons.Bookmark,
+                imageVector = FeatherIcons.Star,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp)

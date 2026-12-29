@@ -31,10 +31,10 @@ import com.aiverse.feature.agent.presentation.AgentUIMessage
 import com.aiverse.feature.agent.presentation.MessageRole
 import com.aiverse.feature.agent.presentation.hasVisibleContent
 import compose.icons.FeatherIcons
-import compose.icons.feathericons.Bookmark
 import compose.icons.feathericons.Copy
 import compose.icons.feathericons.Download
 import compose.icons.feathericons.Edit2
+import compose.icons.feathericons.Star
 import compose.icons.feathericons.GitBranch
 import compose.icons.feathericons.MessageSquare
 import compose.icons.feathericons.Share2
@@ -162,7 +162,7 @@ internal fun MessageActionsBottomSheet(
 
                 // 收藏消息内容
                 MessageActionItem(
-                    icon = FeatherIcons.Bookmark,
+                    icon = FeatherIcons.Star,
                     title = stringResource(R.string.chat_action_favorite),
                     onClick = {
                         onDismiss()

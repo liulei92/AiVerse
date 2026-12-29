@@ -36,7 +36,6 @@ import com.aiverse.feature.plugins.presentation.resolvePluginBuiltinIcon
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.ContentPaste
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material3.CircularProgressIndicator
 import com.aiverse.core.ui.AppIcon as Icon
 import androidx.compose.material3.IconButton
@@ -122,6 +121,7 @@ import com.aiverse.feature.workspace.presentation.WorkspaceViewModel
 import com.aiverse.feature.workspace.presentation.component.WorkspaceIconButton
 import compose.icons.FeatherIcons
 import compose.icons.feathericons.Check
+import compose.icons.feathericons.Edit3
 import compose.icons.feathericons.RotateCcw
 import compose.icons.feathericons.Maximize
 import compose.icons.feathericons.Box
@@ -1398,7 +1398,7 @@ internal fun ChatInputBar(
                             }
                             if (restoreAlpha < 1f) {
                                 Icon(
-                                    Icons.Default.AutoAwesome,
+                                    FeatherIcons.Edit3,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier
@@ -1435,7 +1435,7 @@ internal fun ChatInputBar(
                                                 }
                                             )
                                             RestoreMenuRow(
-                                                icon = Icons.Default.AutoAwesome,
+                                                icon = FeatherIcons.Edit3,
                                                 label = stringResource(R.string.chat_optimize_continue),
                                                 enabled = value.isNotBlank(),
                                                 onClick = {
