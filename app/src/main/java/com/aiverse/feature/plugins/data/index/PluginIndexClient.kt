@@ -153,7 +153,7 @@ class NoMatchingReleaseException(message: String) : IOException(message)
  * 此处再克隆一份独立超时与关闭缓存，避免互相影响。
  *
  * 索引、包下载与仓库查询的镜像前缀都从 [PluginStoreSettingsRepository] 读取（与插件商店设置一致）：
- * 默认直连；用户填了镜像就先走镜像、失败再直连。
+ * 默认走内置镜像前缀，用户填了自定义镜像就优先走用户镜像、失败再直连。
  * 索引也走镜像，但代理常把错误页以 200 返回，因此每个候选地址都要解析成功才算命中。
  */
 @Singleton
@@ -330,8 +330,7 @@ class PluginIndexClient @Inject constructor(
         listOf(url) + mirrorCandidates(url).filter { it != url }
 
     private suspend fun mirrorCandidates(url: String): List<String> {
-        // 默认直连；用户填了镜像就先走用户镜像、失败再直连。
-        // 不内置公共镜像——多一次转发就多 1–2 秒，还会盖掉用户自己的选择。
+        // 默认使用内置镜像前缀；用户填了自定义镜像就先走用户镜像、失败再直连。
         // 镜像只代理 GitHub 托管的地址：自建来源（任意域名）原样直连，避免无意义的一次 403。
         if (!isGitHubHosted(url)) return listOf(url)
         val mirror = storeSettingsRepository.downloadMirror.first()

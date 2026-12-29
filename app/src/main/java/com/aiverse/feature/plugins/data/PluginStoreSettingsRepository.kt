@@ -21,15 +21,15 @@ private val Context.pluginStoreSettingsDataStore by preferencesDataStore(
 /**
  * 插件商店的通用设置。
  * 镜像加速地址是 URL 前缀，只作用于 GitHub 托管的索引与插件包；
- * 默认直连（空串），用户填了自己的镜像前缀才优先走镜像。
+ * 默认使用内置加速前缀，用户填了自己的镜像则保留用户值。
  */
 @Singleton
 class PluginStoreSettingsRepository @Inject constructor(
     @param:ApplicationContext private val context: Context
 ) {
-    /** 默认直连；填了才用用户自己的镜像。旧版内置的 gh-proxy.xyz 地址自动忽略。 */
+    /** 没有自定义值时使用默认镜像；旧版内置的 gh-proxy.xyz 地址按未设置处理。 */
     val downloadMirror: Flow<String> = context.pluginStoreSettingsDataStore.data.map {
-        sanitizeMirror(it[KEY])
+        resolveMirror(it[KEY])
     }
 
     /** 是否在启动时检查插件更新并在会话页展示提示条；默认开启。 */
@@ -50,32 +50,34 @@ class PluginStoreSettingsRepository @Inject constructor(
         context.pluginStoreSettingsDataStore.edit { it[UPDATE_NOTIFY_KEY] = enabled }
     }
 
-    /** 只接受 http(s) 前缀；空白表示直连，非法输入直接忽略。 */
+    /** 只接受 http(s) 前缀；空白恢复默认镜像，非法输入直接忽略。 */
     suspend fun setDownloadMirror(url: String) {
         val text = url.trim()
         if (text.isNotEmpty() && !isValidMirror(text)) return
-        context.pluginStoreSettingsDataStore.edit { it[KEY] = sanitizeMirror(text) }
+        context.pluginStoreSettingsDataStore.edit { it[KEY] = resolveMirror(text) }
     }
 
-    /** 只接受 http(s) 前缀；空白表示关闭加速。供 UI 侧校验输入。 */
+    /** 只接受 http(s) 前缀；供 UI 侧校验输入。 */
     fun isValidMirror(url: String): Boolean {
         val uri = runCatching { URI(url) }.getOrNull() ?: return false
         return (uri.scheme == "https" || uri.scheme == "http") && uri.host != null && uri.userInfo == null
     }
 
     companion object {
-        /** 默认值：空串，直连 GitHub。 */
-        const val DEFAULT_DOWNLOAD_MIRROR = ""
+        /** 默认镜像前缀；未设置或仍为已下线旧内置地址时使用。 */
+        const val DEFAULT_DOWNLOAD_MIRROR = "https://v6.gh-proxy.org/"
 
-        /** 旧版内置镜像主机，已下线；历史设置里若仍残留该地址则按直连处理。 */
+        /** 旧版内置镜像主机，已下线；历史设置里若仍残留该地址则按未设置处理。 */
         private const val RETIRED_MIRROR_HOST = "gh-proxy.xyz"
 
-        /** 过滤已下线的内置镜像地址，其余内容原样保留。 */
-        private fun sanitizeMirror(value: String?): String {
+        /** 已填写的自定义镜像原样保留；未设置、空白或已下线旧域名回落到默认镜像。 */
+        internal fun resolveMirror(value: String?): String {
             val text = value?.trim().orEmpty()
-            if (text.isEmpty()) return ""
+            if (text.isEmpty()) return DEFAULT_DOWNLOAD_MIRROR
             val host = runCatching { URI(text).host }.getOrNull()?.lowercase().orEmpty()
-            if (host == RETIRED_MIRROR_HOST || host.endsWith(".$RETIRED_MIRROR_HOST")) return ""
+            if (host == RETIRED_MIRROR_HOST || host.endsWith(".$RETIRED_MIRROR_HOST")) {
+                return DEFAULT_DOWNLOAD_MIRROR
+            }
             return text
         }
 
