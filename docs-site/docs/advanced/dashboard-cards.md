@@ -402,7 +402,7 @@ AIVERSE_KEY_ACCOUNT_ID=<当前 API Key>。
   | 属性 | 类型 | 默认值 | 说明 |
   | :--- | :--- | :--- | :--- |
   | `type` | String | 固定 `"Image"` | - |
-  | `icon` | String | `null` | 内置图标名，取 App 自带的 Feather 图标全集（286 个，如 `external-link`、`copy`、`help-circle`、`clock`、`database`、`bar-chart-2`、`activity`、`trash`、`store`、`terminal`）。不区分大小写、下划线与连字符，`BarChart2`、`barChart` 与 `bar-chart-2` 等价 |
+  | `icon` | String | `null` | 内置图标名，取 App 自带的 Feather 及 Lucide 补充图标（共 296 个，如 `external-link`、`copy`、`help-circle`、`clock`、`database`、`bar-chart-2`、`activity`、`trash`、`store`、`terminal`、`pin`、`sparkles`、`octagon-alert`）。不区分大小写、下划线与连字符，`BarChart2`、`barChart` 与 `bar-chart-2` 等价 |
   | `path` | String | `null` | 自定义图标：SVG path 的 `d` 字符串，按 `viewBox` 等比缩放后用 `color` 填充，适合插件自带 logo |
   | `viewBox` | Number / String | `24` | `path` 的视口，正方形传边长，非正方形传 `"0 0 48 32"` |
   | `size` | Int | `16` | 图标边长（dp）；非正方形 `viewBox` 以较长边为准等比缩放 |

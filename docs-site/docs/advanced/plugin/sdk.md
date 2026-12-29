@@ -25,7 +25,7 @@ npm run sync:hook-events            # 按 HookEventSpec 同步 schema 与 hooks 
 npm run check:manifests             # 示例清单 ↔ schema
 ```
 
-`plugins/create-aicode-plugin/` 是官方脚手架与内置模板（最小 TypeScript + Vue 项目），`plugins/schema/plugin.schema.json` 供编辑器校验 `plugin.json`，`plugins/page-sdk/` 是宿主页面桥 `/__aicode/aicode.js`、组件库（`@jieapi/plugin-sdk/ui`）与页面类型声明的源码，修改后运行 `npm run build:page-sdk` 重新生成到 `app/src/main/assets/plugin-ui/`、`plugins/sdk/dist/ui/` 与 `plugins/sdk/types/`。
+`plugins/create-aicode-plugin/` 是官方脚手架与内置模板（最小 TypeScript + Vue 项目），`plugins/schema/plugin.schema.json` 供编辑器校验 `plugin.json`，`plugins/page-sdk/` 是宿主页面桥 `/__aicode/aicode.js`、组件库（`@jieapi/plugin-sdk/ui`）与页面类型声明的源码，修改后运行 `npm run build:page-sdk` 重新生成 App 内置页面资源、SDK UI 产物与类型声明。
 
 ### SDK `@jieapi/plugin-sdk`
 

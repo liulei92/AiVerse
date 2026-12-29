@@ -52,9 +52,9 @@ Return value determines transport:
 - Important: on the binary path the host consumes only stream event chunks and ignores `STREAM_END.meta.result`. Async generators must therefore explicitly `yield { type: "turn.completed", workflowState: ... }` or another terminal event instead of relying on `return`.
 - If a stream breaks or times out with `PLUGIN_IPC_UNAVAILABLE`, `PLUGIN_IPC_NOT_CONNECTED`, or `PLUGIN_IPC_CLOSED`, the host automatically falls back to the event-bus path. See [Workflows](/en/advanced/plugin/workflows).
 
-## Host-side new invocation methods (source-internal)
+## Host-side invocation limits
 
-`PluginRuntimeManager` adds: `invokeBinary(pluginId, version, runtime, handler, args, payload, method="backend.invoke", timeoutMs=120_000)`, `uploadBinary(...)` (default 120 seconds), `openBinaryStream(...)` (default 120 seconds), and `invokeWorkflow(...)` / `openWorkflowStream(...)` (30 minutes). These call plugin handlers by `method` + `params.handler`; the SDK allows seven methods: `tool.invoke`, `hook.invoke`, `ui.invoke`, `dashboard.invoke`, `backend.invoke`, `workflow.invoke`, and `sessions.invoke`.
+The host calls plugin handlers by `method` + `params.handler`: binary file calls default to a 120-second timeout, and workflow streaming calls default to a 30-minute timeout. The SDK allows seven methods: `tool.invoke`, `hook.invoke`, `ui.invoke`, `dashboard.invoke`, `backend.invoke`, `workflow.invoke`, and `sessions.invoke`.
 
 ## SDK helpers and environment
 

@@ -1,10 +1,10 @@
 ---
-description: "AiVerse Docs — Plugin Development: This document is derived from the current AiVerse source (feature/plugins/) and describes the plugin.json manifest + JS…"
+description: "AiVerse Docs — Plugin Development: This document is derived from the current AiVerse plugin implementation and describes the plugin.json manifest + JS…"
 ---
 
 # Plugin Development
 
-This document is derived from the current AiVerse source (`feature/plugins/`) and describes the **`plugin.json` manifest + JSON-RPC process protocol + page bridge** plugin system. Every number, field name, limit and behaviour below comes from the host implementation. The host validates the manifest against a whitelist: one misspelled field rejects the whole package, so check each item carefully.
+This document is derived from the current AiVerse plugin implementation and describes the **`plugin.json` manifest + JSON-RPC process protocol + page bridge** plugin system. Every number, field name, limit and behaviour below comes from the host implementation. The host validates the manifest against a whitelist: one misspelled field rejects the whole package, so check each item carefully.
 
 ::: tip Conventions
 Code and identifiers are in English. "Host" means the AiVerse app itself; "process" means the Node / Python child process started by the plugin's `runtime`; "page" means an HTML file inside the plugin package, loaded by the host WebView.
