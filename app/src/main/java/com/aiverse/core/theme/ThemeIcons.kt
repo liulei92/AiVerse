@@ -43,6 +43,7 @@ val THEME_ICON_KEYS: Set<String> = STARTUP_THEME_ICON_KEYS + setOf(
     "chat.collapseInput",
     "chat.webSearch",
     "chat.moreTools",
+    "chat.stop",
     "navigation.terminal",
     "navigation.git",
     "navigation.browser",

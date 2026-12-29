@@ -54,6 +54,7 @@ class AppIconResolutionTest {
         val keys = listOf(
             "chat.webSearch",
             "chat.moreTools",
+            "chat.stop",
             "terminal.fontImport",
             "terminal.fontDelete",
             "file.clipboardCut",

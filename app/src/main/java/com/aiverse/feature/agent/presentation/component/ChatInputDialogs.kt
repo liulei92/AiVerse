@@ -326,8 +326,9 @@ internal fun SendButton(
             contentAlignment = Alignment.Center
         ) {
             if (showStop) {
-                Icon(
-                    FeatherIcons.Square,
+                ThemeIcon(
+                    key = "chat.stop",
+                    imageVector = FeatherIcons.Square,
                     contentDescription = stringResource(R.string.chat_stop),
                     tint = iconTint,
                     modifier = Modifier.size(18.dp)
