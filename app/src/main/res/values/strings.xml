@@ -1940,6 +1940,8 @@
     <string name="slash_command_models_desc">切换模型</string>
     <string name="slash_command_web_search_desc">切换联网搜索开关</string>
     <string name="slash_command_web_search_list_desc">打开搜索提供商设置</string>
+    <string name="slash_web_search_enabled">联网搜索已开启</string>
+    <string name="slash_web_search_disabled">联网搜索已关闭</string>
     <string name="slash_command_workspace_desc">切换工作区</string>
     <string name="slash_command_export_desc">导出当前会话为 Markdown 文件</string>
     <string name="slash_command_result_desc">汇总最近一轮或本会话的文件改动与失败工具调用</string>
