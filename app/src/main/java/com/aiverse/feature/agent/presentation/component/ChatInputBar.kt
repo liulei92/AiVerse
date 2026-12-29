@@ -33,8 +33,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import com.aiverse.feature.agent.domain.mode.CustomMode
 import com.aiverse.feature.plugins.presentation.resolvePluginBuiltinIcon
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.CircularProgressIndicator
 import com.aiverse.core.ui.AppIcon as Icon
 import androidx.compose.material3.IconButton
@@ -126,8 +124,9 @@ import compose.icons.feathericons.Maximize
 import compose.icons.feathericons.Box
 import compose.icons.feathericons.Cpu
 import compose.icons.feathericons.Folder
-import compose.icons.feathericons.Globe
+import compose.icons.feathericons.MoreVertical
 import compose.icons.feathericons.Plus
+import compose.icons.feathericons.Search
 import compose.icons.feathericons.Zap
 
 /** 输入框高度标准档基准上下限（裸 dp）：超过上限后文本在框内滚动。与 TextField 的 heightIn 一致。
@@ -149,7 +148,8 @@ private class QuickActionSlot(
     val buttonContent: @Composable () -> Unit,
     val hostContent: @Composable () -> Unit,
     /** 快捷栏开关是否展示该按钮；false 时按钮不进快捷栏/溢出菜单，但弹层宿主仍组合，保证斜杠命令能打开抽屉（#451）。 */
-    val barVisible: Boolean = true
+    val barVisible: Boolean = true,
+    val iconKey: String? = null
 )
 
 @Composable
@@ -1210,7 +1210,8 @@ internal fun ChatInputBar(
                                 ))
                                 add(QuickActionSlot(
                                     action = InputBarQuickAction.WEB_SEARCH,
-                                    icon = FeatherIcons.Globe,
+                                    icon = FeatherIcons.Search,
+                                    iconKey = "chat.webSearch",
                                     labelRes = R.string.inputbar_action_web_search,
                                     onTrigger = { onToggleWebSearch() },
                                     barVisible = inputBarPrefs.showWebSearch,
@@ -1226,8 +1227,9 @@ internal fun ChatInputBar(
                                                 ),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Icon(
-                                                FeatherIcons.Globe,
+                                            ThemeIcon(
+                                                key = "chat.webSearch",
+                                                imageVector = FeatherIcons.Search,
                                                 contentDescription = stringResource(R.string.chat_web_search_toggle),
                                                 tint = if (webSearchEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                                 modifier = Modifier.size(20.dp)
@@ -1269,10 +1271,11 @@ internal fun ChatInputBar(
                                 }
                                 if (overflowItems.isNotEmpty()) {
                                     Box {
-                                        // 溢出入口：MoreVert（···）图标，点开自绘紧凑菜单（图标+文字项）。
+                                        // 溢出入口：MoreVertical（···）图标，点开自绘紧凑菜单（图标+文字项）。
                                         IconButton(onClick = { overflowExpanded = !overflowExpanded }, modifier = Modifier.size(32.dp)) {
-                                            Icon(
-                                                Icons.Default.MoreVert,
+                                            ThemeIcon(
+                                                key = "chat.moreTools",
+                                                imageVector = FeatherIcons.MoreVertical,
                                                 contentDescription = stringResource(R.string.chat_more_tools),
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 modifier = Modifier.size(20.dp)
@@ -1300,6 +1303,7 @@ internal fun ChatInputBar(
                                                         overflowItems.forEach { slot ->
                                                             RestoreMenuRow(
                                                                 icon = slot.icon,
+                                                                iconKey = slot.iconKey,
                                                                 label = stringResource(slot.labelRes),
                                                                 enabled = true,
                                                                 onClick = {

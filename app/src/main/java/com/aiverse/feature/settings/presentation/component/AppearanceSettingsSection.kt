@@ -68,7 +68,7 @@ import compose.icons.feathericons.Cpu
 import compose.icons.feathericons.Download
 import compose.icons.feathericons.Eye
 import compose.icons.feathericons.Folder
-import compose.icons.feathericons.Globe
+import compose.icons.feathericons.Search
 import compose.icons.feathericons.Image
 import compose.icons.feathericons.MessageSquare
 import compose.icons.feathericons.Minimize
@@ -394,6 +394,7 @@ internal fun AppearanceSettingsSection(
                 val spec = inputBarActionRowSpec(action, inputBarPrefs, onInputBarPrefsChange)
                 SettingsRow(
                     icon = spec.icon,
+                    iconKey = spec.iconKey,
                     title = stringResource(spec.titleRes),
                     trailing = { AppSwitch(checked = spec.checked, onCheckedChange = spec.onChecked) }
                 )
@@ -645,6 +646,7 @@ private class InputBarRowSpec(
     val icon: ImageVector,
     val titleRes: Int,
     val checked: Boolean,
+    val iconKey: String? = null,
     val onChecked: (Boolean) -> Unit
 )
 
@@ -659,7 +661,7 @@ private fun inputBarActionRowSpec(
     InputBarQuickAction.THINKING ->
         InputBarRowSpec(FeatherIcons.Zap, R.string.settings_inputbar_thinking, prefs.showThinking) { onChange(prefs.copy(showThinking = it)) }
     InputBarQuickAction.WEB_SEARCH ->
-        InputBarRowSpec(FeatherIcons.Globe, R.string.settings_inputbar_web_search, prefs.showWebSearch) { onChange(prefs.copy(showWebSearch = it)) }
+        InputBarRowSpec(FeatherIcons.Search, R.string.settings_inputbar_web_search, prefs.showWebSearch, "chat.webSearch") { onChange(prefs.copy(showWebSearch = it)) }
     InputBarQuickAction.FOLDER ->
         InputBarRowSpec(FeatherIcons.Folder, R.string.settings_inputbar_folder, prefs.showFolder) { onChange(prefs.copy(showFolder = it)) }
     InputBarQuickAction.MCP ->

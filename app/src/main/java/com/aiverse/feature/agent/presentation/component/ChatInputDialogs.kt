@@ -220,7 +220,8 @@ internal fun RestoreMenuRow(
     icon: ImageVector,
     label: String,
     enabled: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    iconKey: String? = null
 ) {
     val tint = if (enabled) MaterialTheme.colorScheme.onSurface
     else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
@@ -231,12 +232,22 @@ internal fun RestoreMenuRow(
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            icon,
-            contentDescription = null,
-            tint = tint,
-            modifier = Modifier.size(16.dp)
-        )
+        if (iconKey != null) {
+            ThemeIcon(
+                key = iconKey,
+                imageVector = icon,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(16.dp)
+            )
+        } else {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(16.dp)
+            )
+        }
         Spacer(Modifier.width(Spacing.sm))
         Text(
             text = label,

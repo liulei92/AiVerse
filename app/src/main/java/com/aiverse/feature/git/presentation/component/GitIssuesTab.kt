@@ -25,9 +25,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Checkbox
@@ -64,11 +61,14 @@ import com.aiverse.R
 import com.aiverse.core.theme.Radius
 import com.aiverse.core.theme.Spacing
 import com.aiverse.core.theme.semanticColors
+import com.aiverse.core.theme.ThemeIcon
 import com.aiverse.core.ui.floatingTabBarContentBottomPadding
 import com.aiverse.feature.git.domain.model.GitHubIssue
 import com.aiverse.feature.git.domain.model.IssueLabel
 import compose.icons.FeatherIcons
 import compose.icons.feathericons.CheckCircle
+import compose.icons.feathericons.ChevronDown
+import compose.icons.feathericons.MoreVertical
 import compose.icons.feathericons.Plus
 import compose.icons.feathericons.Zap
 import coil.compose.AsyncImage
@@ -313,7 +313,11 @@ private fun BulkActionBar(
                 Spacer(Modifier.weight(1f))
                 Box {
                     IconButton(onClick = { menuExpanded = true }) {
-                        Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.common_more))
+                        ThemeIcon(
+                            key = "git.issuesMore",
+                            imageVector = FeatherIcons.MoreVertical,
+                            contentDescription = stringResource(R.string.common_more)
+                        )
                     }
                     AppDropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                         AppMenuItem(
@@ -358,8 +362,9 @@ private fun SortDropdown(current: String, onSelect: (String) -> Unit) {
             onClick = { expanded = true },
             modifier = Modifier.size(28.dp)
         ) {
-            Icon(
-                imageVector = Icons.Filled.ArrowDropDown,
+            ThemeIcon(
+                key = "git.issuesSort",
+                imageVector = FeatherIcons.ChevronDown,
                 contentDescription = stringResource(R.string.git_issue_sort_label),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp)

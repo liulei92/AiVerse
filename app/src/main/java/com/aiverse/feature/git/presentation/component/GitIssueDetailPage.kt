@@ -23,9 +23,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Checkbox
@@ -72,7 +69,9 @@ import com.aiverse.feature.git.domain.model.GitHubIssue
 import com.aiverse.feature.settings.presentation.component.settingsPageBackground
 import compose.icons.FeatherIcons
 import compose.icons.feathericons.ArrowLeft
+import compose.icons.feathericons.CheckCircle
 import compose.icons.feathericons.Lock
+import compose.icons.feathericons.MinusCircle
 import compose.icons.feathericons.Unlock
 import kotlinx.coroutines.launch
 
@@ -270,7 +269,8 @@ private fun IssueDetailContent(
                         ) {
                             AppMenuItem(
                                 label = stringResource(R.string.git_issue_close_reason_completed),
-                                icon = Icons.Filled.CheckCircle,
+                                icon = FeatherIcons.CheckCircle,
+                                iconKey = "git.issueCloseCompleted",
                                 onClick = {
                                     closeMenuExpanded = false
                                     onClose("completed")
@@ -278,7 +278,8 @@ private fun IssueDetailContent(
                             )
                             AppMenuItem(
                                 label = stringResource(R.string.git_issue_close_reason_not_planned),
-                                icon = Icons.Filled.RemoveCircleOutline,
+                                icon = FeatherIcons.MinusCircle,
+                                iconKey = "git.issueCloseNotPlanned",
                                 onClick = {
                                     closeMenuExpanded = false
                                     onClose("not_planned")
