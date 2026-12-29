@@ -228,13 +228,12 @@ import kotlinx.coroutines.CancellationException
         }
     }
 
-    /** 一键恢复默认外观来源：默认蓝、内置图标、终端跟随应用、无主题包背景并关闭动态取色；保留明暗模式、已装主题包与个人背景图。 */
-    internal fun SettingsViewModel.resetAppearanceSources() {
-        viewModelScope.launch {
+    /** 主题包整套下拉选「默认」：仅清空主题包各槽位选择，回到此前的内置配色、内置图标、终端预设与个人背景图。 */
+    internal fun SettingsViewModel.clearThemePackSelection() {
+        viewModelScope.launch(Dispatchers.IO) {
             _themePackBusy.value = true
             try {
-                terminalSettingsRepository.setThemeId(com.aiverse.feature.terminal.domain.model.TerminalThemePreset.FOLLOW_APP.id)
-                themePackRepository.resetSources()
+                themePackRepository.clearThemePackSelection()
             } finally {
                 _themePackBusy.value = false
             }

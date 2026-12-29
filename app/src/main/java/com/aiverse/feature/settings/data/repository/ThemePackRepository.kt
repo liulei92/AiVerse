@@ -439,6 +439,11 @@ class ThemePackRepository @Inject constructor(@param:ApplicationContext private 
         }
     }
 
+    /** 整套切回不使用主题包：只清空各槽位的主题包选择，保留之前的内置配色、终端预设与个人背景图。 */
+    suspend fun clearThemePackSelection() {
+        editAppearance { it.clearThemePackSelectionPreferences() }
+    }
+
     suspend fun resetSources() {
         editAppearance { it.resetAppearanceSourcePreferences() }
     }
@@ -527,6 +532,10 @@ class ThemePackRepository @Inject constructor(@param:ApplicationContext private 
         while (maxOf(width, height) / size > edge * 2) size *= 2
         return size
     }
+}
+
+internal fun MutablePreferences.clearThemePackSelectionPreferences() {
+    remove(THEME_PACK_SELECTION_KEY)
 }
 
 internal fun MutablePreferences.resetAppearanceSourcePreferences() {
