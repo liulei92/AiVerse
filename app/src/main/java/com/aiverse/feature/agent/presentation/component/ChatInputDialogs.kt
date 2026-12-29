@@ -17,9 +17,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ContentPaste
 import com.aiverse.core.ui.AppIcon as Icon
+import com.aiverse.core.ui.LucideIcons
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -158,7 +157,7 @@ internal fun FullScreenInputDialog(
                             }
                         ) {
                             Icon(
-                                Icons.Outlined.ContentPaste,
+                                LucideIcons.ClipboardPaste,
                                 contentDescription = pasteImageLabel,
                                 tint = MaterialTheme.colorScheme.primary
                             )

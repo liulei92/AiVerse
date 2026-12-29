@@ -233,7 +233,7 @@ description: "AiVerse 文档「plugin.json 清单参考」：plugin.json 是插�
 | --- | --- |
 | `app` | 必须同时提供 `light` 和 `dark`。两套配色各需 10 个颜色字段：`primary`、`secondary`、`tertiary`、`background`、`surface`、`surfaceVariant`、`onSurface`、`onSurfaceVariant`、`outline`、`outlineVariant`。`background` 要与模式匹配（浅色相对亮度不低于 0.5，深色低于 0.5）。 |
 | `icons` | 至多 256 项。键是点分隔的 ASCII 标识，例如 `chat.menu`；每段以小写字母开头，后接 ASCII 字母或数字，完整键最多 80 字符。每项至少包含 `file`、`lightColor`、`darkColor` 之一。只覆盖宿主已接入的图标，未知键不会显示。 |
-| `glyphs` | 至多 256 项。键为 Feather 图形名（如 `search`、`trash-2`，大小写、下划线、空格与连字符不敏感；归一化为小写 kebab-case，如 `Trash2` → `trash-2`）或 `*` 兜底，归一化后须为内置 Feather 图标名且键长 ≤ 80。每项至少包含 `file`、`lightColor`、`darkColor` 之一。同一图形在全 App 的所有使用点共享覆盖；写错图形名会在导入时校验失败。 |
+| `glyphs` | 至多 256 项。键为内置图形名（Feather 及 Lucide 补充图形，如 `search`、`trash-2`、`pin`、`octagon-alert`，大小写、下划线、空格与连字符不敏感；归一化为小写 kebab-case，如 `Trash2` → `trash-2`）或 `*` 兜底，归一化后须为内置图标名且键长 ≤ 80。每项至少包含 `file`、`lightColor`、`darkColor` 之一。同一图形在全 App 的所有使用点共享覆盖；写错图形名会在导入时校验失败。 |
 | `iconColors` | 用 `light`、`dark` 分别提供图标角色颜色。角色为 `normal`、`muted`、`selected`，可按需填写，但至少填写一个色值。 |
 | `terminal` | 提供 `background`、`foreground`、`cursor` 和 `ansi`。`ansi` 必须是 16 个颜色字符串，前 8 个是标准色，后 8 个是对应亮色。 |
 | `editor` | `light` / `dark` 至少提供一个；每个提供 `background`、`foreground`、`comment`、`string`、`keyword`、`number`、`function`、`type`、`variable`、`constant`、`operator`，可选 `selection`。`light` 背景相对亮度不低于 0.5，`dark` 低于 0.5；缺少的一侧回落到编辑器内置预设。 |

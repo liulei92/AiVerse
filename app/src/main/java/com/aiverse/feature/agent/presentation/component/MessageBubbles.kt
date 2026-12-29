@@ -74,6 +74,7 @@ import com.aiverse.core.tts.ReadProgress
 import com.aiverse.core.ui.ChevronRotationStyle
 import com.aiverse.core.ui.ContentWidth
 import com.aiverse.core.ui.ExpandableChevronIcon
+import com.aiverse.core.ui.LucideIcons
 import com.aiverse.feature.agent.domain.model.injectedPromptPreview
 import com.aiverse.feature.agent.presentation.AgentUIMessage
 import com.aiverse.feature.agent.presentation.hasVisibleContent
@@ -81,7 +82,6 @@ import com.aiverse.feature.agent.presentation.MessageRole
 import com.aiverse.feature.agent.presentation.run.ModelCallTimingEvent
 import compose.icons.FeatherIcons
 import compose.icons.feathericons.Check
-import compose.icons.feathericons.CheckCircle
 import compose.icons.feathericons.ChevronDown
 import compose.icons.feathericons.ChevronRight
 import compose.icons.feathericons.ChevronUp
@@ -726,7 +726,7 @@ internal fun AgentMessageItem(
                                     if (completionTimeText != null) {
                                         if (metaEmitted) Spacer(Modifier.width(t.sm))
                                         Icon(
-                                            imageVector = FeatherIcons.CheckCircle,
+                                            imageVector = LucideIcons.BadgeCheck,
                                             contentDescription = stringResource(R.string.chat_completed_at, completionTimeText),
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.size(13.dp)

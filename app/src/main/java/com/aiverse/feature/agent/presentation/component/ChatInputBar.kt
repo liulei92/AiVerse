@@ -35,7 +35,6 @@ import com.aiverse.feature.agent.domain.mode.CustomMode
 import com.aiverse.feature.plugins.presentation.resolvePluginBuiltinIcon
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material3.CircularProgressIndicator
 import com.aiverse.core.ui.AppIcon as Icon
 import androidx.compose.material3.IconButton
@@ -94,6 +93,7 @@ import com.aiverse.core.theme.LocalUIDensityTokens
 import com.aiverse.core.theme.chatPanelGlassOr
 import com.aiverse.core.theme.LocalChatInputStyle
 import com.aiverse.core.ui.rememberImeBottomInset
+import com.aiverse.core.ui.LucideIcons
 import com.aiverse.core.ui.PressableSurface
 import com.aiverse.feature.onboarding.domain.OnboardingStep
 import com.aiverse.feature.onboarding.presentation.onboardingTarget
@@ -121,7 +121,6 @@ import com.aiverse.feature.workspace.presentation.WorkspaceViewModel
 import com.aiverse.feature.workspace.presentation.component.WorkspaceIconButton
 import compose.icons.FeatherIcons
 import compose.icons.feathericons.Check
-import compose.icons.feathericons.Edit3
 import compose.icons.feathericons.RotateCcw
 import compose.icons.feathericons.Maximize
 import compose.icons.feathericons.Box
@@ -799,7 +798,7 @@ internal fun ChatInputBar(
                                 modifier = Modifier.size(densityTokens.scale(32))
                             ) {
                                 Icon(
-                                    Icons.Outlined.ContentPaste,
+                                    LucideIcons.ClipboardPaste,
                                     contentDescription = pasteImageLabel,
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(densityTokens.scale(18))
@@ -1398,7 +1397,7 @@ internal fun ChatInputBar(
                             }
                             if (restoreAlpha < 1f) {
                                 Icon(
-                                    FeatherIcons.Edit3,
+                                    LucideIcons.Sparkles,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier
@@ -1435,7 +1434,7 @@ internal fun ChatInputBar(
                                                 }
                                             )
                                             RestoreMenuRow(
-                                                icon = FeatherIcons.Edit3,
+                                                icon = LucideIcons.Sparkles,
                                                 label = stringResource(R.string.chat_optimize_continue),
                                                 enabled = value.isNotBlank(),
                                                 onClick = {

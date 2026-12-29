@@ -289,7 +289,7 @@ import compose.icons.feathericons.ZapOff
 import compose.icons.feathericons.ZoomIn
 import compose.icons.feathericons.ZoomOut
 
-/** 由 scripts/gen-feather-icon-registry.py 从 compose-icons feather 生成的全量名称映射，勿手改。 */
+/** 由 scripts/gen-feather-icon-registry.py 从 compose-icons feather 生成的全量名称映射，勿手改；Feather 缺少的图形回退到 LucideIcons。 */
 
 private val DASH_RUNS = Regex("-+")
 
@@ -595,5 +595,5 @@ fun featherIcon(raw: String): ImageVector? = when (featherIconName(raw)) {
     "zap-off" -> FeatherIcons.ZapOff
     "zoom-in" -> FeatherIcons.ZoomIn
     "zoom-out" -> FeatherIcons.ZoomOut
-    else -> null
+    else -> lucideIcon(featherIconName(raw))
 }
