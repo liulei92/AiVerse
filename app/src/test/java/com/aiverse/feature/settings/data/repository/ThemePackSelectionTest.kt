@@ -119,6 +119,26 @@ class ThemePackSelectionTest {
     }
 
     @Test
+    fun clearingThemePackSelectionKeepsBuiltInChoicesAndPersonalBackground() {
+        val selected = ThemePackSelection().applying(a, ThemePackSlot.entries.toSet())
+        val prefs = mutablePreferencesOf(
+            THEME_PACK_SELECTION_KEY to Json.encodeToString(selected),
+            THEME_MODE_KEY to AppThemeMode.DARK.name,
+            THEME_PRESET_KEY to AppThemePreset.COFFEE.id,
+            DYNAMIC_COLOR_KEY to false,
+            APPEARANCE_BACKGROUND_ALPHA_KEY to 0.1f,
+            PERSONAL_BACKGROUND_HIDDEN_KEY to false
+        )
+        prefs.clearThemePackSelectionPreferences()
+        assertEquals(AppThemeMode.DARK, prefs.appThemeMode())
+        assertNull(prefs[THEME_PACK_SELECTION_KEY])
+        assertEquals(AppThemePreset.COFFEE.id, prefs[THEME_PRESET_KEY])
+        assertEquals(false, prefs[DYNAMIC_COLOR_KEY])
+        assertEquals(false, prefs[PERSONAL_BACKGROUND_HIDDEN_KEY])
+        assertEquals(0.1f, prefs[APPEARANCE_BACKGROUND_ALPHA_KEY] ?: 0f, 0f)
+    }
+
+    @Test
     fun removedPersonalIconsDoNotDiscardSavedPackSelections() {
         val selection = ThemePackSelection().applying(a, setOf(ThemePackSlot.ICONS))
         val serialized = Json.encodeToString(selection).replaceFirst(

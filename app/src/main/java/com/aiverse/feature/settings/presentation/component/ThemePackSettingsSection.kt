@@ -77,6 +77,7 @@ internal fun ThemePacksSettingsSection(
     pluginNames: Map<String, String>,
     busy: Boolean,
     onSelectTheme: (PluginTheme, Set<ThemePackSlot>) -> Unit,
+    onUseDefaultAppearance: () -> Unit,
     onSelectAppPreset: (String) -> Unit,
     onUseDynamicColor: () -> Unit,
     onUseBuiltInIcons: () -> Unit,
@@ -101,6 +102,7 @@ internal fun ThemePacksSettingsSection(
             pluginNames = pluginNames,
             busy = busy,
             onSelectTheme = onSelectTheme,
+            onUseDefaultAppearance = onUseDefaultAppearance,
             onSelectAppPreset = onSelectAppPreset,
             onUseDynamicColor = onUseDynamicColor,
             onUseBuiltInIcons = onUseBuiltInIcons,
@@ -124,6 +126,7 @@ internal fun ThemePackSettingsGroup(
     pluginNames: Map<String, String>,
     busy: Boolean,
     onSelectTheme: (PluginTheme, Set<ThemePackSlot>) -> Unit,
+    onUseDefaultAppearance: () -> Unit,
     onSelectAppPreset: (String) -> Unit,
     onUseDynamicColor: () -> Unit,
     onUseBuiltInIcons: () -> Unit,
@@ -153,10 +156,17 @@ internal fun ThemePackSettingsGroup(
             title = stringResource(R.string.appearance_pack_title),
             summary = wholePackSummary,
             busy = busy,
-            options = availableThemes.map { theme ->
-                themePackOption(theme, names, wholePack) {
-                    onSelectTheme(theme, ThemePackSlot.entries.filter(theme.spec::supplies).toSet())
-                }
+            options = buildList {
+                add(ThemePackOption(
+                    title = stringResource(R.string.appearance_pack_default),
+                    selected = appearance.usesDefaultSources(dynamicColorActive),
+                    onSelect = onUseDefaultAppearance
+                ))
+                addAll(availableThemes.map { theme ->
+                    themePackOption(theme, names, wholePack) {
+                        onSelectTheme(theme, ThemePackSlot.entries.filter(theme.spec::supplies).toSet())
+                    }
+                })
             }
         )
         ThemePackSlot.entries.forEach { slot ->

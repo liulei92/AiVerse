@@ -103,6 +103,7 @@ import com.aiverse.feature.settings.presentation.SettingsViewModel
 import com.aiverse.feature.settings.presentation.ShizukuViewModel
 import com.aiverse.feature.settings.presentation.AboutViewModel
 import com.aiverse.feature.settings.presentation.denyTool
+import com.aiverse.feature.settings.presentation.clearThemePackSelection
 import com.aiverse.feature.settings.presentation.toggleableToolNames
 import com.aiverse.feature.phonecontrol.presentation.AccessibilityGrantScreen
 import com.aiverse.feature.phonecontrol.presentation.AppRulesScreen
@@ -1840,6 +1841,7 @@ fun SettingsScreen(
                     pluginNames = themePluginNames,
                     busy = themePackBusy,
                     onSelectTheme = { theme, slots -> viewModel.applyThemePack(theme, slots) },
+                    onUseDefaultAppearance = { viewModel.clearThemePackSelection() },
                     onSelectAppPreset = { viewModel.setThemePreset(it) },
                     onUseDynamicColor = { viewModel.setDynamicColorEnabled(true) },
                     onUseBuiltInIcons = { viewModel.useBuiltInIcons() },
