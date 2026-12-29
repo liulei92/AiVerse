@@ -104,6 +104,7 @@ import com.aiverse.core.tts.LocalTtsController
 import com.aiverse.core.util.FileLogger
 import com.aiverse.core.ui.expandEnter
 import com.aiverse.core.ui.expandExit
+import com.aiverse.core.ui.Motion
 import com.aiverse.core.ui.ImageViewerHost
 import com.aiverse.core.ui.appImageLoader
 import com.aiverse.core.ui.LocalImageViewer
@@ -1810,14 +1811,24 @@ fun AIChatPanel(
         }
     }
 
-    // 展开/收起一条 item（工具卡片、工具分组头）之后**不做任何主动滚动**：就地展开、就地收起，
-    // 视口一动不动；只暂停贴底跟随（用户滚回底部时由 isAtBottom 监测自动恢复）。
-    //
-    // 从前这里会按「让 item 底部露出安全区」重定位视口，还带一条「item 完全不可见就 scrollToItem」
-    // 的兜底；卡片比一屏高时前者算出的目标被夹到 0，后者干脆把 item 顶到视口顶——两条路径都会让
-    // 被点的那一行整条跳到顶部（概率性出现，取决于点的那一刻布局稳定到哪一帧）。这个跳动比
-    // 「展开后底部被输入框挡一点」难接受得多，整段重定位逻辑去掉。
+    // 工具卡片、工具分组头与思考过程仍保持就地展开/收起，不主动移动视口。
     val onToolItemToggled: () -> Unit = { followBottom = false }
+
+    // 内容展开/收起会改变列表高度：只有原本处于底部跟随状态才在动画结束后重新贴底。
+    // 用户正在查看历史时保持当前位置，避免点击详情后被强制拉回底部。
+    val onExpandableContentToggled: () -> Unit = {
+        val shouldFollow = followBottom && isAtBottom
+        followBottom = shouldFollow
+        if (shouldFollow) {
+            scope.launch {
+                delay(Motion.Medium.toLong())
+                withFrameNanos { }
+                if (followBottom && !userScrollGesture && !pointerDown) {
+                    snapToBottom()
+                }
+            }
+        }
+    }
 
     // 顶部快到头时加载更多历史。绝不能把 firstVisibleItemIndex 作为组合期读取的 effect key：
     // fling 中 index 每跨一个 item 就变一次，会让整个 AIChatPanel 大函数随之重组、连带全部可见
@@ -2008,6 +2019,8 @@ fun AIChatPanel(
                     toolExpandedOverride = toolGroupOverrideSnapshot[message.id],
                     onToolExpandedChange = { isExpanded -> viewModel.setToolExpanded(message.id, isExpanded) },
                     onToolToggle = onToolItemToggled,
+                    onWebSearchToggle = onExpandableContentToggled,
+                    onPromptToggle = onExpandableContentToggled,
                     reasoningExpandedOverride = reasoningOverrideSnapshot[message.id],
                     reasoningDefaultExpanded = autoExpandReasoning,
                     onReasoningExpandedChange = {

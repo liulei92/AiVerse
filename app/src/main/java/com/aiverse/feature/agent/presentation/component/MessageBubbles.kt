@@ -282,6 +282,10 @@ internal fun AgentMessageItem(
     onRewindClick: ((String) -> Unit)? = null,
     onMoreClick: ((AgentUIMessage) -> Unit)? = null,
     onToolToggle: (() -> Unit)? = null,
+    /** 联网搜索结果展开/收起时通知消息列表重新校准底部锚点。 */
+    onWebSearchToggle: (() -> Unit)? = null,
+    /** 技能提示词展开/收起时通知消息列表重新校准底部锚点。 */
+    onPromptToggle: (() -> Unit)? = null,
     /** 工具行展开态的持久化覆盖（null = 尚未手动开关过，按内容类型取默认）；见 [ToolMessageBody]。 */
     toolExpandedOverride: Boolean? = null,
     /** 工具行手动展开/收起时回传新状态，由上层持久化。 */
@@ -411,7 +415,8 @@ internal fun AgentMessageItem(
                                 liveOutput = liveOutput,
                                 expandedOverride = toolExpandedOverride,
                                 onExpandedChange = onToolExpandedChange,
-                                onToggle = onToolToggle
+                                onToggle = onToolToggle,
+                                onWebSearchToggle = onWebSearchToggle
                             )
                         } else if (isUser) {
                             val bubbleStyle = LocalUserBubbleStyle.current
@@ -461,7 +466,10 @@ internal fun AgentMessageItem(
                                                     color = userBubbleTextColor,
                                                     modifier = Modifier
                                                         .clip(RoundedCornerShape(t.rXs))
-                                                        .clickable { promptOpen = !promptOpen }
+                                                        .clickable {
+                                                            promptOpen = !promptOpen
+                                                            onPromptToggle?.invoke()
+                                                        }
                                                         .padding(vertical = 2.dp)
                                                 )
                                             }

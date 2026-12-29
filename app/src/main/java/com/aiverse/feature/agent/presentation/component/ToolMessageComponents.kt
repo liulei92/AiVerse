@@ -158,7 +158,8 @@ internal fun ToolMessageBody(
     liveOutput: String? = null,
     expandedOverride: Boolean? = null,
     onExpandedChange: ((Boolean) -> Unit)? = null,
-    onToggle: (() -> Unit)? = null
+    onToggle: (() -> Unit)? = null,
+    onWebSearchToggle: (() -> Unit)? = null
 ) {
     val streaming = liveOutput != null
     val running = message.isToolRunning(liveOutput)
@@ -233,7 +234,11 @@ internal fun ToolMessageBody(
                         indication = null
                     ) {
                         onExpandedChange?.invoke(!effectiveExpanded)
-                        onToggle?.invoke()
+                        if (message.toolName == "websearch") {
+                            onWebSearchToggle?.invoke()
+                        } else {
+                            onToggle?.invoke()
+                        }
                     } else Modifier
                 ),
             verticalAlignment = Alignment.CenterVertically
@@ -398,7 +403,11 @@ internal fun ToolMessageBody(
                     modifier = Modifier.pointerInput(message.id) {
                         detectDoubleTapToCollapse {
                             onExpandedChange?.invoke(false)
-                            onToggle?.invoke()
+                            if (message.toolName == "websearch") {
+                                onWebSearchToggle?.invoke()
+                            } else {
+                                onToggle?.invoke()
+                            }
                         }
                     }
                 ) {
