@@ -104,7 +104,6 @@ import com.aiverse.core.tts.LocalTtsController
 import com.aiverse.core.util.FileLogger
 import com.aiverse.core.ui.expandEnter
 import com.aiverse.core.ui.expandExit
-import com.aiverse.core.ui.Motion
 import com.aiverse.core.ui.ImageViewerHost
 import com.aiverse.core.ui.appImageLoader
 import com.aiverse.core.ui.LocalImageViewer
@@ -1523,6 +1522,8 @@ fun AIChatPanel(
     // followBottom 归 true（校准循环把恢复出的位置拉回底部），浏览历史的位置就丢了。
     var positionedSession by rememberSaveable { mutableStateOf<String?>(null) }
     var followBottom by rememberSaveable { mutableStateOf(true) }
+    // 展开/收起内容时递增；贴底跟随状态下用它触发一次尾部校准。
+    var contentToggleRevision by remember { mutableStateOf(0) }
     var userScrollGesture by remember { mutableStateOf(false) }
     var pointerDown by remember { mutableStateOf(false) }
     var nestedFling by remember { mutableStateOf(false) }
@@ -1581,7 +1582,7 @@ fun AIChatPanel(
     }
 
     // 恢复跟随的唯一被动入口：真实滚动手势（userScrollGesture）结束、手指与惯性都停下后防抖判定一次。
-    // 内容自动收缩、markdown 重排版或展开动画造成的 isAtBottom 瞬时不触发这里。
+    // 内容自动收缩、Markdown 重排版或展开动画造成的 isAtBottom 瞬时不触发这里。
     LaunchedEffect(pointerDown, userScrollGesture, nestedFling, listState.isScrollInProgress) {
         if (!pointerDown && userScrollGesture && !nestedFling && !listState.isScrollInProgress) {
             delay(150)
@@ -1665,15 +1666,19 @@ fun AIChatPanel(
                 if (!currentCoroutineContext().isActive) throw e
             }
         }
-        snapshotFlow { followBottom && (busyState.value || listState.isScrollInProgress) }
-            .collectLatest { active ->
+        snapshotFlow {
+            val active = followBottom && (busyState.value || listState.isScrollInProgress)
+            // 仅贴底跟随时把展开/收起计数纳入信号；浏览历史时不打断当前视口。
+            active to contentToggleRevision.takeIf { followBottom }
+        }
+            .collectLatest { (active, _) ->
                 if (active) {
                     while (true) {
                         withFrameNanos { }
                         calibrateSafely()
                     }
                 } else if (followBottom) {
-                    // 收工那一刻内容未必已稳定（md 异步解析往往落在后面），再兜一小段再收手。
+                    // 收工或展开/收起内容后高度未必已稳定（含动画与 Markdown 异步解析），再兜一小段再收手。
                     val deadline = System.nanoTime() + CALIBRATE_TAIL_MS * 1_000_000L
                     while (System.nanoTime() < deadline && followBottom) {
                         withFrameNanos { }
@@ -1811,24 +1816,8 @@ fun AIChatPanel(
         }
     }
 
-    // 工具卡片、工具分组头与思考过程仍保持就地展开/收起，不主动移动视口。
-    val onToolItemToggled: () -> Unit = { followBottom = false }
-
-    // 内容展开/收起会改变列表高度：只有原本处于底部跟随状态才在动画结束后重新贴底。
-    // 用户正在查看历史时保持当前位置，避免点击详情后被强制拉回底部。
-    val onExpandableContentToggled: () -> Unit = {
-        val shouldFollow = followBottom && isAtBottom
-        followBottom = shouldFollow
-        if (shouldFollow) {
-            scope.launch {
-                delay(Motion.Medium.toLong())
-                withFrameNanos { }
-                if (followBottom && !userScrollGesture && !pointerDown) {
-                    snapToBottom()
-                }
-            }
-        }
-    }
+    // 展开/收起内容只改变高度：贴底跟随时由上面的统一校准循环重新定位，浏览历史时保持原位置。
+    val onToolItemToggled: () -> Unit = { contentToggleRevision++ }
 
     // 顶部快到头时加载更多历史。绝不能把 firstVisibleItemIndex 作为组合期读取的 effect key：
     // fling 中 index 每跨一个 item 就变一次，会让整个 AIChatPanel 大函数随之重组、连带全部可见
@@ -2019,8 +2008,6 @@ fun AIChatPanel(
                     toolExpandedOverride = toolGroupOverrideSnapshot[message.id],
                     onToolExpandedChange = { isExpanded -> viewModel.setToolExpanded(message.id, isExpanded) },
                     onToolToggle = onToolItemToggled,
-                    onWebSearchToggle = onExpandableContentToggled,
-                    onPromptToggle = onExpandableContentToggled,
                     reasoningExpandedOverride = reasoningOverrideSnapshot[message.id],
                     reasoningDefaultExpanded = autoExpandReasoning,
                     onReasoningExpandedChange = {
