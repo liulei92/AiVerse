@@ -1522,6 +1522,8 @@ fun AIChatPanel(
     // followBottom 归 true（校准循环把恢复出的位置拉回底部），浏览历史的位置就丢了。
     var positionedSession by rememberSaveable { mutableStateOf<String?>(null) }
     var followBottom by rememberSaveable { mutableStateOf(true) }
+    // 展开/收起内容时递增；贴底跟随状态下用它触发一次尾部校准。
+    var contentToggleRevision by remember { mutableStateOf(0) }
     var userScrollGesture by remember { mutableStateOf(false) }
     var pointerDown by remember { mutableStateOf(false) }
     var nestedFling by remember { mutableStateOf(false) }
@@ -1580,7 +1582,7 @@ fun AIChatPanel(
     }
 
     // 恢复跟随的唯一被动入口：真实滚动手势（userScrollGesture）结束、手指与惯性都停下后防抖判定一次。
-    // 内容自动收缩、markdown 重排版或展开动画造成的 isAtBottom 瞬时不触发这里。
+    // 内容自动收缩、Markdown 重排版或展开动画造成的 isAtBottom 瞬时不触发这里。
     LaunchedEffect(pointerDown, userScrollGesture, nestedFling, listState.isScrollInProgress) {
         if (!pointerDown && userScrollGesture && !nestedFling && !listState.isScrollInProgress) {
             delay(150)
@@ -1664,15 +1666,19 @@ fun AIChatPanel(
                 if (!currentCoroutineContext().isActive) throw e
             }
         }
-        snapshotFlow { followBottom && (busyState.value || listState.isScrollInProgress) }
-            .collectLatest { active ->
+        snapshotFlow {
+            val active = followBottom && (busyState.value || listState.isScrollInProgress)
+            // 仅贴底跟随时把展开/收起计数纳入信号；浏览历史时不打断当前视口。
+            active to contentToggleRevision.takeIf { followBottom }
+        }
+            .collectLatest { (active, _) ->
                 if (active) {
                     while (true) {
                         withFrameNanos { }
                         calibrateSafely()
                     }
                 } else if (followBottom) {
-                    // 收工那一刻内容未必已稳定（md 异步解析往往落在后面），再兜一小段再收手。
+                    // 收工或展开/收起内容后高度未必已稳定（含动画与 Markdown 异步解析），再兜一小段再收手。
                     val deadline = System.nanoTime() + CALIBRATE_TAIL_MS * 1_000_000L
                     while (System.nanoTime() < deadline && followBottom) {
                         withFrameNanos { }
@@ -1810,14 +1816,8 @@ fun AIChatPanel(
         }
     }
 
-    // 展开/收起一条 item（工具卡片、工具分组头）之后**不做任何主动滚动**：就地展开、就地收起，
-    // 视口一动不动；只暂停贴底跟随（用户滚回底部时由 isAtBottom 监测自动恢复）。
-    //
-    // 从前这里会按「让 item 底部露出安全区」重定位视口，还带一条「item 完全不可见就 scrollToItem」
-    // 的兜底；卡片比一屏高时前者算出的目标被夹到 0，后者干脆把 item 顶到视口顶——两条路径都会让
-    // 被点的那一行整条跳到顶部（概率性出现，取决于点的那一刻布局稳定到哪一帧）。这个跳动比
-    // 「展开后底部被输入框挡一点」难接受得多，整段重定位逻辑去掉。
-    val onToolItemToggled: () -> Unit = { followBottom = false }
+    // 展开/收起内容只改变高度：贴底跟随时由上面的统一校准循环重新定位，浏览历史时保持原位置。
+    val onToolItemToggled: () -> Unit = { contentToggleRevision++ }
 
     // 顶部快到头时加载更多历史。绝不能把 firstVisibleItemIndex 作为组合期读取的 effect key：
     // fling 中 index 每跨一个 item 就变一次，会让整个 AIChatPanel 大函数随之重组、连带全部可见
