@@ -29,6 +29,22 @@ class PluginImportIntentTest {
     }
 
     @Test
+    fun parsesPluginDirectLinkOpenedFromOtherApp() {
+        val url = "https://example.com/releases/demo_1.0.0.zip?download=1"
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+
+        assertEquals(PluginImportRequest.Url(url), parsePluginImportRequest(intent))
+    }
+
+    @Test
+    fun parsesPluginDirectLinkWithHttpScheme() {
+        val url = "http://192.168.1.10:8080/plugins/demo.zip"
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+
+        assertEquals(PluginImportRequest.Url(url), parsePluginImportRequest(intent))
+    }
+
+    @Test
     fun parsesZipOpenedFromFileManager() {
         val uri = Uri.parse("content://downloads/all_downloads/42")
         val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/zip")

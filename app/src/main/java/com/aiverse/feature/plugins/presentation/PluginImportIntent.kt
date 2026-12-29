@@ -17,7 +17,7 @@ sealed interface PluginImportRequest {
  * 解析插件导入意图。
  *
  * - `aiverse://plugin?url=` 保持原有直链导入行为；
- * - `ACTION_VIEW` 只接收 `content://` / `file://` 的 zip 文件；
+ * - `ACTION_VIEW` 接收 `content://` / `file://` 的 zip 文件，以及浏览器等「打开方式」传入的 http(s) 插件包直链；
  * - `ACTION_SEND` 从 `EXTRA_STREAM` 取 zip，部分发送方只写入 `ClipData`，作为兜底。
  */
 internal fun parsePluginImportRequest(intent: Intent?): PluginImportRequest? {
@@ -30,9 +30,13 @@ internal fun parsePluginImportRequest(intent: Intent?): PluginImportRequest? {
         return PluginImportRequest.Url(data.getQueryParameter("url")?.trim().orEmpty())
     }
     return when (intent.action) {
-        Intent.ACTION_VIEW -> data
-            ?.takeIf { it.scheme == "content" || it.scheme == "file" }
-            ?.let { PluginImportRequest.File(it) }
+        Intent.ACTION_VIEW -> data?.let { uri ->
+            when (uri.scheme?.lowercase()) {
+                "content", "file" -> PluginImportRequest.File(uri)
+                "http", "https" -> PluginImportRequest.Url(uri.toString())
+                else -> null
+            }
+        }
         Intent.ACTION_SEND -> extractStreamUri(intent)?.let { PluginImportRequest.File(it) }
         else -> null
     }
