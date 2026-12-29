@@ -203,7 +203,7 @@ class ToolGroupExpansionTest {
             items(messages, activeTurnKey = "turn:u0")
         )
         assertEquals(
-            listOf("turn:u0#header", "toolgroup:t1", "img", "toolgroup:t3", "answer"),
+            listOf("u0", "turn:u0#header", "toolgroup:t1", "img", "toolgroup:t3", "answer"),
             rendered.map { it.key },
         )
     }
