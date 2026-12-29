@@ -1112,7 +1112,9 @@ class PluginsViewModel @Inject constructor(
                     if (manager.plugins.value.any { it.id == id }) applyEnabled(id, false)
                 } else {
                     val installed = manager.plugins.value.firstOrNull { it.id == id }
-                    if (installed == null && !prepareAndBuild(project)) {
+                    if ((installed == null || installed.manifest == null || installed.content == null) &&
+                        !prepareAndBuild(project)
+                    ) {
                         FileLogger.w(TAG, "开启开发插件失败: ${project.dirName}")
                         return@launch
                     }
@@ -1133,30 +1135,41 @@ class PluginsViewModel @Inject constructor(
         if (!devBuilding.add(project.dirName)) return false
         val dir = File(manager.devDir, project.dirName)
         return try {
-            when (val registered = manager.registerDevelopment(project.dirName)) {
-                is DevRegistrationResult.Failed -> {
-                    FileLogger.w(TAG, "登记开发插件失败: ${project.dirName}: ${registered.errors}")
+            // 先准备依赖和构建产物，再登记开发插件：首次开启时 dist 等运行时入口还没生成，
+            // 先登记会因入口缺失失败，界面就会停在“开启但半透明”的进行中状态后自动回落。
+            if (File(dir, "package.json").isFile) {
+                val deps = devCommandRunner.installDependencies(dir, project.pluginId)
+                if (deps is PluginDevCommandResult.Failed) {
+                    FileLogger.w(TAG, "安装开发插件依赖失败: ${project.dirName}: ${deps.message}")
                     return false
                 }
-                is DevRegistrationResult.Registered -> Unit
+                if (devCommandRunner.needsBuild(dir)) {
+                    val build = devCommandRunner.build(
+                        dir = dir,
+                        pluginId = project.pluginId,
+                        skipPages = devPageServer.supports(dir)
+                    )
+                    if (build is PluginDevCommandResult.Failed) {
+                        FileLogger.w(TAG, "构建开发插件失败: ${project.dirName}: ${build.message}")
+                        return false
+                    }
+                }
             }
-            val deps = devCommandRunner.installDependencies(dir, project.pluginId)
-            if (deps is PluginDevCommandResult.Failed) {
-                FileLogger.w(TAG, "安装开发插件依赖失败: ${project.dirName}: ${deps.message}")
+            val registered = manager.plugins.value.firstOrNull {
+                it.record.sourceKind == SOURCE_DEVELOPMENT && it.record.devDirName == project.dirName
+            }
+            if (registered == null) {
+                when (val result = manager.registerDevelopment(project.dirName)) {
+                    is DevRegistrationResult.Failed -> {
+                        FileLogger.w(TAG, "登记开发插件失败: ${project.dirName}: ${result.errors}")
+                        return false
+                    }
+                    is DevRegistrationResult.Registered -> Unit
+                }
+            } else if (!manager.reloadDevelopment(project.dirName)) {
+                FileLogger.w(TAG, "重载开发插件失败: ${project.dirName}")
                 return false
             }
-            if (devCommandRunner.needsBuild(dir)) {
-                val build = devCommandRunner.build(
-                    dir = dir,
-                    pluginId = project.pluginId,
-                    skipPages = devPageServer.supports(dir)
-                )
-                if (build is PluginDevCommandResult.Failed) {
-                    FileLogger.w(TAG, "构建开发插件失败: ${project.dirName}: ${build.message}")
-                    return false
-                }
-            }
-            manager.reloadDevelopment(project.dirName)
             reconcileDevPageServer(project.pluginId, dir)
             true
         } catch (e: Exception) {
@@ -1392,7 +1405,8 @@ class PluginsViewModel @Inject constructor(
         val projects = scanDevProjects()
         _devProjects.value = projects
         projects.forEach { project ->
-            if (project.error != null || !project.installed) return@forEach
+            // 正在首次安装/重载的项目由 prepareAndBuild 统一收尾，监听事件不要并发再构建一轮。
+            if (project.error != null || !project.installed || project.dirName in devBuilding) return@forEach
             reloadDevProject(project)
         }
     }
@@ -1400,8 +1414,7 @@ class PluginsViewModel @Inject constructor(
     /** 重读开发目录清单；需要构建的项目重新构建，随后对齐页面开发服务器。 */
     private suspend fun reloadDevProject(project: PluginDevProject) {
         val dir = File(manager.devDir, project.dirName)
-        if (!manager.reloadDevelopment(project.dirName)) return
-        if (devCommandRunner.needsBuild(dir)) {
+        if (File(dir, "package.json").isFile && devCommandRunner.needsBuild(dir)) {
             val build = devCommandRunner.build(
                 dir = dir,
                 pluginId = project.pluginId,
@@ -1412,6 +1425,7 @@ class PluginsViewModel @Inject constructor(
                 return
             }
         }
+        if (!manager.reloadDevelopment(project.dirName)) return
         reconcileDevPageServer(project.pluginId, dir)
         _devProjects.value = scanDevProjects()
     }

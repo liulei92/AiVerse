@@ -244,7 +244,8 @@ private fun DevPluginRow(
             Spacer(modifier = Modifier.width(Spacing.sm))
 
             AppSwitch(
-                checked = pendingToggle ?: (installed?.enabled ?: project.enabled),
+                // 进行中保持实际开关状态，只禁用交互；不要把未完成的开启目标画成半透明“已开启”。
+                checked = installed?.enabled ?: project.enabled,
                 onCheckedChange = onSetEnabled,
                 enabled = project.error == null && pendingToggle == null
             )
