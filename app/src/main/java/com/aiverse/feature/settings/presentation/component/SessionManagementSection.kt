@@ -56,6 +56,7 @@ import com.aiverse.core.ui.AdaptiveModalBottomSheet
 import com.aiverse.core.ui.AppTextField
 import com.aiverse.core.ui.BatchDeleteConfirmDialog
 import com.aiverse.core.ui.ListSelectionState
+import com.aiverse.core.ui.LucideIcons
 import com.aiverse.core.ui.SelectionActionBar
 import com.aiverse.core.ui.SelectionActionButton
 import com.aiverse.core.ui.SegmentedTabs
@@ -72,8 +73,6 @@ import com.aiverse.feature.settings.presentation.SessionScopeFilter
 import com.aiverse.feature.settings.presentation.WorkspaceBucket
 import com.aiverse.feature.settings.presentation.WorkspaceBucketSource
 import compose.icons.FeatherIcons
-import compose.icons.feathericons.ArrowDown
-import compose.icons.feathericons.ArrowUp
 import compose.icons.feathericons.ChevronRight
 import compose.icons.feathericons.Copy
 import compose.icons.feathericons.Download
@@ -782,7 +781,7 @@ private fun ManagedSessionCard(
                 }
                 isPinned -> {
                     Icon(
-                        imageVector = FeatherIcons.ArrowUp,
+                        imageVector = LucideIcons.Pin,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(14.dp)
@@ -891,7 +890,7 @@ private fun ManagedSessionActionSheet(
                 )
             }
             SessionActionSheetItem(
-                icon = if (session.isPinned) FeatherIcons.ArrowDown else FeatherIcons.ArrowUp,
+                icon = if (session.isPinned) LucideIcons.PinOff else LucideIcons.Pin,
                 text = stringResource(
                     if (session.isPinned) R.string.chat_unpin_session else R.string.chat_pin_session
                 ),

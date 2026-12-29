@@ -12,13 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Announcement
-import androidx.compose.material.icons.outlined.Dangerous
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Lightbulb
-import androidx.compose.material.icons.outlined.Warning
 import com.aiverse.core.ui.AppIcon as Icon
+import com.aiverse.core.ui.LucideIcons
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,6 +27,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.aiverse.core.markdown.GithubFlavoredMarkdown
+import compose.icons.FeatherIcons
+import compose.icons.feathericons.AlertTriangle
+import compose.icons.feathericons.Info
 import com.mikepenz.markdown.compose.LocalMarkdownColors
 import com.mikepenz.markdown.compose.LocalMarkdownDimens
 import com.mikepenz.markdown.compose.LocalMarkdownPadding
@@ -43,7 +41,7 @@ import com.mikepenz.markdown.compose.elements.MarkdownBlockQuote
  * GitHub 告警块（`> [!NOTE]` 等）的渲染。
  *
  * 对齐 GitHub 官方观感：标题固定为英文类型名、左侧一道强调色竖条 + 淡色底、图标用
- * Material 矢量图标（不使用 emoji）。配色取 GitHub 的明/暗两套 accent：
+ * Feather / Lucide 矢量图标（不使用 emoji）。配色取 GitHub 的明/暗两套 accent：
  *
  * | 类型 | 浅色 | 深色 |
  * | --- | --- | --- |
@@ -124,13 +122,13 @@ fun GithubAlertBlockQuote(model: MarkdownComponentModel) {
     }
 }
 
-/** GitHub octicons 的类型语义 → Material 矢量图标（octicons 自带版权，这里用语义近似的内置图标）。 */
+/** GitHub 类型语义 → 主题包可覆盖的内置图标（octicons 自带版权，这里用语义近似的内置图标）。 */
 private fun alertIcon(type: GithubFlavoredMarkdown.AlertType): ImageVector = when (type) {
-    GithubFlavoredMarkdown.AlertType.NOTE -> Icons.Outlined.Info
-    GithubFlavoredMarkdown.AlertType.TIP -> Icons.Outlined.Lightbulb
-    GithubFlavoredMarkdown.AlertType.IMPORTANT -> Icons.Outlined.Announcement
-    GithubFlavoredMarkdown.AlertType.WARNING -> Icons.Outlined.Warning
-    GithubFlavoredMarkdown.AlertType.CAUTION -> Icons.Outlined.Dangerous
+    GithubFlavoredMarkdown.AlertType.NOTE -> FeatherIcons.Info
+    GithubFlavoredMarkdown.AlertType.TIP -> LucideIcons.Lightbulb
+    GithubFlavoredMarkdown.AlertType.IMPORTANT -> LucideIcons.Megaphone
+    GithubFlavoredMarkdown.AlertType.WARNING -> FeatherIcons.AlertTriangle
+    GithubFlavoredMarkdown.AlertType.CAUTION -> LucideIcons.OctagonAlert
 }
 
 private fun alertAccent(type: GithubFlavoredMarkdown.AlertType, dark: Boolean): Color =

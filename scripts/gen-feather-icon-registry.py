@@ -22,7 +22,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import compose.icons.FeatherIcons
 {imports}
 
-/** 由 scripts/gen-feather-icon-registry.py 从 compose-icons feather 生成的全量名称映射，勿手改。 */
+/** 由 scripts/gen-feather-icon-registry.py 从 compose-icons feather 生成的全量名称映射，勿手改；Feather 缺少的图形回退到 LucideIcons。 */
 
 private val DASH_RUNS = Regex("-+")
 
@@ -43,7 +43,7 @@ internal fun featherIconName(raw: String): String {
 /** 按名称查 Feather 图标；未知名称返回 null。 */
 fun featherIcon(raw: String): ImageVector? = when (featherIconName(raw)) {
 {branches}
-    else -> null
+    else -> lucideIcon(featherIconName(raw))
 }
 """
 

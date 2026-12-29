@@ -79,4 +79,26 @@ class AppIconResolutionTest {
         assertEquals("play-circle", themeGlyphId(FeatherIcons.PlayCircle))
         assertEquals("star", themeGlyphId(FeatherIcons.Star))
     }
+
+    @Test
+    fun lucideSupplementIconsResolveToGlyphNamesAndRegistry() {
+        val expected = mapOf(
+            "pin" to LucideIcons.Pin,
+            "pin-off" to LucideIcons.PinOff,
+            "sparkles" to LucideIcons.Sparkles,
+            "badge-check" to LucideIcons.BadgeCheck,
+            "atom" to LucideIcons.Atom,
+            "clipboard-paste" to LucideIcons.ClipboardPaste,
+            "lightbulb" to LucideIcons.Lightbulb,
+            "megaphone" to LucideIcons.Megaphone,
+            "octagon-alert" to LucideIcons.OctagonAlert,
+            "construction" to LucideIcons.Construction
+        )
+        expected.forEach { (name, icon) ->
+            assertEquals(icon, featherIcon(name))
+            assertEquals(name, themeGlyphId(icon))
+        }
+        assertEquals(LucideIcons.PinOff, featherIcon("PinOff"))
+        assertNull(featherIcon("not-an-icon"))
+    }
 }
