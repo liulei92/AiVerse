@@ -84,6 +84,9 @@ jobs:
       - name: 选择可用 Gradle 镜像（非 2xx 自动切下一个）
         run: bash scripts/select-gradle-mirror.sh
 
+      - name: 按 runner 内存自动配置 Gradle JVM
+        run: bash scripts/gradle-jvmargs.sh
+
       # 与 beta / release 共用同一签名密钥，保证每次 PR 产出的 debug 包签名一致。
       # 不还原的话 AGP 会在每台 runner 上现场生成默认 debug keystore，证书逐次随机，
       # 不同 run 的 com.aiverse.debug 互相覆盖安装会报“签名不一致”。
@@ -149,6 +152,7 @@ jobs:
       - name: Build universal debug (smoke)
         run: >-
           ./gradlew :app:assembleUniversalDebug
+          -Dorg.gradle.jvmargs="$GRADLE_JVMARGS"
           --console=plain
           --stacktrace
 
@@ -277,6 +281,9 @@ jobs:
       - name: 选择可用 Gradle 镜像（非 2xx 自动切下一个）
         run: bash scripts/select-gradle-mirror.sh
 
+      - name: 按 runner 内存自动配置 Gradle JVM
+        run: bash scripts/gradle-jvmargs.sh
+
       - name: Run unit tests (shard ${{ matrix.shard }})
         env:
           SHARD: ${{ matrix.shard }}
@@ -293,6 +300,7 @@ jobs:
             ./gradlew :app:testUniversalDebugUnitTest "${ARGS[@]}" \
               -PtestForks=2 \
               -PkoverDisabled=true \
+              -Dorg.gradle.jvmargs="$GRADLE_JVMARGS" \
               --console=plain \
               --stacktrace
           }
@@ -349,10 +357,14 @@ jobs:
       - name: 选择可用 Gradle 镜像（非 2xx 自动切下一个）
         run: bash scripts/select-gradle-mirror.sh
 
+      - name: 按 runner 内存自动配置 Gradle JVM
+        run: bash scripts/gradle-jvmargs.sh
+
       # Android lint：静态检查必须执行，不跳过；报告上传 artifact（abortOnError = false，历史 error 暂不阻断 PR）。
       - name: Run Android lint
         run: >-
           ./gradlew :app:lintUniversalDebug
+          -Dorg.gradle.jvmargs="$GRADLE_JVMARGS"
           --console=plain
           --stacktrace
 
