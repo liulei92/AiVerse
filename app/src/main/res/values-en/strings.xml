@@ -1463,6 +1463,7 @@
     <string name="backup_data_memories">Memories</string>
     <string name="backup_data_favorites">Favorite Messages</string>
     <string name="backup_data_skills">Skills</string>
+    <string name="backup_data_agents">Sub-agents</string>
     <string name="backup_data_plugins">Plugins</string>
     <string name="backup_data_roles">Roles (New Role System)</string>
     <string name="backup_data_custom_prompts">Custom Prompts</string>
@@ -1485,6 +1486,7 @@
     <string name="backup_stat_memories">· Memories: %1$s</string>
     <string name="backup_stat_favorites">· Favorite Messages: %1$s</string>
     <string name="backup_stat_skills">· Skills: %1$s</string>
+    <string name="backup_stat_agents">· Sub-agents: %1$s</string>
     <string name="backup_stat_plugins">· Plugins: %1$s</string>
     <string name="backup_stat_roles">· Roles: %1$s</string>
     <string name="backup_stat_custom_prompts">· Custom Prompts: %1$s</string>

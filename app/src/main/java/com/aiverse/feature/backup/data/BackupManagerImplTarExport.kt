@@ -25,6 +25,7 @@ import com.aiverse.feature.agent.domain.memory.MemoryScope
 import com.aiverse.feature.agent.domain.permission.PermissionRulesRepository
 import com.aiverse.feature.agent.domain.skill.SkillRepository
 import com.aiverse.feature.agent.domain.skill.SkillScope
+import com.aiverse.feature.backup.domain.AgentBackupMeta
 import com.aiverse.feature.backup.domain.AgentMessageDto
 import com.aiverse.feature.backup.domain.BackupCrypto
 import com.aiverse.feature.backup.domain.BackupDecryptionException
@@ -160,6 +161,9 @@ import javax.inject.Singleton
                     if (options.skills) {
                         writeSkillEntries(tar)
                     }
+                    if (options.agents) {
+                        writeAgentEntries(tar)
+                    }
                     if (options.plugins) {
                         writePluginEntries(tar)
                     }
@@ -287,6 +291,7 @@ import javax.inject.Singleton
         memories = if (options.memories) collectMemories() else emptyList(),
         favorites = if (options.favorites) favoriteRepository.getAllOnce().map { it.toDto() } else emptyList(),
         skills = if (options.skills) collectSkillMetas() else emptyList(),
+        agents = if (options.agents) collectAgentMetas() else emptyList(),
         plugins = if (options.plugins) collectPluginMetas() else emptyList(),
         pluginDataSections = true,
         customPromptFileCount = if (options.customPrompts) collectCustomPromptFileCount() else 0,
@@ -428,6 +433,17 @@ import javax.inject.Singleton
             bundle.files.forEach { (rel, bytes) ->
                 writeTarEntry(tar, "${BackupManagerImpl.SKILL_PREFIX}${bundle.scope.name}/${bundle.name}/$rel", bytes)
             }
+        }
+    }
+
+    /** 第一遍：统计子代理定义（写 metadata 用）。 */
+    internal fun BackupManagerImpl.collectAgentMetas(): List<AgentBackupMeta> =
+        agentDefinitionRepository.exportAllAgents().map { AgentBackupMeta(it.name, it.scope.name) }
+
+    /** 第二遍：把子代理定义文件写入 tar（`agents/<scope>/<文件名>`）。 */
+    internal fun BackupManagerImpl.writeAgentEntries(tar: TarArchiveOutputStream) {
+        agentDefinitionRepository.exportAllAgents().forEach { bundle ->
+            writeTarEntry(tar, "${BackupManagerImpl.AGENT_PREFIX}${bundle.scope.name}/${bundle.fileName}", bundle.bytes)
         }
     }
 

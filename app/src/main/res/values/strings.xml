@@ -1462,6 +1462,7 @@
     <string name="backup_data_memories">记忆</string>
     <string name="backup_data_favorites">消息收藏</string>
     <string name="backup_data_skills">技能</string>
+    <string name="backup_data_agents">子代理</string>
     <string name="backup_data_plugins">插件</string>
     <string name="backup_data_roles">角色（新角色系统）</string>
     <string name="backup_data_custom_prompts">自定义提示词</string>
@@ -1484,6 +1485,7 @@
     <string name="backup_stat_memories">· 记忆 %1$s 条</string>
     <string name="backup_stat_favorites">· 消息收藏 %1$s 条</string>
     <string name="backup_stat_skills">· 技能 %1$s 个</string>
+    <string name="backup_stat_agents">· 子代理 %1$s 个</string>
     <string name="backup_stat_plugins">· 插件 %1$s 个</string>
     <string name="backup_stat_roles">· 角色 %1$s 个</string>
     <string name="backup_stat_custom_prompts">· 自定义提示词 %1$s 个</string>

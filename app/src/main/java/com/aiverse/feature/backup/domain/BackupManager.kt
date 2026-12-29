@@ -73,6 +73,8 @@ data class BackupOptions(
     val memories: Boolean = true,
     val favorites: Boolean = true,
     val skills: Boolean = true,
+    /** 子代理（自定义 agent 定义）：全局 + 当前工作区的 agents 定义文件（*.md）。 */
+    val agents: Boolean = true,
     val plugins: Boolean = true,
     /** 自定义提示词目录（prompts.custom）整目录。 */
     val customPrompts: Boolean = true,
@@ -103,6 +105,7 @@ data class RestoreStats(
     val memories: Int = 0,
     val favorites: Int = 0,
     val skills: Int = 0,
+    val agents: Int = 0,
     val plugins: Int = 0,
     val roles: Int = 0,
     val customPrompts: Int = 0,
@@ -132,6 +135,7 @@ data class RestoreStats(
         memories = memories + other.memories,
         favorites = favorites + other.favorites,
         skills = skills + other.skills,
+        agents = agents + other.agents,
         plugins = plugins + other.plugins,
         roles = roles + other.roles,
         customPrompts = customPrompts + other.customPrompts,

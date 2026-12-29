@@ -8,7 +8,7 @@ description: "AiVerse Docs — Backup and Restore: At the top of the page, check
 
 ## Export
 
-At the top of the page, check the scope to export, in order: AI providers, connections & sync, chat history, MCP servers, authorization rules, app settings, roles, custom prompts, custom icons and chat background images, memory, message favorites, skills, plugins, Git credentials, plugin custom data entries, and **workspace files** (last). The checked state is remembered and reused the next time you come in.
+At the top of the page, check the scope to export, in order: AI providers, connections & sync, chat history, MCP servers, authorization rules, app settings, roles, custom prompts, custom icons and chat background images, memory, message favorites, skills, sub-agents, plugins, Git credentials, plugin custom data entries, and **workspace files** (last). The checked state is remembered and reused the next time you come in.
 
 -   **Git credentials** are off by default and count as sensitive data; tick them only when you need to migrate Git sign-ins.
 -   Plugins that have been granted backup permission and declare backup data in their manifest appear as separate entries after **Git credentials**; entries for plugins without permission are grayed out and prompt you to grant backup permission in the plugin first.
@@ -44,7 +44,7 @@ Restoring workspaces overwrites directly
 
 The checked workspaces overwrite the files in the local workspace of the same name, and this cannot be undone. When there's no local workspace of the same name, one is created automatically and then written to, so you won't lose data after switching devices or reinstalling. Remote-mode workspaces (where files live on a server) don't participate in the restore.
 
-After import completes, a summary list of the restored data is shown: how many providers, Git credentials, remote connections, remote mounts, chat sessions, chat messages, todos, MCP servers, global authorization rules, workspace files, memory, message favorites, skills, plugins, roles, custom prompts, custom icons and backgrounds, custom dashboard scripts, local settings files, and so on were restored; corrupt data that failed to parse is reported separately as skipped.
+After import completes, a summary list of the restored data is shown: how many providers, Git credentials, remote connections, remote mounts, chat sessions, chat messages, todos, MCP servers, global authorization rules, workspace files, memory, message favorites, skills, sub-agents, plugins, roles, custom prompts, custom icons and backgrounds, custom dashboard scripts, local settings files, and so on were restored; corrupt data that failed to parse is reported separately as skipped.
 
 Chat sessions are placed back according to the workspace they belonged to at backup time: if a local workspace of the same name exists, they're restored into it directly; if not, an empty workspace is created automatically and the sessions are attached to it (consistent with the "Restore workspaces" auto-create logic), so after switching devices or reinstalling, each workspace's sessions won't get lumped into one place.
 

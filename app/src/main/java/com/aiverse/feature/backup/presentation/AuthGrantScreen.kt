@@ -60,6 +60,7 @@ import compose.icons.feathericons.Shield
 import compose.icons.feathericons.Sliders
 import compose.icons.feathericons.Star
 import compose.icons.feathericons.Upload
+import compose.icons.feathericons.User
 import compose.icons.feathericons.Users
 import compose.icons.feathericons.X
 import compose.icons.feathericons.Check
@@ -164,6 +165,7 @@ fun AuthGrantScreen(
                     SettingsGroup {
                         val items = listOf(
                             FeatherIcons.Book to R.string.backup_data_skills,
+                            FeatherIcons.User to R.string.backup_data_agents,
                             FeatherIcons.Server to R.string.backup_data_mcp,
                             FeatherIcons.Users to R.string.backup_data_roles,
                             FeatherIcons.Shield to R.string.backup_data_permissions,
