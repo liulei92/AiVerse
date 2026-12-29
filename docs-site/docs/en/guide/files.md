@@ -90,9 +90,9 @@ You cannot overwrite a source entry with a paste in its own directory, nor copy 
 
 ## Multi-Select Batch Operations
 
-Choose **Edit mode** from the "⋯" menu at the top of the file tree (or long-press any entry) to enter edit mode, where a checkbox appears in front of each row; tap an entry or its checkbox to select it. "Done" in the menu or the system back key exits.
+Choose **Edit mode** from the "⋯" menu at the top of the file tree to enter edit mode, where a checkbox appears in front of each selectable row (except container, local-folder, and SSH roots); tap an entry or its checkbox to select it. "Done" in the menu or the system back key exits.
 
--   Selecting a folder selects the whole tree together (descendants are all highlighted, inferred through the ancestors); individual entries inside a selected folder can be tapped to deselect, and the folder then shows a half-selected state.
+-   Selecting a folder selects the whole tree together (descendants are all highlighted, inferred through the ancestors); individual entries inside a selected folder can be tapped to deselect, and the folder then shows a half-selected state that is kept after collapsing; tapping a half-selected folder selects the whole tree again, and tapping a fully selected folder clears it. **Select all** applies to the visible selectable entries, including folders.
 -   A **floating action bar** appears at the bottom (rounded, raised, horizontally scrollable); its left end shows "N selected", common actions are exposed, and **Export and Select all are tucked under "⋯" on the right**. The actions are:
 
 -   **Share**: opens the system share sheet to share the selected content; multiple files or folders are packed into a zip first.

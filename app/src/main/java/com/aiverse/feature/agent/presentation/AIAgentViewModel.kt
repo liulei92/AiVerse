@@ -1306,6 +1306,8 @@ class AIAgentViewModel @Inject constructor(
     /** 批量剪切板类型：true=剪切（移动，粘贴后删源）；false=复制（粘贴不删源）。 */
     internal val _browseBatchCutIsCut = MutableStateFlow(true)
 
+    val browseBatchCutIsCut: StateFlow<Boolean> = _browseBatchCutIsCut.asStateFlow()
+
     /** 多选剪切：把 [paths] 存入批量剪切板（类型=移动），清空单条剪切板避免混淆。 */
 
     /** 多选复制：把 [paths] 存入批量剪切板（类型=复制），清空单条剪切板避免混淆。 */

@@ -1390,6 +1390,7 @@ fun AppNavigation(
                 }
             },
             batchCut = agentViewModel.browseBatchCut.collectAsStateWithLifecycle().value,
+            batchCutIsCut = agentViewModel.browseBatchCutIsCut.collectAsStateWithLifecycle().value,
             onClearBatchCut = { agentViewModel.clearBatchCut() },
             onPasteOverwrite = { agentViewModel.pasteBrowseEntryOverwrite() },
             onCancelPasteOverwrite = { agentViewModel.clearPasteConflict() },

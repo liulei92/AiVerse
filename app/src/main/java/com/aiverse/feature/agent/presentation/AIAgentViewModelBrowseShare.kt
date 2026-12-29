@@ -310,7 +310,8 @@ import com.aiverse.feature.agent.presentation.run.updateQueuedRequest
             var doneCount = 0
             for (src in sources) {
                 val name = src.substringAfterLast('/')
-                val target = "$targetDir/$name"
+                if (name.isEmpty()) continue
+                val target = childPathPrefix(targetDir) + name
                 if (target == src || target.startsWith("${src.trimEnd('/')}/")) continue
                 runCatching {
                     if (isCut) fileAccess.move(src, target, overwrite = false)
@@ -334,19 +335,25 @@ import com.aiverse.feature.agent.presentation.run.updateQueuedRequest
     internal fun AIAgentViewModel.shareEntries(paths: Set<String>) {
         if (paths.isEmpty()) return
         viewModelScope.launch {
-            val uris = withContext(Dispatchers.IO) {
-                runCatching { buildShareUris(paths) }.getOrNull()
+            val payload = withContext(Dispatchers.IO) {
+                runCatching {
+                    val directFile = paths.size == 1 && !fileAccess.isDirectory(paths.first())
+                    val uris = buildShareUris(paths)
+                    val mimeType = if (directFile) shareMimeType(paths) else "application/zip"
+                    uris to mimeType
+                }.getOrNull()
             } ?: run {
                 Toast.makeText(context, context.getString(R.string.file_browser_share_failed), Toast.LENGTH_SHORT).show()
                 return@launch
             }
+            val (uris, mimeType) = payload
             if (uris.isEmpty()) {
                 Toast.makeText(context, context.getString(R.string.file_browser_share_failed), Toast.LENGTH_SHORT).show()
                 return@launch
             }
             val intent = if (uris.size == 1) {
                 Intent(Intent.ACTION_SEND).apply {
-                    type = shareMimeType(paths)
+                    type = mimeType
                     putExtra(Intent.EXTRA_STREAM, uris.first())
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
@@ -381,12 +388,32 @@ import com.aiverse.feature.agent.presentation.run.updateQueuedRequest
         // 多文件或含文件夹：打包 zip
         val zipFile = File(context.cacheDir, "share_${System.currentTimeMillis()}.zip")
         ZipOutputStream(BufferedOutputStream(FileOutputStream(zipFile))).use { zos ->
-            for (p in paths) {
-                val name = p.substringAfterLast('/').ifEmpty { "root" }
-                addToZip(zos, p, name)
-            }
+            addSelectedPathsToZip(zos, paths)
         }
         return listOf(FileProvider.getUriForFile(context, authority, zipFile))
+    }
+
+    /** 把选中的多条路径写入 zip；顶层同名项自动加序号，避免同名文件来自不同目录时撞坏 zip。 */
+    internal fun AIAgentViewModel.addSelectedPathsToZip(zos: ZipOutputStream, paths: Set<String>) {
+        val usedNames = mutableSetOf<String>()
+        for (p in paths.sorted()) {
+            val rawName = p.substringAfterLast('/').ifEmpty { "root" }
+            val entryName = uniqueZipEntryName(rawName, usedNames)
+            addToZip(zos, p, entryName)
+        }
+    }
+
+    private fun uniqueZipEntryName(rawName: String, usedNames: MutableSet<String>): String {
+        if (usedNames.add(rawName)) return rawName
+        val dot = rawName.lastIndexOf('.')
+        val stem = if (dot > 0) rawName.substring(0, dot) else rawName
+        val extension = if (dot > 0) rawName.substring(dot) else ""
+        var index = 2
+        while (true) {
+            val candidate = "$stem ($index)$extension"
+            if (usedNames.add(candidate)) return candidate
+            index++
+        }
     }
 
     internal fun AIAgentViewModel.addToZip(zos: ZipOutputStream, path: String, entryName: String) {
@@ -396,7 +423,7 @@ import com.aiverse.feature.agent.presentation.run.updateQueuedRequest
                 runCatching { zos.putNextEntry(ZipEntry("$entryName/")); zos.closeEntry() }
             } else {
                 for (child in children) {
-                    addToZip(zos, "$path/${child.name}", "$entryName/${child.name}")
+                    addToZip(zos, childPathPrefix(path) + child.name, "$entryName/${child.name}")
                 }
             }
         } else {
@@ -431,7 +458,7 @@ import com.aiverse.feature.agent.presentation.run.updateQueuedRequest
             for (uri in uris) {
                 val name = queryUriFileName(uri) ?: continue
                 if (!isValidFileEntryName(name)) continue
-                val target = "$targetDir/$name"
+                val target = childPathPrefix(targetDir) + name
                 runCatching {
                     context.contentResolver.openInputStream(uri)?.use { input ->
                         fileAccess.writeStream(target, input, overwrite = true)
@@ -458,10 +485,7 @@ import com.aiverse.feature.agent.presentation.run.updateQueuedRequest
             runCatching {
                 context.contentResolver.openOutputStream(destUri)?.use { out ->
                     ZipOutputStream(BufferedOutputStream(out)).use { zos ->
-                        for (p in paths) {
-                            val name = p.substringAfterLast('/').ifEmpty { "root" }
-                            addToZip(zos, p, name)
-                        }
+                        addSelectedPathsToZip(zos, paths)
                     }
                     true
                 } ?: false
