@@ -8,8 +8,8 @@ A plugin can provide its own agent workflow: once registered, it appears in the 
 
 ## Registration and lifecycle
 
-- On enable, `PluginWorkflowRegistrar` registers each `workflows[]` item in `AgentWorkflowRegistry` with descriptor `id = <pluginId>:<localId>`, `displayName = title.resolve("zh")`, `pluginId` and its `capabilities`.
-- The registry always keeps the built-in `builtin:stateful-agent`; `AgentRunManager` resolves by session `workflowId` and falls back to the built-in workflow if the session is unbound or the plugin is disabled. An empty `workflowId` never selects a plugin workflow.
+- On enable, the host registers each `workflows[]` item in the workflow registry with descriptor `id = <pluginId>:<localId>`, `displayName` from the Chinese title, `pluginId` and its `capabilities`.
+- The registry always keeps the built-in `builtin:stateful-agent`; a session resolves by its `workflowId` and falls back to the built-in workflow if the session is unbound or the plugin is disabled. An empty `workflowId` never selects a plugin workflow.
 - Disabling/uninstalling or removing the workflow declaration unregisters it and revokes all of the plugin's attachment handles (deleting the cache directory).
 - A non-empty `workflows` requires `runtime`.
 
@@ -151,7 +151,7 @@ When the user cancels the turn, the host calls `cancelTurn` with a non-cancellab
 
 - `streaming`, `tools`, `compaction`, `titleGeneration`, `attachments` become `WorkflowCapabilities`.
 - With `attachments: true` the host stages this turn's user attachments and passes descriptors: it **now collects both `context.inputAttachments` (regular files) and `context.inputImages` (images)**, deduplicating images pointing to the same path. Regular files have `isImage: false`; images `isImage: true`. Nothing is staged when the capability is off.
-- Staging limits (`PluginWorkflowAttachmentRegistry`): max **8** files per turn, ≤ **16 MiB** per file, ≤ **32 MiB** total per turn, max **16** open turns concurrently. Files live under app `cacheDir/plugin-workflow-attachments/<turnId>/` and are deleted when the turn ends/cancels or the plugin is disabled. Error codes: `ATTACHMENT_TOO_MANY`, `ATTACHMENT_TOO_LARGE`, `ATTACHMENT_EMPTY`, `ATTACHMENT_BUSY`, `ATTACHMENT_IO_ERROR`, `ATTACHMENT_EXPIRED`.
+- Staging limits: max **8** files per turn, ≤ **16 MiB** per file, ≤ **32 MiB** total per turn, max **16** open turns concurrently. Files live under app `cacheDir/plugin-workflow-attachments/<turnId>/` and are deleted when the turn ends/cancels or the plugin is disabled. Error codes: `ATTACHMENT_TOO_MANY`, `ATTACHMENT_TOO_LARGE`, `ATTACHMENT_EMPTY`, `ATTACHMENT_BUSY`, `ATTACHMENT_IO_ERROR`, `ATTACHMENT_EXPIRED`.
 
 ### `host.workflows.readAttachment` (process side)
 

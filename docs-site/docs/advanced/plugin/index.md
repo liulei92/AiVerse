@@ -1,10 +1,10 @@
 ---
-description: "AiVerse 文档「插件开发」：本文按 AiVerse 当前源码（feature/plugins/）整理，描述的是 plugin.json 清单 + JSON-RPC 进程协议 + 页面桥 这一套插件系统。所有数字、字段名、上限与行为均…"
+description: "AiVerse 文档「插件开发」：本文按 AiVerse 当前插件实现整理，描述的是 plugin.json 清单 + JSON-RPC 进程协议 + 页面桥 这一套插件系统。所有数字、字段名、上限与行为均…"
 ---
 
 # 插件开发
 
-本文按 AiVerse 当前源码（`feature/plugins/`）整理，描述的是 **`plugin.json` 清单 + JSON-RPC 进程协议 + 页面桥** 这一套插件系统。所有数字、字段名、上限与行为均来自宿主实现，不是约定俗成的写法；宿主对清单做白名单校验，写错一个字段名就会拒绝安装，所以请逐项对照。
+本文按 AiVerse 当前插件实现整理，描述的是 **`plugin.json` 清单 + JSON-RPC 进程协议 + 页面桥** 这一套插件系统。所有数字、字段名、上限与行为均来自宿主实现，不是约定俗成的写法；宿主对清单做白名单校验，写错一个字段名就会拒绝安装，所以请逐项对照。
 
 ::: tip 文档约定
 代码与标识符用英文，说明用中文。术语统一用「插件」；「宿主」指 AiVerse App 本体；「进程」指插件 `runtime` 启动的 Node / Python 子进程；「页面」指插件包内的 HTML，由宿主 WebView 加载。

@@ -8,12 +8,12 @@ description: "contributes.executionBackends 的 backend.invoke 协议：文件�
 
 ## 注册与生命周期
 
-- 启用插件后，`PluginExecutionBackendRegistrar` 监听已启用插件，把每个 `executionBackends[]` 包装为 `ExecutionBackend` 注册；插件停用、卸载或移除声明时自动 `unregister` 并清空其工作区。
+- 启用插件后，宿主监听已启用插件，把每个 `executionBackends[]` 包装为 `ExecutionBackend` 注册；插件停用、卸载或移除声明时自动注销并清空其工作区。
 - 后端 ID 是 `<pluginId>:<localId>`（如 `demo.remote:ssh`）；工作区、`host.workspaces.*` 的 `backendId` 都用这个完整 ID。
 - 清单声明了非空 `executionBackends` 时**必须**提供 `runtime`。
-- 启用/同步时若声明了 `handlers.workspaceList`，注册器调用它并把结果写入 `PluginWorkspaceRegistry`；`WorkspaceRepository` 的状态流与 `refreshWorkspaces()` 会把插件工作区并入工作区列表（与本地工作区同名时本地优先），注册/变更后会同步刷新。
-- `WorkspaceRepository` 在选中插件后端工作区、在该后端下新建/删除工作区时，会分别调用适配器的 `selectWorkspace` / `createWorkspace` / `deleteWorkspace`（对应 `workspaceSelect` / `workspaceCreate` / `workspaceDelete` handler）；handler 返回 `false` 或 `null` 时按现有流程降级。
-- 插件版本升级/停用时 `PluginExecutionBackendRegistrar` 会卸载旧适配器、清理工作区，重新注册新版本。
+- 启用/同步时若声明了 `handlers.workspaceList`，宿主调用它并把结果写入插件工作区列表；工作区状态流与 `refreshWorkspaces()` 会把插件工作区并入工作区列表（与本地工作区同名时本地优先），注册/变更后会同步刷新。
+- 宿主在选中插件后端工作区、在该后端下新建/删除工作区时，会分别调用适配器的 `selectWorkspace` / `createWorkspace` / `deleteWorkspace`（对应 `workspaceSelect` / `workspaceCreate` / `workspaceDelete` handler）；handler 返回 `false` 或 `null` 时按现有流程降级。
+- 插件版本升级/停用时，宿主会卸载旧适配器、清理工作区，重新注册新版本。
 
 ## 进程侧协议：`backend.invoke`
 
@@ -73,7 +73,7 @@ description: "contributes.executionBackends 的 backend.invoke 协议：文件�
 
 ### `handlers.terminal`：共享终端标签
 
-只有 `capabilities.terminal: true` 且声明了 `handlers.terminal` 时才挂载 `PluginTerminalSessionProvider`。所有调用带 `backendId` 与 `op`：
+只有 `capabilities.terminal: true` 且声明了 `handlers.terminal` 时才挂载共享终端会话。所有调用带 `backendId` 与 `op`：
 
 | `op` | 入参 | 返回 |
 |---|---|---|
@@ -93,7 +93,7 @@ description: "contributes.executionBackends 的 backend.invoke 协议：文件�
 - `workspaceCreate` 入参 `{ backendId, name, parentId? }`，返回工作区对象或 `{ workspace }`；不合法/缺字段返回 null。
 - `workspaceDelete` 入参 `{ backendId, workspaceId }`，返回 `{ ok? }`（缺省 true）。
 - `workspaceSelect` 入参 `{ backendId, workspaceId, name, path }`，返回 `{ ok? }`（缺省 true）。
-- 以上四个 handler 现在会在 `WorkspaceRepository` 刷新、选择、新建、删除工作区时被调用；插件没声明对应 handler 时宿主按本地/原有流程处理。
+- 以上四个 handler 会在宿主刷新、选择、新建、删除工作区时被调用；插件没声明对应 handler 时宿主按本地/原有流程处理。
 
 ## 能力声明
 
@@ -104,7 +104,7 @@ description: "contributes.executionBackends 的 backend.invoke 协议：文件�
 
 ## `host.workspaces.*`（4，进程侧）
 
-要求插件处于启用状态，且 `backendId` 必须等于本插件某个后端的完整 ID `<pluginId>:<localId>`（源码按 `backend.key` 精确匹配；只写局部 id 会得到 `FORBIDDEN`）；工作区列表写入 `PluginWorkspaceRegistry`，默认模型写入内存 `PluginWorkspaceModelRegistry`（不落盘）。
+要求插件处于启用状态，且 `backendId` 必须等于本插件某个后端的完整 ID `<pluginId>:<localId>`（按 `backend.key` 精确匹配；只写局部 id 会得到 `FORBIDDEN`）；工作区列表写入插件工作区列表，默认模型仅保存在内存（不落盘）。
 
 | 方法 | 入参 | 返回 |
 |---|---|---|

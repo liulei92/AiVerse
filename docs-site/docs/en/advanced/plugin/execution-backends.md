@@ -8,12 +8,12 @@ A plugin can register an execution backend in the host's global `ExecutionBacken
 
 ## Registration and lifecycle
 
-- After a plugin is enabled, `PluginExecutionBackendRegistrar` wraps every `executionBackends[]` item as an `ExecutionBackend` and registers it. Disabling, uninstalling or removing the declaration automatically unregisters it and clears its workspaces.
+- After a plugin is enabled, the host wraps every `executionBackends[]` item as an `ExecutionBackend` and registers it. Disabling, uninstalling or removing the declaration automatically unregisters it and clears its workspaces.
 - Backend ID is `<pluginId>:<localId>` (for example `demo.remote:ssh`); workspaces and `host.workspaces.*` use this full `backendId`.
 - A non-empty `executionBackends` requires `runtime`.
-- If `handlers.workspaceList` is declared, the registrar calls it on enable/sync and writes results into `PluginWorkspaceRegistry`. `WorkspaceRepository` merges plugin workspaces into its state flow and `refreshWorkspaces()` (local workspaces win on duplicate names), refreshing after registration/changes.
+- If `handlers.workspaceList` is declared, the host calls it on enable/sync and writes results into the plugin workspace list. The workspace state flow and `refreshWorkspaces()` merge plugin workspaces into the workspace list (local workspaces win on duplicate names), refreshing after registration/changes.
 - Selecting, creating or deleting a plugin-backend workspace calls the adapter's `selectWorkspace` / `createWorkspace` / `deleteWorkspace` (handlers `workspaceSelect` / `workspaceCreate` / `workspaceDelete`); a `false` or `null` return falls back to existing flow.
-- On version upgrade or disable, the registrar unloads the old adapter, clears workspaces and registers the new version.
+- On version upgrade or disable, the host unloads the old adapter, clears workspaces and registers the new version.
 
 ## Process protocol: `backend.invoke`
 
@@ -93,7 +93,7 @@ Terminal calls are blocking `runBlocking(Dispatchers.IO)` wrappers and return `f
 - `workspaceCreate` args `{ backendId, name, parentId? }`; returns a workspace object or `{ workspace }`; invalid/missing fields return null.
 - `workspaceDelete` args `{ backendId, workspaceId }`; returns `{ ok? }` (default true).
 - `workspaceSelect` args `{ backendId, workspaceId, name, path }`; returns `{ ok? }` (default true).
-- These four handlers are now called when `WorkspaceRepository` refreshes, selects, creates or deletes workspaces; missing handlers fall back to the existing flow.
+- These four handlers are called when the host refreshes, selects, creates or deletes workspaces; missing handlers fall back to the existing flow.
 
 ## Capabilities
 
@@ -104,7 +104,7 @@ Terminal calls are blocking `runBlocking(Dispatchers.IO)` wrappers and return `f
 
 ## `host.workspaces.*` (4, process side)
 
-Requires an enabled plugin, and `backendId` must equal one of this plugin's full backend IDs `<pluginId>:<localId>` (exact match; a local-only id gets `FORBIDDEN`). Workspace lists write to `PluginWorkspaceRegistry`, while default models write to the in-memory `PluginWorkspaceModelRegistry` (not persisted).
+Requires an enabled plugin, and `backendId` must equal one of this plugin's full backend IDs `<pluginId>:<localId>` (exact match; a local-only id gets `FORBIDDEN`). Workspace lists write to the plugin workspace list, while default models are kept only in memory (not persisted).
 
 | Method | Args | Return |
 |---|---|---|
