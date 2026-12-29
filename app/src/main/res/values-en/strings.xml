@@ -1941,6 +1941,8 @@
     <string name="slash_command_models_desc">Switch model</string>
     <string name="slash_command_web_search_desc">Toggle web search</string>
     <string name="slash_command_web_search_list_desc">Open search provider settings</string>
+    <string name="slash_web_search_enabled">Web search enabled</string>
+    <string name="slash_web_search_disabled">Web search disabled</string>
     <string name="slash_command_workspace_desc">Switch workspace</string>
     <string name="slash_command_export_desc">Export this session as a Markdown file</string>
     <string name="slash_command_result_desc">Summarize file changes and failed tool calls for the latest round or the whole session</string>

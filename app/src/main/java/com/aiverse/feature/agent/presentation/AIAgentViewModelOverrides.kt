@@ -475,9 +475,18 @@ internal fun AIAgentViewModel.openNewSessionImpl() {
         newSession()
 }
 
-    /** /web-search —— 切换联网搜索开关。 */
+    /** /web-search —— 切换联网搜索开关，并回一条结果提示（仅命令路径；输入栏按钮的静默切换不受影响）。 */
 internal fun AIAgentViewModel.toggleWebSearchCommandImpl() {
         toggleWebSearch()
+        val sid = _currentSessionId.value ?: return
+        val notice = context.getString(
+            if (_webSearchEnabled.value) R.string.slash_web_search_enabled
+            else R.string.slash_web_search_disabled
+        )
+        viewModelScope.launch {
+            sessionUseCase.touch(sid, messagePersistenceUseCase.nextTimestamp())
+            messagePersistenceUseCase.persist(sid, MessageRole.ASSISTANT, notice, isContextExcluded = true)
+        }
 }
 
     /** 导航类命令：把目标转成一次性导航事件，由面板/主页接到现有打开回调。 */
