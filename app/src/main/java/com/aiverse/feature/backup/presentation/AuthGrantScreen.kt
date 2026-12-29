@@ -60,6 +60,7 @@ import compose.icons.feathericons.Shield
 import compose.icons.feathericons.Sliders
 import compose.icons.feathericons.Star
 import compose.icons.feathericons.Upload
+import compose.icons.feathericons.User
 import compose.icons.feathericons.Users
 import compose.icons.feathericons.X
 import compose.icons.feathericons.Check
