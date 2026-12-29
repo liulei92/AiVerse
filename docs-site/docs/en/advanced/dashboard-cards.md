@@ -1562,7 +1562,7 @@ String
 
 `null`
 
-Built-in icon name from the app's full Feather icon set (286 icons, e.g. `external-link`, `copy`, `help-circle`, `clock`, `database`, `bar-chart-2`, `activity`, `trash`, `store`, `terminal`). Case-, underscore- and hyphen-insensitive: `BarChart2`, `barChart` and `bar-chart-2` are equivalent
+Built-in icon name from the app's Feather and Lucide supplement icons (296 icons, e.g. `external-link`, `copy`, `help-circle`, `clock`, `database`, `bar-chart-2`, `activity`, `trash`, `store`, `terminal`, `pin`, `sparkles`, `octagon-alert`). Case-, underscore- and hyphen-insensitive: `BarChart2`, `barChart` and `bar-chart-2` are equivalent
 
 `path`
 

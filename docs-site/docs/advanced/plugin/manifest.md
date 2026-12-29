@@ -165,7 +165,7 @@ description: "AiVerse 文档「plugin.json 清单参考」：plugin.json 是插�
 
 每项声明一个执行后端：`id`、`title`（兼容 `name`）、`description?`、`capabilities?` 与必填 `handlers`。`capabilities` 支持 `filesystem`（默认 true）、`command`（默认 true）、`terminal`、`fileWatch`、`portForward`、`isRemoteEnvironment`（默认 true）、`workspaceDiscovery`（`scan` / `register` / `hybrid`）和 `projectConfigLocation`（`workspaceDir` / `appPrivateDir`）；启用 `filesystem` / `command` / `terminal` 时必须分别提供 `handlers.fs` / `handlers.exec` / `handlers.terminal`；`projectConfigLocation` 为 `workspaceDir` 时 `isRemoteEnvironment` 必须为 `false`。`handlers` 还支持 `execStream`、`execHealth`、`workspaceList`、`workspaceCreate`、`workspaceDelete`、`workspaceSelect`。
 
-> **当前支持范围**：`execStream` / `execHealth` 已真正启用；`workspaceList` / `workspaceCreate` / `workspaceDelete` / `workspaceSelect` 已接入 `WorkspaceRepository` 生命周期；`fileWatch` / `portForward` 按清单原值透传能力位，但执行后端协议暂无对应 handler，文件监听仍走页面桥 `fs.watch` / 本地 `host.ports.*`。完整协议见[插件执行后端](/advanced/plugin/execution-backends)。
+> **当前支持范围**：`execStream` / `execHealth` 已真正启用；`workspaceList` / `workspaceCreate` / `workspaceDelete` / `workspaceSelect` 已接入宿主工作区生命周期；`fileWatch` / `portForward` 按清单原值透传能力位，但执行后端协议暂无对应 handler，文件监听仍走页面桥 `fs.watch` / 本地 `host.ports.*`。完整协议见[插件执行后端](/advanced/plugin/execution-backends)。
 
 ### workflows
 
