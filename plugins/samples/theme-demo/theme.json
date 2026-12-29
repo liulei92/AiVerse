@@ -47,6 +47,8 @@
     "settings.container": { "lightColor": "#0F675A", "darkColor": "#7FE5C8" },
     "settings.proxy": { "lightColor": "#A21CAF", "darkColor": "#F0ABFC" },
     "settings.remoteServers": { "lightColor": "#1D4ED8", "darkColor": "#60A5FA" },
+    "settings.webServer": { "lightColor": "#475569", "darkColor": "#CBD5E1" },
+    "settings.searchProvider": { "lightColor": "#B45309", "darkColor": "#FCD34D" },
     "settings.permissions": { "lightColor": "#9A5A12", "darkColor": "#F9D07B" },
     "settings.appPermissions": { "lightColor": "#B91C1C", "darkColor": "#FCA5A5" },
     "settings.backgroundRun": { "lightColor": "#5B21B6", "darkColor": "#B1A1F7" },

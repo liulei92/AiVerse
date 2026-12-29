@@ -118,8 +118,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aiverse.core.ui.ChevronRotationStyle
 import com.aiverse.core.ui.ExpandableChevronIcon
 import compose.icons.FeatherIcons
+import compose.icons.feathericons.Compass
 import compose.icons.feathericons.Download
-import compose.icons.feathericons.Globe
 import compose.icons.feathericons.Plus
 import compose.icons.feathericons.Settings
 import compose.icons.feathericons.Star
@@ -603,7 +603,7 @@ fun ChatDrawerContent(
             }
             if (onNavigateToBrowser != null) {
                 SettingsRow(
-                    icon = FeatherIcons.Globe,
+                    icon = FeatherIcons.Compass,
                     iconKey = "navigation.browser",
                     title = stringResource(R.string.browser_title),
                     onClick = onNavigateToBrowser
