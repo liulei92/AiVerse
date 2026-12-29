@@ -21,13 +21,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import com.aiverse.core.ui.AppIcon as Icon
+import com.aiverse.core.theme.ThemeIcon
 import androidx.compose.material3.MaterialTheme
 import com.aiverse.core.ui.AdaptiveModalBottomSheet
 import androidx.compose.material3.Slider
@@ -61,6 +58,9 @@ import com.aiverse.core.theme.Spacing
 import com.aiverse.feature.terminal.data.repository.TerminalSettings
 import com.aiverse.feature.terminal.domain.font.TerminalFontManager
 import com.aiverse.feature.terminal.domain.model.TerminalThemePreset
+import compose.icons.FeatherIcons
+import compose.icons.feathericons.Upload
+import compose.icons.feathericons.X
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -246,8 +246,9 @@ private fun TerminalFontSection(
             color = MaterialTheme.colorScheme.onSurface
         )
         TextButton(onClick = { importLauncher.launch(arrayOf("*/*")) }) {
-            Icon(
-                imageVector = Icons.Outlined.FileUpload,
+            ThemeIcon(
+                key = "terminal.fontImport",
+                imageVector = FeatherIcons.Upload,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp)
             )
@@ -285,8 +286,9 @@ private fun TerminalFontSection(
                 onClick = { onChangeFontPath(font.path) },
                 label = { Text(font.displayName) },
                 trailingIcon = {
-                    Icon(
-                        imageVector = Icons.Outlined.Close,
+                    ThemeIcon(
+                        key = "terminal.fontDelete",
+                        imageVector = FeatherIcons.X,
                         contentDescription = stringResource(R.string.terminal_font_delete),
                         modifier = Modifier
                             .size(16.dp)

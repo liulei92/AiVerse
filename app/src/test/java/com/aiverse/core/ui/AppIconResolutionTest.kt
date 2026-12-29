@@ -50,6 +50,27 @@ class AppIconResolutionTest {
     }
 
     @Test
+    fun issue919ActionIconKeysAreThemeable() {
+        val keys = listOf(
+            "chat.webSearch",
+            "chat.moreTools",
+            "chat.stop",
+            "terminal.fontImport",
+            "terminal.fontDelete",
+            "file.clipboardCut",
+            "file.cut",
+            "file.properties",
+            "viewer.properties",
+            "git.issuesMore",
+            "git.issuesSort",
+            "git.prSort",
+            "git.issueCloseCompleted",
+            "git.issueCloseNotPlanned"
+        )
+        keys.forEach { assertTrue("$it 应登记为可覆盖位置键", it in THEME_ICON_KEYS) }
+    }
+
+    @Test
     fun explicitTintWinsThenBitmapKeepsOriginalColors() {
         val caller = Color(0xFF444444)
         val role = Color(0xFF555555)

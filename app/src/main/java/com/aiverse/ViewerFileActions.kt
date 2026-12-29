@@ -16,8 +16,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.aiverse.core.theme.Spacing
+import com.aiverse.core.theme.ThemeIcon
 import com.aiverse.core.ui.AdaptiveModalBottomSheet
 import com.aiverse.core.ui.AppTextField
 import com.aiverse.core.ui.dialogTextFieldColors
@@ -51,6 +50,7 @@ import compose.icons.feathericons.Copy
 import compose.icons.feathericons.Download
 import compose.icons.feathericons.Edit2
 import compose.icons.feathericons.ExternalLink
+import compose.icons.feathericons.Info
 import compose.icons.feathericons.Scissors
 import compose.icons.feathericons.Send
 import compose.icons.feathericons.Share2
@@ -235,7 +235,8 @@ internal fun ViewerFileActionSheet(
                 )
                 // 「属性」：与文件树长按菜单同一入口，排在常规操作末尾。
                 ViewerSheetActionRow(
-                    icon = Icons.Outlined.Info,
+                    icon = FeatherIcons.Info,
+                    iconKey = "viewer.properties",
                     label = stringResource(R.string.file_browser_properties),
                     tint = MaterialTheme.colorScheme.onSurface,
                     onClick = {
@@ -331,7 +332,8 @@ private fun ViewerSheetActionRow(
     icon: ImageVector,
     label: String,
     tint: Color,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    iconKey: String? = null
 ) {
     Surface(onClick = onClick, color = Color.Transparent) {
         Row(
@@ -340,12 +342,22 @@ private fun ViewerSheetActionRow(
                 .padding(horizontal = Spacing.lg, vertical = Spacing.md),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-                tint = tint
-            )
+            if (iconKey != null) {
+                ThemeIcon(
+                    key = iconKey,
+                    imageVector = icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = tint
+                )
+            } else {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = tint
+                )
+            }
             Spacer(Modifier.width(Spacing.lg))
             Text(
                 text = label,
