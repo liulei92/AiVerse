@@ -64,6 +64,8 @@ val THEME_ICON_KEYS: Set<String> = STARTUP_THEME_ICON_KEYS + setOf(
     "settings.container",
     "settings.proxy",
     "settings.remoteServers",
+    "settings.webServer",
+    "settings.searchProvider",
     "settings.permissions",
     "settings.appPermissions",
     "settings.backgroundRun",

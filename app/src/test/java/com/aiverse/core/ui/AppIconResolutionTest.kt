@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.aiverse.core.theme.ThemeIconEntry
+import com.aiverse.core.theme.THEME_ICON_KEYS
 import com.aiverse.core.theme.ThemeIconSet
 import com.aiverse.core.theme.ThemePackAssetReader
 import compose.icons.FeatherIcons
@@ -21,6 +22,7 @@ import compose.icons.feathericons.Star
 import compose.icons.feathericons.Trash2
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AppIconResolutionTest {
@@ -39,6 +41,12 @@ class AppIconResolutionTest {
         assertEquals(glyph, selectThemeIconEntry(icons, "settings.other", "search"))
         assertEquals(fallback, selectThemeIconEntry(icons, "settings.other", "trash-2"))
         assertNull(selectThemeIconEntry(ThemeIconSet(), "settings.general", "search"))
+    }
+
+    @Test
+    fun settingsProviderAndWebServerIconKeysAreThemeable() {
+        assertTrue("settings.searchProvider" in THEME_ICON_KEYS)
+        assertTrue("settings.webServer" in THEME_ICON_KEYS)
     }
 
     @Test

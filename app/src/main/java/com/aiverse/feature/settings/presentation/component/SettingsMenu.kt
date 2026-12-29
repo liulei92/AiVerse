@@ -64,11 +64,14 @@ import compose.icons.feathericons.HardDrive
 import compose.icons.feathericons.Info
 import compose.icons.feathericons.Lock
 import compose.icons.feathericons.MessageSquare
+import compose.icons.feathericons.Monitor
 import compose.icons.feathericons.PieChart
 import compose.icons.feathericons.PlayCircle
 import compose.icons.feathericons.RefreshCw
 import compose.icons.feathericons.Save
+import compose.icons.feathericons.Search
 import compose.icons.feathericons.Server
+import compose.icons.feathericons.Share2
 import compose.icons.feathericons.Shield
 import compose.icons.feathericons.Sliders
 import compose.icons.feathericons.Terminal
@@ -291,7 +294,7 @@ internal fun SettingsMenu(
             )
             SettingsDivider()
             SettingsRow(
-                icon = FeatherIcons.Globe,
+                icon = FeatherIcons.Share2,
                 iconKey = "settings.proxy",
                 title = stringResource(SettingsSection.Proxy.titleRes),
                 onClick = { onOpen(SettingsSection.Proxy) }
@@ -305,13 +308,15 @@ internal fun SettingsMenu(
             )
             SettingsDivider()
             SettingsRow(
-                icon = FeatherIcons.Globe,
+                icon = FeatherIcons.Monitor,
+                iconKey = "settings.webServer",
                 title = stringResource(SettingsSection.WebServer.titleRes),
                 onClick = { onOpen(SettingsSection.WebServer) }
             )
             SettingsDivider()
             SettingsRow(
-                icon = FeatherIcons.Globe,
+                icon = FeatherIcons.Search,
+                iconKey = "settings.searchProvider",
                 title = stringResource(SettingsSection.SearchProvider.titleRes),
                 onClick = { onOpen(SettingsSection.SearchProvider) }
             )
