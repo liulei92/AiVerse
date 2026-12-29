@@ -149,7 +149,7 @@ jobs:
       - name: Build universal debug (smoke)
         run: >-
           ./gradlew :app:assembleUniversalDebug
-          -Dorg.gradle.jvmargs="-Xmx3072m -XX:MaxMetaspaceSize=768m -XX:+UseParallelGC"
+          --console=plain
           --stacktrace
 
       # 构建完成先签名、签完再上传：不产生未签名中间包，也不另起 job。
@@ -293,7 +293,7 @@ jobs:
             ./gradlew :app:testUniversalDebugUnitTest "${ARGS[@]}" \
               -PtestForks=2 \
               -PkoverDisabled=true \
-              -Dorg.gradle.jvmargs="-Xmx3072m -XX:MaxMetaspaceSize=768m -XX:+UseParallelGC" \
+              --console=plain \
               --stacktrace
           }
           if ! run_tests; then
@@ -353,7 +353,7 @@ jobs:
       - name: Run Android lint
         run: >-
           ./gradlew :app:lintUniversalDebug
-          -Dorg.gradle.jvmargs="-Xmx3072m -XX:MaxMetaspaceSize=768m -XX:+UseParallelGC"
+          --console=plain
           --stacktrace
 
       - name: Upload lint report
