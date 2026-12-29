@@ -107,6 +107,17 @@ AiVerse has a powerful plugin system that allows third-party developers to exten
 
 Plugins come from third-party developers, so please verify the source is trustworthy before installing. Plugins run as isolated processes (Node or Python) in the container with file read/write, network access, and command execution capabilities. The store performs security audits, and the host provides permission controls (Shizuku commands, overlay windows, and backup read/write can be authorized individually).
 
+### Plugin Development
+
+You can build plugins right inside AiVerse and let the built-in AI follow the official conventions:
+
+1. Open "Settings → Plugins", switch to the "Plugin Store" tab, and search for and install the official "AiVerse Plugin Dev" plugin.
+2. After installation, open the "AiVerse Plugin Dev" configuration page, tap "Detect", then tap "Install / Update development rules"; if it reports that Node.js is missing, tap "Install Node.js" first. This installs the `aiverse-plugin-skill` development skill into `~/.aiverse/skills/`.
+3. Start a new conversation, type `/` in the input box, and select the newly installed `aiverse-plugin-skill` from the slash command list.
+4. Describe the plugin you want directly, for example "build a tool plugin that reads TODOs from the current workspace, with a config page". The AI will develop, sideload-test, and package it using the manifest rules, host APIs, page bridge, and validation tools in the skill.
+
+To update the development rules later, use "Check for updates" or "Update" on the plugin configuration page; the plugin also shows an update prompt at startup when a new version is available. See the [plugin development guide](https://www.aivapp.cn/advanced/plugin/) for more documentation.
+
 ## Getting Started
 
 | Item | Description |
