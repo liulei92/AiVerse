@@ -52,6 +52,18 @@ private const val DRAWER_SETTLE_DURATION_MS = 256
 private val DrawerVelocityThreshold = 400.dp
 
 /**
+ * 计算模态抽屉遮罩的当前进度 [0,1]。
+ *
+ * 起点侧抽屉关闭时偏移为 `-width`，终点侧抽屉关闭时偏移为 `+width`；
+ * 统一按 `1 - offset / closedOffset` 计算，未初始化（NaN）或尚未测量宽度时返回 0，
+ * 避免首帧把整个内容区突然抹黑。
+ */
+internal fun modalDrawerScrimFraction(offset: Float, closedOffset: Float): Float {
+    if (offset.isNaN() || closedOffset == 0f) return 0f
+    return (1f - offset / closedOffset).coerceIn(0f, 1f)
+}
+
+/**
  * 终点侧（右侧）模态抽屉的状态。
  *
  * Material3 的 [androidx.compose.material3.ModalNavigationDrawer] 只支持起点侧抽屉，
@@ -232,12 +244,7 @@ fun EndModalDrawer(
                     }
                 )
                 .drawBehind {
-                    val offset = state.anchored.offset
-                    val fraction = if (offset.isNaN() || widthPx <= 0f) {
-                        0f
-                    } else {
-                        (1f - offset / widthPx).coerceIn(0f, 1f)
-                    }
+                    val fraction = modalDrawerScrimFraction(state.anchored.offset, widthPx)
                     if (fraction > 0f) {
                         drawRect(scrimColor.copy(alpha = scrimColor.alpha * fraction))
                     }
