@@ -68,7 +68,7 @@ import com.aiverse.core.ui.ChevronRotationStyle
 import compose.icons.feathericons.Github
 import compose.icons.feathericons.GitBranch
 import compose.icons.feathericons.Globe
-import compose.icons.feathericons.MessageCircle
+import compose.icons.feathericons.MessageSquare
 import compose.icons.feathericons.RefreshCw
 import compose.icons.feathericons.Server
 import compose.icons.feathericons.Tag
@@ -256,7 +256,7 @@ internal fun AboutSection(
             )
             SettingsDivider()
             SettingsRow(
-                icon = FeatherIcons.MessageCircle,
+                icon = FeatherIcons.MessageSquare,
                 title = stringResource(R.string.about_feedback),
                 onClick = { openUrlInSystemBrowser(context, FEEDBACK_URL) }
             )
