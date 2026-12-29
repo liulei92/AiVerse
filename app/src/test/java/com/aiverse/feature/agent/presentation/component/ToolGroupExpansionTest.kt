@@ -180,6 +180,34 @@ class ToolGroupExpansionTest {
         assertFalse(groups.any { group -> group.toolGroup.orEmpty().any { it.id == "send" } })
     }
 
+    @Test
+    fun generatedImage_staysAtExecutionPositionInsteadOfTurnBottom() {
+        // 回归：generateImage 的图片是常显项，但必须留在它实际执行的时间位置；
+        // 后续工具继续执行时不能把图片压到整轮最底部。
+        val file = AgentAttachment(
+            fileName = "aurora.png",
+            containerPath = "~/workspace/theme-pack/assets/aurora.png",
+            localPath = "/tmp/aurora.png",
+            mimeType = "image/png",
+            sizeBytes = 1024,
+            isImage = true,
+        )
+        val messages = listOf(
+            user("u0"),
+            tool("t1"), tool("t2"),
+            tool("img").copy(toolName = "generateImage", attachments = listOf(file)),
+            tool("t3"), tool("t4"),
+            assistant("answer"),
+        )
+        val rendered = flattenChatProcesses(
+            items(messages, activeTurnKey = "turn:u0")
+        )
+        assertEquals(
+            listOf("u0", "turn:u0#header", "toolgroup:t1", "img", "toolgroup:t3", "answer"),
+            rendered.map { it.key },
+        )
+    }
+
     // ---- 整轮任务折叠 ----
 
     @Test

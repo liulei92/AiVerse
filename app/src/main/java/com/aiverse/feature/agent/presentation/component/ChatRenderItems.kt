@@ -92,6 +92,10 @@ internal data class ChatRenderItem(
     /** 是否渲染消息自带的思考块；结果块把思考抽为过程项后传 false。 */
     val reasoningVisible: Boolean = true,
     val groupMember: Boolean = false,
+    /** 该 item 在原轮消息中的顺序，用于把常显项插回它实际执行的时间位置。 */
+    val turnOrder: Int = -1,
+    /** 整轮折叠时仍常显的项（结果正文或带附件的工具）。 */
+    val turnPersistent: Boolean = false,
 )
 
 /** 消息条数超过此值后，渲染项列表改在后台线程重建。 */
@@ -379,14 +383,30 @@ internal fun buildChatItems(
 }
 
 internal fun flattenChatProcesses(items: List<ChatRenderItem>): List<ChatRenderItem> = buildList {
-    for (item in items) {
+    var i = 0
+    while (i < items.size) {
+        val item = items[i]
         if (item.turnHeader == null) {
             add(item)
+            i++
             continue
         }
+        // buildChatItems 把常显项（结果正文 / 生成图片等附件）挂在轮头后面；
+        // 展开时要按它们原本的消息顺序插回过程里，不能一律堆到整轮最底部。
+        var j = i + 1
+        val persistent = ArrayList<ChatRenderItem>()
+        while (j < items.size && items[j].turnHeader == null && items[j].turnPersistent) {
+            persistent += items[j]
+            j++
+        }
         add(item.copy(turnProcess = emptyList()))
-        if (!item.turnHeader.expanded) continue
-        for (child in item.turnProcess) {
+        val children = (item.turnProcess + persistent).sortedBy { it.turnOrder }
+        for (child in children) {
+            if (child.turnPersistent) {
+                add(child)
+                continue
+            }
+            if (!item.turnHeader.expanded) continue
             val group = child.toolGroup
             if (group == null) {
                 add(child)
@@ -404,6 +424,7 @@ internal fun flattenChatProcesses(items: List<ChatRenderItem>): List<ChatRenderI
                 }
             }
         }
+        i = j
     }
 }
 
@@ -481,7 +502,7 @@ private fun buildTurnProcessItems(
             val members = messages.subList(i, j).toList()
             // 只有一条工具时不折成「1 次工具调用」，直接当普通工具行显示。
             if (members.size == 1) {
-                out += messageRenderItems(members.first())
+                messageRenderItems(members.first()).forEach { out += it.copy(turnOrder = i) }
             } else {
                 val key = toolGroupKey(members.first())
                 out += ChatRenderItem(
@@ -492,6 +513,7 @@ private fun buildTurnProcessItems(
                     groupExpanded = groupOverrides[key]
                         ?: members.firstNotNullOfOrNull { groupOverrides[toolGroupKey(it)] }
                         ?: members.any { groupOverrides[it.id] == true },
+                    turnOrder = i,
                 )
             }
             i = j
@@ -505,10 +527,11 @@ private fun buildTurnProcessItems(
                         message = message,
                         key = "${message.id}#reasoning",
                         contentType = REASONING_CONTENT_TYPE,
+                        turnOrder = i,
                     )
                 }
             }
-            else -> out += messageRenderItems(message)
+            else -> messageRenderItems(message).forEach { out += it.copy(turnOrder = i) }
         }
         i++
     }
@@ -521,11 +544,19 @@ private fun buildTurnPersistentItems(
     resultId: String?,
 ): List<ChatRenderItem> {
     val out = ArrayList<ChatRenderItem>()
-    for (message in messages) {
+    for ((index, message) in messages.withIndex()) {
         if (message.id == resultId) {
-            messageRenderItems(message).forEach { out += it.copy(reasoningVisible = false) }
+            messageRenderItems(message).forEach {
+                out += it.copy(
+                    reasoningVisible = false,
+                    turnOrder = index,
+                    turnPersistent = true,
+                )
+            }
         } else if (message.isPersistentInTurn()) {
-            out += messageRenderItems(message)
+            messageRenderItems(message).forEach {
+                out += it.copy(turnOrder = index, turnPersistent = true)
+            }
         }
     }
     return out
