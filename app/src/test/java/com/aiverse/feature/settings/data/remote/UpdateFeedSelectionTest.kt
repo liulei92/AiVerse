@@ -9,42 +9,42 @@ import org.junit.Test
 class UpdateFeedSelectionTest {
 
     @Test
-    fun stableChannelLoadsStableManifestFirst() {
+    fun stableChannelLoadsGithubFirstByDefault() {
         assertEquals(
             listOf(
-                "https://dl.aivapp.cn/stable.json",
-                "https://api.github.com/repos/yhdmgf/AiVerse/releases?per_page=50"
+                "https://api.github.com/repos/yhdmgf/AiVerse/releases?per_page=50",
+                "https://dl.aivapp.cn/stable.json"
             ),
             updateFeedUrls(UpdateChannel.STABLE)
         )
     }
 
     @Test
-    fun previewChannelLoadsRcManifestFirst() {
+    fun previewChannelLoadsGithubFirstByDefault() {
         assertEquals(
             listOf(
-                "https://dl.aivapp.cn/rc.json",
-                "https://api.github.com/repos/yhdmgf/AiVerse/releases?per_page=50"
+                "https://api.github.com/repos/yhdmgf/AiVerse/releases?per_page=50",
+                "https://dl.aivapp.cn/rc.json"
             ),
             updateFeedUrls(UpdateChannel.LATEST)
         )
     }
 
     @Test
-    fun mirrorOffLoadsGithubFirstThenMirror() {
+    fun mirrorOnLoadsMirrorFirstThenGithub() {
         assertEquals(
             listOf(
-                "https://api.github.com/repos/yhdmgf/AiVerse/releases?per_page=50",
-                "https://dl.aivapp.cn/stable.json"
+                "https://dl.aivapp.cn/stable.json",
+                "https://api.github.com/repos/yhdmgf/AiVerse/releases?per_page=50"
             ),
-            updateFeedUrls(UpdateChannel.STABLE, useMirror = false)
+            updateFeedUrls(UpdateChannel.STABLE, useMirror = true)
         )
         assertEquals(
             listOf(
-                "https://api.github.com/repos/yhdmgf/AiVerse/releases?per_page=50",
-                "https://dl.aivapp.cn/rc.json"
+                "https://dl.aivapp.cn/rc.json",
+                "https://api.github.com/repos/yhdmgf/AiVerse/releases?per_page=50"
             ),
-            updateFeedUrls(UpdateChannel.LATEST, useMirror = false)
+            updateFeedUrls(UpdateChannel.LATEST, useMirror = true)
         )
     }
 

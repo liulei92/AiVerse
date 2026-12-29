@@ -41,10 +41,10 @@ class UpdateCheckSettingsRepository @Inject constructor(
 
     /**
      * 更新检查是否优先使用自有镜像源（dl.aivapp.cn）。
-     * 默认开启；关闭时优先直连 GitHub，失败仍会切换另一个源。
+     * 默认关闭，优先直连 GitHub；开启时优先镜像源，失败仍会切换另一个源。
      */
     var useMirror: Boolean
-        get() = prefs.getBoolean(KEY_USE_MIRROR, true)
+        get() = prefs.getBoolean(KEY_USE_MIRROR, false)
         set(value) {
             prefs.edit().putBoolean(KEY_USE_MIRROR, value).apply()
         }

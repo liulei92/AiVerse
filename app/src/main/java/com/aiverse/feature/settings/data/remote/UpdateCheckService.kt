@@ -79,7 +79,7 @@ class UpdateCheckService @Inject constructor(
     suspend fun checkForUpdate(
         currentVersion: String,
         channel: UpdateChannel,
-        useMirror: Boolean = true
+        useMirror: Boolean = false
     ): UpdateCheckResult =
         withContext(Dispatchers.IO) {
             runCatching {
@@ -245,7 +245,7 @@ internal const val UPDATE_FEED_TIMEOUT_SECONDS = 15L
  * - 镜像源开启：先 dl.aivapp.cn，失败再 GitHub；
  * - 镜像源关闭：先 GitHub，失败再 dl.aivapp.cn。
  */
-internal fun updateFeedUrls(channel: UpdateChannel, useMirror: Boolean = true): List<String> {
+internal fun updateFeedUrls(channel: UpdateChannel, useMirror: Boolean = false): List<String> {
     val mirrorUrl = if (channel == UpdateChannel.STABLE) STABLE_UPDATE_FEED_URL else RC_UPDATE_FEED_URL
     return if (useMirror) {
         listOf(mirrorUrl, GITHUB_RELEASES_API_URL)
