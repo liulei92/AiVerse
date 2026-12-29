@@ -80,7 +80,8 @@ data class BackupSnapshot(
     val backgroundImagePath: String? = null,
     val memories: List<MemoryDto> = emptyList(),
     val favorites: List<FavoriteItemDto> = emptyList(),
-    val skills: List<SkillBackupMeta> = emptyList()
+    val skills: List<SkillBackupMeta> = emptyList(),
+    val agents: List<AgentBackupMeta> = emptyList()
 )
 
 /**
@@ -163,6 +164,7 @@ data class BackupMetadata(
     val memories: List<MemoryDto> = emptyList(),
     val favorites: List<FavoriteItemDto> = emptyList(),
     val skills: List<SkillBackupMeta> = emptyList(),
+    val agents: List<AgentBackupMeta> = emptyList(),
     val plugins: List<PluginBackupMeta> = emptyList(),
     /** 新格式标记：`plugins/<id>/…` 表示 `backup.data` 区段；旧格式该前缀为脚本插件文件。 */
     val pluginDataSections: Boolean = false,
@@ -214,6 +216,14 @@ data class SkillBackupMeta(
     /** "GLOBAL" 或 "PROJECT"。 */
     val scope: String,
     val fileCount: Int
+)
+
+/** 备份元数据中的一个子代理定义段：名称 + 作用域。 */
+@Serializable
+data class AgentBackupMeta(
+    val name: String,
+    /** "GLOBAL" 或 "PROJECT"。 */
+    val scope: String
 )
 
 /** 备份元数据中的一个脚本插件段：id + 名称 + 文件数（用于导入摘要）。 */
@@ -289,6 +299,7 @@ fun BackupSnapshot.toMetadata() = BackupMetadata(
     memories = memories,
     favorites = favorites,
     skills = skills,
+    agents = agents,
     // 旧格式快照（snapshot.json）无插件段，转元数据时插件为空。
     plugins = emptyList()
 )

@@ -611,6 +611,16 @@ private fun LocalBackupTab(
             )
             SettingsDivider()
             SettingsRow(
+                title = stringResource(R.string.backup_data_agents),
+                trailing = {
+                    AppSwitch(
+                        checked = exportOptions.agents,
+                        onCheckedChange = { onUpdateOptions(exportOptions.copy(agents = it)) }
+                    )
+                }
+            )
+            SettingsDivider()
+            SettingsRow(
                 title = stringResource(R.string.backup_data_plugins),
                 trailing = {
                     AppSwitch(
@@ -1051,6 +1061,7 @@ private fun buildImportSummary(context: android.content.Context, stats: RestoreS
     if (stats.memories > 0) appendLine(context.getString(R.string.backup_stat_memories, stats.memories))
     if (stats.favorites > 0) appendLine(context.getString(R.string.backup_stat_favorites, stats.favorites))
     if (stats.skills > 0) appendLine(context.getString(R.string.backup_stat_skills, stats.skills))
+    if (stats.agents > 0) appendLine(context.getString(R.string.backup_stat_agents, stats.agents))
     if (stats.plugins > 0) appendLine(context.getString(R.string.backup_stat_plugins, stats.plugins))
     if (stats.roles > 0) appendLine(context.getString(R.string.backup_stat_roles, stats.roles))
     if (stats.customPrompts > 0) appendLine(context.getString(R.string.backup_stat_custom_prompts, stats.customPrompts))

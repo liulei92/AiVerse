@@ -164,6 +164,7 @@ fun AuthGrantScreen(
                     SettingsGroup {
                         val items = listOf(
                             FeatherIcons.Book to R.string.backup_data_skills,
+                            FeatherIcons.User to R.string.backup_data_agents,
                             FeatherIcons.Server to R.string.backup_data_mcp,
                             FeatherIcons.Users to R.string.backup_data_roles,
                             FeatherIcons.Shield to R.string.backup_data_permissions,

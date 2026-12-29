@@ -25,6 +25,7 @@ import com.aiverse.feature.agent.domain.memory.MemoryScope
 import com.aiverse.feature.agent.domain.permission.PermissionRulesRepository
 import com.aiverse.feature.agent.domain.skill.SkillRepository
 import com.aiverse.feature.agent.domain.skill.SkillScope
+import com.aiverse.feature.agent.domain.subagent.AgentDefinitionScope
 import com.aiverse.feature.backup.domain.AgentMessageDto
 import com.aiverse.feature.backup.domain.BackupCrypto
 import com.aiverse.feature.backup.domain.BackupDecryptionException
@@ -125,6 +126,7 @@ import javax.inject.Singleton
     ): RestoreStats {
         val restoreMapping = mutableMapOf<String, Workspace>()
         val restoredSkills = mutableSetOf<String>()
+        val restoredAgents = mutableSetOf<String>()
         val restoredPlugins = mutableSetOf<String>()
         val pluginImportDirs = mutableMapOf<String, String?>()
         val pluginImportBytes = mutableMapOf<String, Long>()
@@ -211,6 +213,8 @@ import javax.inject.Singleton
                         stats += restoreWorkspaceEntry(tar, entry.name, selectedWorkspaces, restoreMapping)
                     } else if (entry.name.startsWith(BackupManagerImpl.SKILL_PREFIX)) {
                         restoreSkillEntry(tar, entry.name)?.let { restoredSkills += it }
+                    } else if (entry.name.startsWith(BackupManagerImpl.AGENT_PREFIX)) {
+                        restoreAgentEntry(tar, entry.name)?.let { restoredAgents += it }
                     } else if (entry.name.startsWith(BackupManagerImpl.PLUGIN_FILE_PREFIX)) {
                         restorePluginEntry(tar, entry.name.removePrefix(BackupManagerImpl.PLUGIN_FILE_PREFIX))?.let { restoredPlugins += it }
                     } else if (entry.name.startsWith(BackupManagerImpl.PLUGIN_PREFIX)) {
@@ -243,7 +247,7 @@ import javax.inject.Singleton
         }
         FileLogger.i(BackupManagerImpl.TAG, "tar 解析完成，开始还原元数据段")
         applyRestoredWorkspaceAliases(meta, restoreMapping)
-        val finalStats = stats + RestoreStats(skills = restoredSkills.size, plugins = restoredPlugins.size) +
+        val finalStats = stats + RestoreStats(skills = restoredSkills.size, agents = restoredAgents.size, plugins = restoredPlugins.size) +
             restoreMeta(meta, restoreMapping)
         pluginArchive.finishImport(importedPluginData, restoreStatsJson(finalStats))
         return finalStats
@@ -291,6 +295,7 @@ import javax.inject.Singleton
         put("memories", stats.memories)
         put("favorites", stats.favorites)
         put("skills", stats.skills)
+        put("agents", stats.agents)
         put("plugins", stats.plugins)
         put("roles", stats.roles)
         put("customPrompts", stats.customPrompts)
@@ -552,6 +557,25 @@ import javax.inject.Singleton
         if (bytes.isEmpty()) return null
         return if (skillRepository.restoreSkillDir(skillName, scope, mapOf(rel to bytes))) {
             "${parts[0]}/$skillName"
+        } else {
+            null
+        }
+    }
+
+    /**
+     * 还原单个子代理定义文件条目：`agents/<scope>/<文件名>`。
+     * 写回对应作用域的 agents 目录；成功返回 `<scope>/<文件名>`（供去重计数），失败返回 null。
+     */
+    internal fun BackupManagerImpl.restoreAgentEntry(tar: TarArchiveInputStream, name: String): String? {
+        val parts = name.removePrefix(BackupManagerImpl.AGENT_PREFIX).split('/')
+        if (parts.size != 2) return null
+        val scope = runCatching { AgentDefinitionScope.valueOf(parts[0]) }.getOrNull() ?: return null
+        val fileName = parts[1]
+        if (fileName.isBlank()) return null
+        val bytes = tar.readBytes()
+        if (bytes.isEmpty()) return null
+        return if (agentDefinitionRepository.restoreAgentFile(scope, fileName, bytes)) {
+            "${parts[0]}/$fileName"
         } else {
             null
         }

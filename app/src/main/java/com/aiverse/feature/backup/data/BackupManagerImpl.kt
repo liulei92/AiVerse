@@ -25,6 +25,7 @@ import com.aiverse.feature.agent.domain.memory.MemoryScope
 import com.aiverse.feature.agent.domain.permission.PermissionRulesRepository
 import com.aiverse.feature.agent.domain.skill.SkillRepository
 import com.aiverse.feature.agent.domain.skill.SkillScope
+import com.aiverse.feature.agent.domain.subagent.AgentDefinitionRepository
 import com.aiverse.feature.backup.domain.AgentMessageDto
 import com.aiverse.feature.backup.domain.BackupCrypto
 import com.aiverse.feature.backup.domain.BackupDecryptionException
@@ -134,6 +135,7 @@ class BackupManagerImpl @Inject constructor(
     internal val memoryRepository: MemoryRepository,
     internal val favoriteRepository: FavoriteRepository,
     internal val skillRepository: SkillRepository,
+    internal val agentDefinitionRepository: AgentDefinitionRepository,
     internal val pluginManager: PluginManager,
     internal val pluginArchive: PluginBackupArchiveService,
     internal val welcomeEntriesRepository: WelcomeEntriesRepository,
@@ -595,6 +597,7 @@ class BackupManagerImpl @Inject constructor(
         const val FILE_ROLES = "roles.jsonl"
         const val WORKSPACE_PREFIX = "workspaces/"
         const val SKILL_PREFIX = "skills/"
+        const val AGENT_PREFIX = "agents/"
         const val PLUGIN_PREFIX = "plugins/"
         const val PLUGIN_FILE_PREFIX = "plugin-files/"
         const val MAX_PLUGIN_FILE_BYTES = 8L * 1024 * 1024

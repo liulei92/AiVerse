@@ -7,6 +7,16 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
+ * 导出 / 还原一个子代理定义文件的载荷：定义名 + 作用域 + 文件名 + 原始文件字节。
+ */
+data class AgentExportBundle(
+    val name: String,
+    val scope: AgentDefinitionScope,
+    val fileName: String,
+    val bytes: ByteArray
+)
+
+/**
  * 子代理定义仓库，聚合全局与项目级两级来源；同名定义项目级优先（与技能、MCP 两级配置一致）。
  * 启停状态由 [AgentDefinitionConfigRepository] 持有：被禁用的定义仍出现在设置页列表里，
  * 但不进主代理的可派发清单、也不能被 [find] 派发出去。
@@ -37,6 +47,38 @@ class AgentDefinitionRepository @Inject constructor(
     /** 用户自建的全部定义（全局 + 项目级）。 */
     fun listOwn(): List<AgentDefinitionEntry> =
         mergeAll(globalSource.listDefinitions(), projectSource.listDefinitions())
+
+    /**
+     * 导出全部用户自建子代理定义的原始文件（全局 + 当前项目级，跟随当前执行环境）。
+     * 供备份导出使用；读取失败或空文件跳过，与技能导出同一套约定。
+     */
+    fun exportAllAgents(): List<AgentExportBundle> =
+        listOwn().mapNotNull { entry ->
+            val filePath = entry.definition.filePath ?: return@mapNotNull null
+            if (!fileAccess.isFile(filePath)) return@mapNotNull null
+            val bytes = runCatching { fileAccess.readBytes(filePath) }.getOrNull() ?: return@mapNotNull null
+            if (bytes.isEmpty()) return@mapNotNull null
+            AgentExportBundle(entry.definition.name, entry.scope, filePath.substringAfterLast('/'), bytes)
+        }
+
+    /**
+     * 还原一个子代理定义文件（备份还原用）：写入 `agentsRoot(scope)/fileName`，同名覆盖。
+     * 文件名非法、非 .md 或内容为空时返回 false。
+     */
+    fun restoreAgentFile(scope: AgentDefinitionScope, fileName: String, bytes: ByteArray): Boolean {
+        if (scope == AgentDefinitionScope.PLUGIN || bytes.isEmpty()) return false
+        if (fileName.isBlank() || !fileName.endsWith(".md", ignoreCase = true)) return false
+        if (fileName.contains('/') || fileName == "." || fileName == "..") return false
+        val root = agentsRoot(scope)
+        if (root.isBlank()) return false
+        return try {
+            fileAccess.writeBytes("${root.trimEnd('/')}/$fileName", bytes, overwrite = true)
+            true
+        } catch (e: Exception) {
+            FileLogger.e(TAG, "还原子代理定义失败: $fileName", e)
+            false
+        }
+    }
 
     /** 全部定义（含来源作用域），未过滤禁用，按名称排序。 */
     fun listAll(): List<AgentDefinitionEntry> =
