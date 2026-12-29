@@ -32,9 +32,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Construction
 import com.aiverse.core.ui.AppIcon as Icon
+import com.aiverse.core.ui.LucideIcons
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -771,7 +770,7 @@ internal fun ToolCallGroupHeader(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            imageVector = Icons.Outlined.Construction,
+            imageVector = LucideIcons.Construction,
             contentDescription = null,
             tint = Brand.IconGray,
             modifier = Modifier.size(ChatStyle.rowIconSize)

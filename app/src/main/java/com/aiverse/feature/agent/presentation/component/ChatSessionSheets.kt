@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
 import com.aiverse.core.ui.AppIcon as Icon
+import com.aiverse.core.ui.LucideIcons
 import androidx.compose.material3.MaterialTheme
 import com.aiverse.core.ui.AdaptiveModalBottomSheet
 import androidx.compose.material3.Surface
@@ -36,8 +37,6 @@ import com.aiverse.feature.plugins.presentation.pluginPageIcon
 import com.aiverse.feature.workspace.domain.FileAccessProvider
 import com.aiverse.feature.workspace.domain.FileEntry
 import compose.icons.FeatherIcons
-import compose.icons.feathericons.ArrowDown
-import compose.icons.feathericons.ArrowUp
 import compose.icons.feathericons.CheckSquare
 import compose.icons.feathericons.Download
 import compose.icons.feathericons.Edit2
@@ -94,7 +93,7 @@ internal fun SessionActionSheet(
                     .padding(bottom = t.md)
             )
             SheetActionRow(
-                icon = if (session.isPinned) FeatherIcons.ArrowDown else FeatherIcons.ArrowUp,
+                icon = if (session.isPinned) LucideIcons.PinOff else LucideIcons.Pin,
                 label = stringResource(if (session.isPinned) R.string.chat_unpin_session else R.string.chat_pin_session),
                 tint = MaterialTheme.colorScheme.onSurface,
                 onClick = {

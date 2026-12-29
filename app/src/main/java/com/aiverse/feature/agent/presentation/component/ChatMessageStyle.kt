@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.aiverse.core.ui.AppIcon as Icon
+import com.aiverse.core.ui.LucideIcons
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -60,7 +61,6 @@ import com.aiverse.core.theme.LocalAssistantBubbleOpacity
 import com.aiverse.core.theme.LocalUserBubbleOpacity
 import com.aiverse.core.theme.LocalPluginUiStyle
 import compose.icons.FeatherIcons
-import compose.icons.feathericons.Activity
 import compose.icons.feathericons.Check
 import compose.icons.feathericons.Copy
 import java.time.Instant
@@ -377,7 +377,7 @@ internal fun formatClockTime(millis: Long): String =
     Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).format(CHAT_CLOCK_FORMATTER)
 
 /**
- * 「思考」字形：统一走主题图标入口，未覆盖时使用 Feather Activity，颜色跟随调用方给的主题色 tint，等比缩放到指定尺寸。
+ * 「思考」字形：统一走主题图标入口，未覆盖时使用 Lucide Atom，颜色跟随调用方给的主题色 tint，等比缩放到指定尺寸。
  */
 @Composable
 internal fun ThinkingGlyph(
@@ -386,7 +386,7 @@ internal fun ThinkingGlyph(
     iconSize: Dp = 16.dp
 ) {
     Icon(
-        imageVector = FeatherIcons.Activity,
+        imageVector = LucideIcons.Atom,
         contentDescription = null,
         tint = tint,
         modifier = modifier.size(iconSize)

@@ -27,9 +27,9 @@ class ThemePackAssetReaderTest {
     @Test
     fun acceptsGlyphEntriesAndNormalizesKeys() {
         val root = temporary.newFolder()
-        val spec = read(root, """"glyphs":{"Trash2":{"lightColor":"#010203"},"*":{"darkColor":"#040506"}}""")
+        val spec = read(root, """"glyphs":{"Trash2":{"lightColor":"#010203"},"OctagonAlert":{"darkColor":"#010203"},"PinOff":{"lightColor":"#010203"},"*":{"darkColor":"#040506"}}""")
         assertTrue(spec.supplies(ThemePackSlot.ICONS))
-        assertEquals(setOf("trash-2", "*"), spec.glyphs.keys)
+        assertEquals(setOf("trash-2", "octagon-alert", "pin-off", "*"), spec.glyphs.keys)
     }
 
     @Test
