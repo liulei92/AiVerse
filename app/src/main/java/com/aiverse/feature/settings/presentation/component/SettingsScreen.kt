@@ -1840,6 +1840,7 @@ fun SettingsScreen(
                     pluginNames = themePluginNames,
                     busy = themePackBusy,
                     onSelectTheme = { theme, slots -> viewModel.applyThemePack(theme, slots) },
+                    onUseDefaultAppearance = { viewModel.resetAppearanceSources() },
                     onSelectAppPreset = { viewModel.setThemePreset(it) },
                     onUseDynamicColor = { viewModel.setDynamicColorEnabled(true) },
                     onUseBuiltInIcons = { viewModel.useBuiltInIcons() },
