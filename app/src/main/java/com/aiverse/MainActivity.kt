@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DrawerDefaults
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
@@ -57,6 +58,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
@@ -140,6 +142,7 @@ import com.aiverse.core.ui.rememberMediaViewerState
 import com.aiverse.core.ui.rememberPdfViewerState
 import com.aiverse.core.ui.rememberViewerDecodeSpec
 import com.aiverse.core.ui.isPdfFile
+import com.aiverse.core.ui.modalDrawerScrimFraction
 import com.aiverse.core.ui.pdfFileResolver
 import com.aiverse.core.util.ApkInstaller
 import com.aiverse.core.util.AppLocale
@@ -2029,12 +2032,13 @@ fun AppNavigation(
             }
         }
     } else {
+        val drawerScrimColor = DrawerDefaults.scrimColor
+        val drawerClosedOffset = -with(LocalDensity.current) { drawerWidth().toPx() }
         ModalNavigationDrawer(
             drawerState = drawerState,
-            // 抽屉自带的 scrim 是半透明黑，开合动画期间会盖在右侧聊天区上，
-            // 造成「点 ☰ 打开 / 按返回收起时聊天区先变黑再恢复」的闪黑（用户反馈 bug）。
-            // 这里显式设为透明：聊天区在抽屉开合时保持原色，不再被 scrim 扫黑；
-            // 抽屉与内容的层次仍由 drawerContainerColor（pageBackground）与抽屉内容自身区分。
+            // 系统自带 scrim 的 Canvas 在锚点未初始化时可能把首帧画黑，造成开合时闪黑；
+            // 这里保持系统 scrim 透明，只保留它的点击关闭语义，视觉遮罩改由下方自绘层随抽屉偏移实时渐变，
+            // 与右侧 EndModalDrawer 的遮罩算法保持一致。
             scrimColor = Color.Transparent,
             // 仅在聊天页启用手势滑出；其他页面禁止（但已打开时始终可关闭）。
             gesturesEnabled = currentRoute == "chat" || drawerState.isOpen,
@@ -2070,7 +2074,27 @@ fun AppNavigation(
                 drawerWidth = drawerWidth(),
                 drawerContent = { rightDrawerSheet() }
             ) {
-                navBody()
+                Box(modifier = Modifier.fillMaxSize()) {
+                    navBody()
+                    // 左侧会话抽屉的遮罩只盖在聊天内容上，且位于右侧抽屉层之下，不影响右抽屉观感。
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .drawBehind {
+                                val fraction = modalDrawerScrimFraction(
+                                    offset = drawerState.currentOffset,
+                                    closedOffset = drawerClosedOffset
+                                )
+                                if (fraction > 0f) {
+                                    drawRect(
+                                        drawerScrimColor.copy(
+                                            alpha = drawerScrimColor.alpha * fraction
+                                        )
+                                    )
+                                }
+                            }
+                    )
+                }
             }
         }
     }
