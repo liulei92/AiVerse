@@ -56,7 +56,6 @@ import compose.icons.feathericons.Book
 import compose.icons.feathericons.Database
 import compose.icons.feathericons.BookOpen
 import compose.icons.feathericons.Box
-import compose.icons.feathericons.Volume2
 import compose.icons.feathericons.Cloud
 import compose.icons.feathericons.Cpu
 import compose.icons.feathericons.FileText
@@ -66,6 +65,7 @@ import compose.icons.feathericons.Info
 import compose.icons.feathericons.Lock
 import compose.icons.feathericons.MessageSquare
 import compose.icons.feathericons.PieChart
+import compose.icons.feathericons.PlayCircle
 import compose.icons.feathericons.RefreshCw
 import compose.icons.feathericons.Save
 import compose.icons.feathericons.Server
@@ -75,7 +75,6 @@ import compose.icons.feathericons.Terminal
 import compose.icons.feathericons.Clock
 import compose.icons.feathericons.Users
 import compose.icons.feathericons.User
-import compose.icons.feathericons.Wifi
 import compose.icons.feathericons.Zap
 import com.aiverse.feature.onboarding.domain.OnboardingStep
 import com.aiverse.feature.onboarding.presentation.onboardingTarget
@@ -236,7 +235,7 @@ internal fun SettingsMenu(
             if (ttsEnabled == true) {
                 SettingsDivider()
                 SettingsRow(
-                    icon = FeatherIcons.Volume2,
+                    icon = FeatherIcons.PlayCircle,
                     title = stringResource(SettingsSection.Tts.titleRes),
                     onClick = { onOpen(SettingsSection.Tts) }
                 )
@@ -306,7 +305,7 @@ internal fun SettingsMenu(
             )
             SettingsDivider()
             SettingsRow(
-                icon = FeatherIcons.Wifi,
+                icon = FeatherIcons.Globe,
                 title = stringResource(SettingsSection.WebServer.titleRes),
                 onClick = { onOpen(SettingsSection.WebServer) }
             )

@@ -60,7 +60,7 @@ import com.aiverse.feature.agent.domain.model.ReasoningEffort
 import compose.icons.FeatherIcons
 import compose.icons.feathericons.Code
 import compose.icons.feathericons.Download
-import compose.icons.feathericons.MessageCircle
+import compose.icons.feathericons.MessageSquare
 import compose.icons.feathericons.X
 import compose.icons.feathericons.User
 
@@ -239,7 +239,7 @@ private fun MessageTimelineRow(
         )
         MessageRole.ASSISTANT -> Triple(
             MaterialTheme.colorScheme.secondary,
-            FeatherIcons.MessageCircle,
+            FeatherIcons.MessageSquare,
             R.string.chat_role_assistant
         )
         MessageRole.TOOL -> Triple(

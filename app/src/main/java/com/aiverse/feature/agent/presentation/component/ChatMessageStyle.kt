@@ -45,7 +45,6 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
@@ -61,6 +60,7 @@ import com.aiverse.core.theme.LocalAssistantBubbleOpacity
 import com.aiverse.core.theme.LocalUserBubbleOpacity
 import com.aiverse.core.theme.LocalPluginUiStyle
 import compose.icons.FeatherIcons
+import compose.icons.feathericons.Activity
 import compose.icons.feathericons.Check
 import compose.icons.feathericons.Copy
 import java.time.Instant
@@ -377,8 +377,7 @@ internal fun formatClockTime(millis: Long): String =
     Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).format(CHAT_CLOCK_FORMATTER)
 
 /**
- * 「思考」字形：矢量原子/思考图标（对齐用户参考图）。
- * 资源载入 R.drawable.ic_thinking，颜色跟随调用方给的主题色 tint，等比缩放到指定尺寸。
+ * 「思考」字形：统一走主题图标入口，未覆盖时使用 Feather Activity，颜色跟随调用方给的主题色 tint，等比缩放到指定尺寸。
  */
 @Composable
 internal fun ThinkingGlyph(
@@ -387,7 +386,7 @@ internal fun ThinkingGlyph(
     iconSize: Dp = 16.dp
 ) {
     Icon(
-        painter = painterResource(R.drawable.ic_thinking),
+        imageVector = FeatherIcons.Activity,
         contentDescription = null,
         tint = tint,
         modifier = modifier.size(iconSize)

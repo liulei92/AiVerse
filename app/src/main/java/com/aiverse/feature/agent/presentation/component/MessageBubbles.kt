@@ -49,7 +49,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -80,6 +79,7 @@ import com.aiverse.feature.agent.presentation.MessageRole
 import com.aiverse.feature.agent.presentation.run.ModelCallTimingEvent
 import compose.icons.FeatherIcons
 import compose.icons.feathericons.Check
+import compose.icons.feathericons.CheckCircle
 import compose.icons.feathericons.ChevronDown
 import compose.icons.feathericons.ChevronRight
 import compose.icons.feathericons.ChevronUp
@@ -87,10 +87,10 @@ import compose.icons.feathericons.Clock
 import compose.icons.feathericons.Copy
 import compose.icons.feathericons.Database
 import compose.icons.feathericons.MoreHorizontal
+import compose.icons.feathericons.PlayCircle
 import compose.icons.feathericons.RotateCcw
 import compose.icons.feathericons.Square
 import compose.icons.feathericons.Zap
-import compose.icons.feathericons.Volume2
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -639,7 +639,7 @@ internal fun AgentMessageItem(
                             var emitted = false
                             if (canSpeak) {
                                 MessageActionIconButton(
-                                    icon = if (isThisSpeaking) FeatherIcons.Square else FeatherIcons.Volume2,
+                                    icon = if (isThisSpeaking) FeatherIcons.Square else FeatherIcons.PlayCircle,
                                     contentDescription = stringResource(if (isThisSpeaking) R.string.tts_stop else R.string.tts_play),
                                     tint = if (isThisSpeaking) MaterialTheme.colorScheme.primary else iconTint,
                                     onClick = { ttsController!!.toggle(message.id, message.content) }
@@ -675,7 +675,7 @@ internal fun AgentMessageItem(
                                     if (completionTimeText != null) {
                                         if (metaEmitted) Spacer(Modifier.width(t.sm))
                                         Icon(
-                                            painterResource(R.drawable.ic_badge_check),
+                                            imageVector = FeatherIcons.CheckCircle,
                                             contentDescription = stringResource(R.string.chat_completed_at, completionTimeText),
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.size(13.dp)

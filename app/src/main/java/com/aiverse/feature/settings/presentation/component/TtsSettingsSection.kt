@@ -41,7 +41,7 @@ import com.aiverse.core.ui.AppSwitch
 import com.aiverse.core.ui.AppTextField
 import com.aiverse.feature.settings.presentation.TtsSettingsViewModel
 import compose.icons.FeatherIcons
-import compose.icons.feathericons.Volume2
+import compose.icons.feathericons.PlayCircle
 
 @Composable
 internal fun TtsSettingsSection(viewModel: TtsSettingsViewModel) {
@@ -93,7 +93,7 @@ internal fun TtsSettingsSection(viewModel: TtsSettingsViewModel) {
         )
         SettingsDivider()
         SettingsRow(
-            icon = FeatherIcons.Volume2,
+            icon = FeatherIcons.PlayCircle,
             title = stringResource(R.string.tts_change_engine),
             subtitle = stringResource(R.string.tts_change_engine_sub),
             onClick = {
