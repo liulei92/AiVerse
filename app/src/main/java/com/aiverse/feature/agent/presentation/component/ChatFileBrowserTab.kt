@@ -1,5 +1,6 @@
 package com.aiverse.feature.agent.presentation.component
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.content.Intent
@@ -99,6 +100,7 @@ import compose.icons.feathericons.FilePlus
 import compose.icons.feathericons.Folder
 import compose.icons.feathericons.FolderPlus
 import compose.icons.feathericons.HardDrive
+import compose.icons.feathericons.Minus
 import compose.icons.feathericons.MoreHorizontal
 import compose.icons.feathericons.Plus
 import compose.icons.feathericons.RefreshCw
@@ -160,6 +162,7 @@ internal fun FileBrowserTab(
     onCutEntries: (Set<String>) -> Unit,
     onPasteEntries: (String) -> Unit,
     batchCut: Set<String> = emptySet(),
+    batchCutIsCut: Boolean = true,
     onClearBatchCut: () -> Unit,
     pluginEntries: List<PluginUiEntry>,
     pluginLanguageTag: String,
@@ -171,8 +174,6 @@ internal fun FileBrowserTab(
     // 编辑模式：点击编辑按钮进入，行前置复选框可勾选；选中后可批量分享/导出/移动/删除
     var editMode by remember { mutableStateOf(false) }
     var selectedPaths by remember { mutableStateOf<Set<String>>(emptySet()) }
-    // 用户手动取消的后代（从选中文件夹的整体选中中排除），用于文件夹半选态
-    var unselectedFromFolders by remember { mutableStateOf<Set<String>>(emptySet()) }
     val inSelectionMode = editMode
     // 导出待处理路径（单条或批量），SAF 回调后用
     var exportPendingPaths by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -180,9 +181,9 @@ internal fun FileBrowserTab(
     // 批量动作完成后统一退出选择态：清空勾选并回到浏览态，避免复选框残留、点文件变成勾选。
     fun exitSelection() {
         selectedPaths = emptySet()
-        unselectedFromFolders = emptySet()
         editMode = false
     }
+    BackHandler(enabled = editMode) { exitSelection() }
     // 导入目标目录：工作区根
     val workspaceRoot = (state as? FileBrowseState.Success)?.nodes?.firstOrNull()?.path ?: "~/workspace"
     // 根行 ⋯ 菜单可见性
@@ -192,6 +193,11 @@ internal fun FileBrowserTab(
     var searchQuery by remember { mutableStateOf("") }
     // 面包屑焦点目录：默认工作区根，展开任意根/目录时跟随，点上级折回
     var focusPath by remember { mutableStateOf(workspaceRoot) }
+    LaunchedEffect(workspaceRoot) {
+        focusPath = workspaceRoot
+        selectedPaths = emptySet()
+        editMode = false
+    }
     // SSH 根搜索是递归的，结果异步回来；工作区/容器仍用下面本地过滤。
     var remoteSearchHits by remember { mutableStateOf<List<FileTreeNode>>(emptyList()) }
     var remoteSearchLoading by remember { mutableStateOf(false) }
@@ -270,70 +276,28 @@ internal fun FileBrowserTab(
     var deleteParentFolders by remember { mutableStateOf(false) }
     val hScroll = rememberScrollState()
     val browseNodes = (state as? FileBrowseState.Success)?.nodes.orEmpty()
-    fun isSelected(path: String): Boolean =
-        path in selectedPaths ||
-            (selectedPaths.any { f -> f != path && path.startsWith("$f/") } && path !in unselectedFromFolders)
-    fun descendantsOf(path: String): Set<String> = browseNodes
-        .filter { it.path == path || it.path.startsWith("$path/") }
-        .map { it.path }.toSet()
-    fun directChildrenOf(path: String, depth: Int): List<FileTreeNode> = browseNodes
-        .filter { it.depth == depth + 1 && it.path.startsWith("$path/") }
-    // 嵌套去重：祖先与后代同时显式选中时只保留祖先，避免重复删除。
-    fun collapseNested(paths: Set<String>): Set<String> =
-        paths.filter { p -> paths.none { q -> q != p && p.startsWith("$q/") } }.toSet()
-    // 子项全部选中、但目录本身未显式勾选的父文件夹：默认保留，确认弹窗可勾选连带删除。
-    fun fullySelectedParents(): List<FileTreeNode> =
-        browseNodes.filter { node ->
-            node.entry.isDirectory &&
-                node.path !in selectedPaths &&
-                directChildrenOf(node.path, node.depth).let { kids ->
-                    kids.isNotEmpty() && kids.all { isSelected(it.path) }
-                }
-        }
-    // 选择态：0 未选 / 1 全选 / 2 部分（仅文件夹）
-    fun selectionStateOf(node: FileTreeNode): Int {
-        if (!node.entry.isDirectory) return if (isSelected(node.path)) 1 else 0
-        val children = directChildrenOf(node.path, node.depth)
-        if (children.isEmpty()) return if (isSelected(node.path)) 1 else 0
-        val selCount = children.count { isSelected(it.path) }
-        return when {
-            selCount == 0 -> 0
-            selCount == children.size -> 1
-            else -> 2
-        }
+    // SSH 搜索结果不在 browseNodes 里，但同样可勾选；并入选择态计算，避免搜索命中项复选框永远不显示选中。
+    val selectionNodes = remember(browseNodes, remoteSearchHits) {
+        if (remoteSearchHits.isEmpty()) browseNodes else (browseNodes + remoteSearchHits).distinctBy { it.path }
     }
+    val selectionStates = remember(selectedPaths, selectionNodes) {
+        fileTreeSelectionStates(selectedPaths, selectionNodes)
+    }
+    // 选择态：未选 / 全选 / 半选（仅目录）
+    fun selectionStateOf(node: FileTreeNode): FileTreeSelectionState =
+        selectionStates[node.path] ?: FileTreeSelectionState.NONE
+    // 嵌套去重：祖先与后代同时显式选中时只保留祖先，避免重复删除。
+    fun collapseNested(paths: Set<String>): Set<String> = fileTreeCollapseNested(paths)
+    // 子项全部选中、但目录本身未显式勾选的普通父文件夹：默认保留，确认弹窗可勾选连带删除。
+    fun fullySelectedParents(): List<FileTreeNode> =
+        fileTreeFullySelectedParents(selectedPaths, browseNodes)
     fun toggleSelect(node: FileTreeNode) {
-        // 根节点不参与多选勾选：避免把整个远程服务器/本机文件夹带入批量删除、分享或复制
-        if (node.root is FileTreeRoot.LocalFolder || node.root is FileTreeRoot.RemoteServer) return
-        val kids = descendantsOf(node.path)
-        if (node.entry.isDirectory) {
-            val children = directChildrenOf(node.path, node.depth)
-            val allSel = children.isNotEmpty() && children.all { isSelected(it.path) }
-            if (allSel) {
-                // 全选 → 取消全部（文件夹 + 所有后代）
-                selectedPaths = selectedPaths - kids
-                unselectedFromFolders = unselectedFromFolders - kids
-            } else {
-                // 未选 / 部分 → 全选文件夹（后代经祖先推断全部高亮）
-                selectedPaths = selectedPaths + node.path
-                unselectedFromFolders = unselectedFromFolders - kids
-            }
-        } else {
-            if (isSelected(node.path)) {
-                selectedPaths = selectedPaths - node.path
-                unselectedFromFolders = unselectedFromFolders + node.path
-            } else {
-                selectedPaths = selectedPaths + node.path
-                unselectedFromFolders = unselectedFromFolders - node.path
-            }
-        }
+        selectedPaths = fileTreeToggleSelection(node, selectedPaths, selectionNodes)
     }
     // 搜索过滤后的可见节点：SSH 根递归搜索用异步结果，其余只按名称过滤当前可见节点。
-    // 「显示隐藏文件」同时作用于目录树与 SSH 搜索结果；路径中任一段以点开头即视为隐藏，
-    // 这样已展开的隐藏目录里的子项也不会漏出来。
-    fun isHiddenNode(node: FileTreeNode): Boolean = node.path
-        .split('/')
-        .any { it.length > 1 && it.startsWith(".") }
+    // 「显示隐藏文件」同时作用于目录树与 SSH 搜索结果；按所在根内的相对路径判断隐藏段，
+    // 避免把本机文件夹 / SSH 根的虚拟前缀当成隐藏目录。
+    fun isHiddenNode(node: FileTreeNode): Boolean = isFileTreeHiddenPath(node.path)
     val searchNodes = if (remoteSearchActive) remoteSearchHits else browseNodes
     val visibleNodes = searchNodes.filter { node ->
         (fileTreePrefs.showHiddenFiles || !isHiddenNode(node)) &&
@@ -343,10 +307,10 @@ internal fun FileBrowserTab(
     // 文件树点图片时按当前可见顺序收集同目录图片，连成画廊（issue #775）；找不到兄弟节点时返回
     // false，调用方退回原来的 onOpenFile 单图路径，避免行为退化。
     fun openImageGallery(node: FileTreeNode): Boolean {
-        val parent = node.path.substringBeforeLast('/', missingDelimiterValue = "")
+        val parent = fileTreeParentPath(node.path) ?: ""
         val siblings = visibleNodes.filter { candidate ->
             !candidate.entry.isDirectory &&
-                candidate.path.substringBeforeLast('/', missingDelimiterValue = "") == parent &&
+                fileTreeParentPath(candidate.path) == parent &&
                 isPreviewableImagePath(candidate.path)
         }
         val index = siblings.indexOfFirst { it.path == node.path }
@@ -365,12 +329,9 @@ internal fun FileBrowserTab(
         )
         return true
     }
-    // 多选「全选/取消全选」：对当前可见的所有文件（非目录）切换选择
+    // 多选「全选/取消全选」：对当前可见且可选中的节点（含目录）切换选择
     fun toggleSelectAll() {
-        val filePaths = visibleNodes.filter { !it.entry.isDirectory }.map { it.path }.toSet()
-        val allSelected = filePaths.isNotEmpty() && filePaths.all { isSelected(it) }
-        selectedPaths = if (allSelected) emptySet() else filePaths
-        unselectedFromFolders = emptySet()
+        selectedPaths = fileTreeToggleSelectAll(visibleNodes, selectedPaths, selectionNodes)
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -491,8 +452,12 @@ internal fun FileBrowserTab(
                             checked = editMode,
                             onClick = {
                                 showRootMenu = false
-                                editMode = !editMode
-                                if (editMode) selectedPaths = emptySet()
+                                if (editMode) {
+                                    exitSelection()
+                                } else {
+                                    selectedPaths = emptySet()
+                                    editMode = true
+                                }
                             }
                         )
                         AppMenuItem(
@@ -551,7 +516,7 @@ internal fun FileBrowserTab(
                         ) {
                             Icon(
                                 imageVector = FeatherIcons.X,
-                                contentDescription = stringResource(R.string.file_browser_cancel_selection),
+                                contentDescription = stringResource(R.string.common_close),
                                 modifier = Modifier.size(16.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -638,7 +603,7 @@ internal fun FileBrowserTab(
                                         }
                                         else -> {
                                             // 文件：焦点回到所在目录，顶部新建仍落在同一目录。
-                                            focusPath = node.path.substringBeforeLast('/').ifEmpty { node.path }
+                                            focusPath = fileTreeParentPath(node.path) ?: node.path
                                             if (!isPreviewableImagePath(node.path) || !openImageGallery(node)) {
                                                 onOpenFile(node.path)
                                             }
@@ -649,7 +614,7 @@ internal fun FileBrowserTab(
                                     focusPath = if (node.entry.isDirectory) {
                                         node.path
                                     } else {
-                                        node.path.substringBeforeLast('/').ifEmpty { node.path }
+                                        fileTreeParentPath(node.path) ?: node.path
                                     }
                                     menuNode = node
                                 },
@@ -686,95 +651,122 @@ internal fun FileBrowserTab(
         }
             }
         }
-        // 多选批量操作栏：编辑模式且选中后底部单行显示分享/复制/移动/删除/更多/取消；
-        // 低频的导出/全选收进「更多」；容器圆角与其他浮层保持一致。
-        if (inSelectionMode && selectedPaths.isNotEmpty()) {
-            var showSelectionMore by remember { mutableStateOf(false) }
-            Surface(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth(),
-                shape = RoundedCornerShape(LocalUIDensityTokens.current.cardCorner),
-                color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 8.dp,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = t.xs, vertical = t.xs),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(t.xs)
+        // 多选操作栏与批量剪贴板提示叠放于底部，避免两者同时出现时互相遮挡。
+        Column(modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+            // 多选批量操作栏：编辑模式且选中后底部单行显示分享/复制/移动/删除/更多/取消；
+            // 低频的导出/全选收进「更多」；容器圆角与其他浮层保持一致。
+            if (inSelectionMode && selectedPaths.isNotEmpty()) {
+                var showSelectionMore by remember { mutableStateOf(false) }
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(LocalUIDensityTokens.current.cardCorner),
+                    color = MaterialTheme.colorScheme.surface,
+                    shadowElevation = 8.dp,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                 ) {
-                    Text(
-                        text = stringResource(R.string.file_browser_selected_count, selectedPaths.size),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = t.xs)
-                    )
-                    IconButton(onClick = {
-                        onShareEntries(selectedPaths)
-                        exitSelection()
-                    }, modifier = Modifier.size(36.dp)) {
-                        Icon(FeatherIcons.Share2, contentDescription = stringResource(R.string.file_browser_share), tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
-                    }
-                    IconButton(onClick = {
-                        onCopyEntries(selectedPaths)
-                        exitSelection()
-                    }, modifier = Modifier.size(36.dp)) {
-                        Icon(FeatherIcons.Copy, contentDescription = stringResource(R.string.common_copy), tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
-                    }
-                    IconButton(onClick = {
-                        onCutEntries(selectedPaths)
-                        exitSelection()
-                    }, modifier = Modifier.size(36.dp)) {
-                        Icon(FeatherIcons.CornerUpRight, contentDescription = stringResource(R.string.file_browser_move), tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
-                    }
-                    // 删除：先弹二次确认，与技能/子代理/MCP/提供商/提示词页的批量删除确认保持一致。
-                    IconButton(onClick = { showBatchDeleteConfirm = true }, modifier = Modifier.size(36.dp)) {
-                        Icon(FeatherIcons.Trash2, contentDescription = stringResource(R.string.common_delete), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
-                    }
-                    // 更多：导出/全选等低频动作收进这里。
-                    Box {
-                        IconButton(onClick = { showSelectionMore = true }, modifier = Modifier.size(36.dp)) {
-                            Icon(FeatherIcons.MoreHorizontal, contentDescription = stringResource(R.string.common_more), tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = t.xs, vertical = t.xs),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(t.xs)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.file_browser_selected_count, selectedPaths.size),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = t.xs)
+                        )
+                        IconButton(onClick = {
+                            onShareEntries(selectedPaths)
+                            exitSelection()
+                        }, modifier = Modifier.size(36.dp)) {
+                            Icon(FeatherIcons.Share2, contentDescription = stringResource(R.string.file_browser_share), tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
                         }
-                        AppDropdownMenu(expanded = showSelectionMore, onDismissRequest = { showSelectionMore = false }) {
-                            AppMenuItem(
-                                label = stringResource(R.string.file_browser_export),
-                                icon = FeatherIcons.Download,
-                                onClick = {
-                                    showSelectionMore = false
-                                    exportPendingPaths = selectedPaths
-                                    exportLauncher.launch("export_${System.currentTimeMillis()}.zip")
-                                }
-                            )
-                            AppMenuItem(
-                                label = stringResource(R.string.file_browser_select_all),
-                                icon = FeatherIcons.CheckSquare,
-                                onClick = {
-                                    showSelectionMore = false
-                                    toggleSelectAll()
-                                }
-                            )
-                            // 发送至聊天：把选中项按 @引用 追加进当前会话输入框，随后收起侧栏由上层处理。
-                            // 本机文件夹无法映射为工作区相对路径，全部选本机条目时隐藏该无效入口（#330）。
-                            if (selectedPaths.any { !WorkspacePathMapper.isLocalFolderContainerPath(it) }) {
+                        IconButton(onClick = {
+                            onCopyEntries(selectedPaths)
+                            exitSelection()
+                        }, modifier = Modifier.size(36.dp)) {
+                            Icon(FeatherIcons.Copy, contentDescription = stringResource(R.string.common_copy), tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
+                        }
+                        IconButton(onClick = {
+                            onCutEntries(selectedPaths)
+                            exitSelection()
+                        }, modifier = Modifier.size(36.dp)) {
+                            Icon(FeatherIcons.CornerUpRight, contentDescription = stringResource(R.string.file_browser_move), tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
+                        }
+                        // 删除：先弹二次确认，与技能/子代理/MCP/提供商/提示词页的批量删除确认保持一致。
+                        IconButton(onClick = { showBatchDeleteConfirm = true }, modifier = Modifier.size(36.dp)) {
+                            Icon(FeatherIcons.Trash2, contentDescription = stringResource(R.string.common_delete), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
+                        }
+                        // 更多：导出/全选等低频动作收进这里。
+                        Box {
+                            IconButton(onClick = { showSelectionMore = true }, modifier = Modifier.size(36.dp)) {
+                                Icon(FeatherIcons.MoreHorizontal, contentDescription = stringResource(R.string.common_more), tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
+                            }
+                            AppDropdownMenu(expanded = showSelectionMore, onDismissRequest = { showSelectionMore = false }) {
                                 AppMenuItem(
-                                    label = stringResource(R.string.file_browser_send_to_chat),
-                                    icon = FeatherIcons.Send,
+                                    label = stringResource(R.string.file_browser_export),
+                                    icon = FeatherIcons.Download,
                                     onClick = {
                                         showSelectionMore = false
-                                        onSendSelectionToChat(selectedPaths)
-                                        exitSelection()
+                                        exportPendingPaths = selectedPaths
+                                        exportLauncher.launch("export_${System.currentTimeMillis()}.zip")
                                     }
                                 )
+                                AppMenuItem(
+                                    label = stringResource(R.string.file_browser_select_all),
+                                    icon = FeatherIcons.CheckSquare,
+                                    onClick = {
+                                        showSelectionMore = false
+                                        toggleSelectAll()
+                                    }
+                                )
+                                // 发送至聊天：把选中项按 @引用 追加进当前会话输入框，随后收起侧栏由上层处理。
+                                // 本机文件夹无法映射为工作区相对路径，全部选本机条目时隐藏该无效入口（#330）。
+                                if (selectedPaths.any { !WorkspacePathMapper.isLocalFolderContainerPath(it) }) {
+                                    AppMenuItem(
+                                        label = stringResource(R.string.file_browser_send_to_chat),
+                                        icon = FeatherIcons.Send,
+                                        onClick = {
+                                            showSelectionMore = false
+                                            onSendSelectionToChat(selectedPaths)
+                                            exitSelection()
+                                        }
+                                    )
+                                }
                             }
                         }
+                        IconButton(onClick = { exitSelection() }, modifier = Modifier.size(36.dp)) {
+                            Icon(FeatherIcons.X, contentDescription = stringResource(R.string.file_browser_cancel_selection), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                        }
                     }
-                    IconButton(onClick = { selectedPaths = emptySet(); unselectedFromFolders = emptySet(); editMode = false }, modifier = Modifier.size(36.dp)) {
-                        Icon(FeatherIcons.X, contentDescription = stringResource(R.string.file_browser_cancel_selection), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                }
+            }
+            // 批量移动/复制：有 batchCut 时底部提示点击目标目录粘贴
+            if (batchCut.isNotEmpty()) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.primaryContainer
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = t.md, vertical = t.sm),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(
+                                if (batchCutIsCut) R.string.file_browser_move_cut_hint
+                                else R.string.file_browser_copy_hint,
+                                batchCut.size
+                            ),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(onClick = { onClearBatchCut() }) {
+                            Text(stringResource(R.string.file_browser_cancel_selection))
+                        }
                     }
                 }
             }
@@ -843,30 +835,6 @@ internal fun FileBrowserTab(
                     }
                 }
             )
-        }
-        // 批量移动：有 batchCut 时底部提示点击目标目录粘贴
-        if (batchCut.isNotEmpty()) {
-            Surface(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth(),
-                color = MaterialTheme.colorScheme.primaryContainer
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = t.md, vertical = t.sm),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(R.string.file_browser_move_cut_hint, batchCut.size),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.weight(1f)
-                    )
-                    TextButton(onClick = { onClearBatchCut() }) {
-                        Text(stringResource(R.string.file_browser_cancel_selection))
-                    }
-                }
-            }
         }
     }
 
@@ -1049,7 +1017,7 @@ private fun FileTreeRow(
     fileTreePrefs: FileTreeDisplayPrefs,
     expanding: Boolean,
     busy: Boolean,
-    selectionState: Int = 0, // 0 未选 / 1 全选 / 2 部分（仅文件夹）
+    selectionState: FileTreeSelectionState = FileTreeSelectionState.NONE,
     inSelectionMode: Boolean = false,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
@@ -1081,21 +1049,27 @@ private fun FileTreeRow(
     Row(
         modifier = modifier
             .width(rowWidth)
-            .background(if (selectionState > 0) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
             .clip(RoundedCornerShape(t.rMd))
+            .background(
+                if (selectionState != FileTreeSelectionState.NONE) {
+                    MaterialTheme.colorScheme.secondaryContainer
+                } else {
+                    Color.Transparent
+                }
+            )
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(vertical = t.xs + 2.dp)
             .padding(start = t.sm, end = t.md),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (inSelectionMode && (node.root is FileTreeRoot.LocalFolder || node.root is FileTreeRoot.RemoteServer)) {
-            // 挂载根/SSH 根不参与多选：不显示复选框，用等宽占位保持右侧内容对齐
+        if (inSelectionMode && !isFileTreeSelectable(node)) {
+            // 容器根 / 挂载根 / SSH 根不参与多选：不显示复选框，用等宽占位保持右侧内容对齐
             Spacer(Modifier.width(18.dp))
             Spacer(Modifier.width(t.xs))
         }
-        if (inSelectionMode && node.root !is FileTreeRoot.LocalFolder && node.root !is FileTreeRoot.RemoteServer) {
-            val checked = selectionState == 1
-            val partial = selectionState == 2
+        if (inSelectionMode && isFileTreeSelectable(node)) {
+            val checked = selectionState == FileTreeSelectionState.FULL
+            val partial = selectionState == FileTreeSelectionState.PARTIAL
             Box(
                 modifier = Modifier
                     .size(18.dp)
@@ -1118,8 +1092,15 @@ private fun FileTreeRow(
                         tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(12.dp)
                     )
+                } else if (partial) {
+                    // 部分选中：明确显示减号，区分全选的勾号
+                    Icon(
+                        imageVector = FeatherIcons.Minus,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(12.dp)
+                    )
                 }
-                // 部分选中：蓝色实心方块无符号（仅文件夹）
             }
             Spacer(Modifier.width(t.xs))
         }

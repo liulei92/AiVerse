@@ -685,11 +685,11 @@ import com.aiverse.feature.agent.presentation.run.updateQueuedRequest
     /** 重命名条目（仅同目录内改名，不跨目录移动）。 */
     internal fun AIAgentViewModel.renameBrowseEntry(path: String, newName: String, onResult: (Boolean) -> Unit) =
         mutateBrowse(busyPaths = setOf(path), onResult = onResult) {
-            val parent = path.substringBeforeLast('/', "")
-            if (parent.isEmpty() || !isValidFileEntryName(newName)) {
+            val parent = parentDirOf(path)
+            val target = parent?.let { browseChildPath(it, newName) }
+            if (target == null) {
                 false
             } else {
-                val target = "$parent/${newName.trim()}"
                 fileAccess.rename(path, target)
                 remapExpandedPath(path, target)
                 true
@@ -698,9 +698,9 @@ import com.aiverse.feature.agent.presentation.run.updateQueuedRequest
 
     /** 删除条目；目录连同内容递归删除。 */
     internal fun AIAgentViewModel.deleteBrowseEntry(path: String, onResult: (Boolean) -> Unit) {
-        // 本机文件夹挂载根只能「移除挂载」（removeLocalFolder），禁止物理递归删除，避免误删手机真实目录。
-        // 精确等值比较只命中挂载根本身，不会误伤其子文件/子目录。
-        if (_localFolders.value.any { WorkspacePathMapper.toLocalFolderContainerPath(it.hostPath) == path }) {
+        // 任何文件树根（工作区 / 容器根 / 本机文件夹挂载根 / SSH 根）都不允许递归删除：
+        // 本机文件夹根只能「移除挂载」（removeLocalFolder），避免误删手机真实目录或整个容器根。
+        if (isBrowseRoot(path)) {
             onResult(false)
             return
         }
@@ -780,7 +780,7 @@ import com.aiverse.feature.agent.presentation.run.updateQueuedRequest
         if (clip.sourcePath == targetDir) return@launch onResult(false)
         val name = clip.sourceName
         if (!isValidFileEntryName(name)) return@launch onResult(false)
-        val target = "$targetDir/$name"
+        val target = childPathPrefix(targetDir) + name
         if (target == clip.sourcePath || target.startsWith("${clip.sourcePath.trimEnd('/')}/")) {
             return@launch onResult(false)
         }
