@@ -32,6 +32,7 @@ import com.aiverse.feature.scheduler.domain.model.ScheduledTask
 import com.aiverse.feature.scheduler.domain.parser.ScheduleParser
 import com.aiverse.feature.scheduler.data.repository.ScheduledTaskRepository
 import com.aiverse.feature.agent.domain.model.TodoItem
+import com.aiverse.feature.agent.domain.model.injectedMetaJson
 import com.aiverse.feature.agent.data.local.entity.AgentMessageEntity
 import com.aiverse.feature.agent.data.local.entity.ChatSessionEntity
 import com.aiverse.feature.agent.domain.container.ContainerInitState
@@ -278,14 +279,14 @@ internal fun AIAgentViewModel.showHelpImpl(prompt: String) {
         )
 }
 
-    /** 技能触发 —— 把技能正文作为本轮指令执行。 */
-internal fun AIAgentViewModel.runSkillImpl(skill: Skill, args: String) {
-        val sid = _currentSessionId.value ?: return
+/** 技能轮请求入队：[sid] 为命令行解析时锁定的会话，避免执行间隙切换会话把模板落错地方。 */
+internal fun AIAgentViewModel.enqueueSkillRequest(skill: Skill, args: String, sid: String, workspacePath: String) {
         enqueueAgentRequest(
             request = SlashCommandRegistry.buildSkillPrompt(skill, args),
-            projectRoot = _currentWorkspace.value,
+            projectRoot = workspacePath,
             targetSessionId = sid,
-            isAutoTrigger = true
+            isAutoTrigger = true,
+            metaJson = injectedMetaJson("/${skill.name} ${args.trim()}".trim())
         )
 }
 

@@ -553,7 +553,8 @@ class BackupManagerImpl @Inject constructor(
         compactedBySummaryId = compactedBySummaryId,
         ttfbMillis = ttfbMillis,
         generationMillis = generationMillis,
-        isPinned = isPinned
+        isPinned = isPinned,
+        metaJson = metaJson
     )
 
     internal fun AgentMessageDto.toEntity(): AgentMessageEntity {
@@ -575,7 +576,8 @@ class BackupManagerImpl @Inject constructor(
             compactedBySummaryId = if (excluded) null else compactedBySummaryId,
             ttfbMillis = ttfbMillis,
             generationMillis = generationMillis,
-            isPinned = isPinned
+            isPinned = isPinned,
+            metaJson = metaJson
         )
     }
 

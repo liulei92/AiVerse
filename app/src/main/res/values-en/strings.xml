@@ -3157,6 +3157,9 @@
     <!-- Helper Strings -->
     <string name="container_channel_deleted">Channel deleted</string>
     <string name="chat_more_options">More Options</string>
+    <string name="chat_injected_prompt_label">Sent by AiVerse · %1$s</string>
+    <string name="chat_show_prompt">Show prompt</string>
+    <string name="chat_hide_prompt">Hide prompt</string>
     <string name="chat_action_edit">Edit Message</string>
     <string name="chat_action_copy">Copy Text</string>
     <string name="chat_action_favorite">Favorite</string>

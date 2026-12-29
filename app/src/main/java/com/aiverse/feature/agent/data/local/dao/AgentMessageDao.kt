@@ -32,7 +32,7 @@ interface AgentMessageDao {
         """
         SELECT id, role, content, timestamp, toolName, toolArgs, isError, reasoning, attachmentsJson,
                isCompactionMarker, isContextSummary, inputTokens, outputTokens, cachedInputTokens,
-               ttfbMillis, generationMillis, isPinned
+               ttfbMillis, generationMillis, isPinned, metaJson
         FROM (
             SELECT * FROM agent_messages WHERE sessionId = :sessionId ORDER BY timestamp DESC LIMIT :limit
         ) ORDER BY timestamp ASC
@@ -112,7 +112,8 @@ interface AgentMessageDao {
     @Query("SELECT EXISTS(SELECT 1 FROM agent_messages WHERE sessionId = :sessionId LIMIT 1)")
     suspend fun hasMessages(sessionId: String): Boolean
 
-    @Query("UPDATE agent_messages SET content = :content WHERE id = :id")
+    /** 编辑消息后它就不再是原样的代发提示词，一并清掉展示元数据。 */
+    @Query("UPDATE agent_messages SET content = :content, metaJson = NULL WHERE id = :id")
     suspend fun updateMessageContent(id: String, content: String)
 
     /** 当前会话全部粘住消息（#807），按会话内时间顺序返回；不受聊天分页上限影响。 */
