@@ -184,7 +184,7 @@ class ThemePackRepository @Inject constructor(@param:ApplicationContext private 
         const val TAG = "ThemePackRepository"
         const val MAX_STARTUP_BACKGROUND_EDGE = 480
         val WIDE_STARTUP_ICON_KEYS = setOf("navigation.browser", "navigation.settings", "drawer.search")
-        val PLUGIN_ID = Regex("^[a-z][a-z0-9-]{0,31}\\.[a-z][a-z0-9-]{0,31}$")
+        val PLUGIN_ID = Regex("^(?:dev-)?[a-z][a-z0-9-]{0,31}\\.[a-z][a-z0-9-]{0,31}$")
         val THEME_ID = Regex("^[A-Za-z][A-Za-z0-9_-]{0,63}$")
         val REVISION = Regex("^[a-f0-9-]{36}$")
     }

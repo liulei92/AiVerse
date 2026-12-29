@@ -4,6 +4,7 @@ import android.content.Context
 import com.aiverse.core.theme.PreparedThemePack
 import com.aiverse.core.theme.ThemePackSlot
 import com.aiverse.core.theme.ThemePackAssetReader
+import com.aiverse.core.theme.ThemePackSpec
 import com.aiverse.core.util.FileLogger
 import com.aiverse.feature.agent.domain.skill.Skill
 import com.aiverse.feature.agent.domain.subagent.AgentDefinition
@@ -433,16 +434,21 @@ class PluginManager internal constructor(
                 ?: return@withContext DevRegistrationResult.Failed(
                     listOf(PluginError(PluginErrorCode.MANIFEST_MISSING, dirName))
                 )
-            if (manifest.themes.isNotEmpty()) {
-                return@withContext DevRegistrationResult.Failed(
-                    listOf(PluginError(PluginErrorCode.THEME_DEV_UNSUPPORTED))
-                )
-            }
             val id = PluginManifestParser.developmentPluginId(manifest.id)
+            val existing = _plugins.value.firstOrNull { it.id == id }
+            val previousRevision = existing?.record?.installRevision
+            val revision = UUID.randomUUID().toString()
+            val hasThemes = manifest.themes.isNotEmpty()
+            val prepared = if (hasThemes) {
+                prepareDevelopmentThemes(id, revision, dir, manifest)
+                    ?: return@withContext DevRegistrationResult.Failed(
+                        listOf(PluginError(PluginErrorCode.CONTENT_INVALID, dirName))
+                    )
+            } else emptyMap()
             val record = PluginRecord(
                 id = id,
                 version = manifest.version.toString(),
-                enabled = _plugins.value.firstOrNull { it.id == id }?.record?.enabled == true,
+                enabled = existing?.record?.enabled == true,
                 installedAt = clock(),
                 origin = PluginInstallOrigin.KIND_LOCAL,
                 archiveSha256 = directoryFingerprint(dir),
@@ -451,16 +457,34 @@ class PluginManager internal constructor(
                 ),
                 sourceKind = SOURCE_DEVELOPMENT,
                 devDirName = dirName,
-                installRevision = UUID.randomUUID().toString()
+                installRevision = revision,
+                hasThemes = hasThemes
             )
-            val loaded = loadDevelopment(record, dir)
+            val loaded = loadDevelopment(record, dir, prepared)
             if (loaded.manifest == null || loaded.content == null) {
+                if (hasThemes) themePackRepository?.prunePrepared(id, previousRevision)
                 return@withContext DevRegistrationResult.Failed(
                     listOf(PluginError(PluginErrorCode.CONTENT_INVALID, dirName))
                 )
             }
-            store.save(_plugins.value.filter { it.id != id }.map { it.record } + loaded.record)
+            val themePluginId = id.takeIf { hasThemes || existing?.record?.hasThemes == true }
+            try {
+                saveRecords(
+                    _plugins.value.filter { it.id != id }.map { it.record } + loaded.record,
+                    themePluginId,
+                    if (loaded.record.enabled) prepared else emptyMap()
+                )
+            } catch (e: IOException) {
+                FileLogger.e(TAG, "登记开发插件写入安装记录失败", e)
+                if (hasThemes) themePackRepository?.prunePrepared(id, previousRevision)
+                return@withContext DevRegistrationResult.Failed(
+                    listOf(PluginError(PluginErrorCode.CONTENT_INVALID, dirName))
+                )
+            }
             publish(_plugins.value.filter { it.id != id } + loaded)
+            if (themePluginId != null) {
+                themePackRepository?.prunePrepared(id, revision.takeIf { hasThemes })
+            }
             DevRegistrationResult.Registered(loaded)
         }
     }
@@ -471,24 +495,66 @@ class PluginManager internal constructor(
             ensureLoaded()
             val dir = developmentDir(dirName)
             val manifest = readDevelopmentManifest(dir) ?: return@withContext false
-            if (manifest.themes.isNotEmpty()) return@withContext false
             val current = _plugins.value.firstOrNull {
                 it.record.sourceKind == SOURCE_DEVELOPMENT && it.record.devDirName == dirName
             } ?: return@withContext false
             if (PluginManifestParser.developmentPluginId(manifest.id) != current.record.id) return@withContext false
+            val previousRevision = current.record.installRevision
+            val hasThemes = manifest.themes.isNotEmpty()
+            val revision = if (hasThemes) UUID.randomUUID().toString() else previousRevision
+            val prepared = if (hasThemes) {
+                prepareDevelopmentThemes(current.record.id, revision ?: return@withContext false, dir, manifest)
+                    ?: return@withContext false
+            } else emptyMap()
             val updated = current.record.copy(
                 version = manifest.version.toString(),
                 manifestSha256 = PluginPackageReader.sha256Hex(
                     File(dir, PluginPackageReader.MANIFEST_FILE).readBytes()
                 ),
-                archiveSha256 = directoryFingerprint(dir)
+                archiveSha256 = directoryFingerprint(dir),
+                hasThemes = hasThemes,
+                installRevision = revision
             )
-            val loaded = loadDevelopment(updated, dir)
-            if (loaded.manifest == null || loaded.content == null) return@withContext false
-            store.save(_plugins.value.filter { it.id != loaded.record.id }.map { it.record } + loaded.record)
+            val loaded = loadDevelopment(updated, dir, prepared)
+            if (loaded.manifest == null || loaded.content == null) {
+                if (hasThemes) themePackRepository?.prunePrepared(current.record.id, previousRevision)
+                return@withContext false
+            }
+            val themePluginId = current.record.id.takeIf { hasThemes || current.record.hasThemes }
+            try {
+                saveRecords(
+                    _plugins.value.filter { it.id != loaded.record.id }.map { it.record } + loaded.record,
+                    themePluginId,
+                    if (loaded.record.enabled) prepared else emptyMap()
+                )
+            } catch (e: IOException) {
+                FileLogger.e(TAG, "重载开发插件写入安装记录失败", e)
+                if (hasThemes) themePackRepository?.prunePrepared(current.record.id, previousRevision)
+                return@withContext false
+            }
             publish(_plugins.value.filter { it.id != loaded.record.id } + loaded)
+            if (themePluginId != null) {
+                themePackRepository?.prunePrepared(current.record.id, revision.takeIf { hasThemes })
+            }
             true
         }
+    }
+
+    /** 开发项目直接在原目录读取主题包，但预处理与槽位选择仍走独立的主题包缓存，避免改动安装目录。 */
+    private fun prepareDevelopmentThemes(
+        pluginId: String,
+        revision: String,
+        dir: File,
+        manifest: PluginManifest
+    ): Map<String, PreparedThemePack>? {
+        if (manifest.themes.isEmpty()) return emptyMap()
+        val repository = themePackRepository ?: return null
+        val specs = LinkedHashMap<String, ThemePackSpec>()
+        for (ref in manifest.themes) {
+            val spec = runCatching { ThemePackAssetReader.read(dir, ref.file) }.getOrNull() ?: return null
+            specs[ref.id] = spec
+        }
+        return runCatching { repository.prepare(pluginId, revision, dir, specs) }.getOrNull()
     }
 
     private fun developmentDir(dirName: String): File = File(devDir, dirName)
@@ -503,17 +569,33 @@ class PluginManager internal constructor(
     }
 
     /** 加载开发目录登记的插件；开发来源直接使用目录里的依赖，不套用独立缓存指纹。 */
-    private fun loadDevelopment(record: PluginRecord, dir: File): InstalledPlugin {
+    private fun loadDevelopment(
+        record: PluginRecord,
+        dir: File,
+        preparedThemes: Map<String, PreparedThemePack> = emptyMap()
+    ): InstalledPlugin {
         val manifest = readDevelopmentManifest(dir)
             ?: return InstalledPlugin(
                 manifest = null, installDir = dir, enabled = record.enabled,
                 content = null, source = PluginInstallOrigin(kind = record.origin), record = record
             )
+        val resolvedThemes = manifest.themes.mapNotNull { ref ->
+            val pack = preparedThemes[ref.id]
+                ?: record.installRevision?.let { revision -> themePackRepository?.loadPrepared(record.id, revision, ref.id) }
+            pack?.let { ref.id to it }
+        }.toMap()
         val content = when (val loaded = PluginContentLoader.load(
             dir = dir,
             manifest = manifest,
             installRevision = record.installRevision,
-            pluginId = record.id
+            pluginId = record.id,
+            readTheme = { ref ->
+                resolvedThemes[ref.id]?.spec
+                    ?: runCatching { ThemePackAssetReader.read(dir, ref.file) }.getOrNull()
+            },
+            themeAssetDir = { ref ->
+                resolvedThemes[ref.id]?.let { themePackRepository?.preparedDirectory(it) } ?: dir
+            }
         )) {
             is ContentLoadResult.Failed -> null
             is ContentLoadResult.Ok -> loaded.content
