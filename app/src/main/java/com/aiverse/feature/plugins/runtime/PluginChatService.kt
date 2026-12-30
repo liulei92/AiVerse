@@ -380,7 +380,7 @@ class PluginChatService @Inject constructor(
         val requestedSessionId = optionalString(params, "sessionId")?.trim()?.takeIf { it.isNotEmpty() }
         val targetSessionId = requestedSessionId ?: run {
             val (savedSessionId, savedWorkspace) = sessionSelectionStore.load()
-            if (savedSessionId.isNullOrBlank() || savedWorkspace != workspace.path) {
+            if (savedSessionId.isNullOrBlank() || savedWorkspace != workspace) {
                 throw PluginHostException("SESSION_NOT_FOUND", "no current session in active workspace")
             }
             savedSessionId
