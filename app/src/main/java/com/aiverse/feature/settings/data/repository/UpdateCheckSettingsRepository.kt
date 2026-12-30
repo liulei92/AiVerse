@@ -23,9 +23,9 @@ class UpdateCheckSettingsRepository @Inject constructor(
 ) {
     private val prefs = context.getSharedPreferences("update_check_prefs", Context.MODE_PRIVATE)
 
-    /** 自动检查更新开关，默认开启。 */
+    /** 自动检查更新开关，仅正式版默认开启。 */
     var autoCheckEnabled: Boolean
-        get() = prefs.getBoolean(KEY_ENABLED, true)
+        get() = prefs.getBoolean(KEY_ENABLED, context.packageName == RELEASE_APPLICATION_ID)
         set(value) {
             prefs.edit().putBoolean(KEY_ENABLED, value).apply()
         }
@@ -86,9 +86,12 @@ class UpdateCheckSettingsRepository @Inject constructor(
         }
     }
 
-    private companion object {
-        const val KEY_ENABLED = "auto_check_enabled"
-        const val KEY_CHANNEL = "update_channel"
-        const val KEY_USE_MIRROR = "update_use_mirror"
+    companion object {
+        /** 正式版的 applicationId；beta / debug 变体分别带 `.beta` / `.debug` 后缀。 */
+        const val RELEASE_APPLICATION_ID = "com.aiverse"
+
+        private const val KEY_ENABLED = "auto_check_enabled"
+        private const val KEY_CHANNEL = "update_channel"
+        private const val KEY_USE_MIRROR = "update_use_mirror"
     }
 }

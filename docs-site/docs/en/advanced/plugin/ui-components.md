@@ -32,8 +32,11 @@ Available CSS variables:
 | `--aicode-radius-*` | Corner radii |
 | `--aicode-space-*` | Spacing |
 | `--aicode-font-scale` | Font scale |
+| `--aicode-safe-area-bottom` | Bottom system navigation bar/gesture inset in CSS pixels (`0px` when the page does not extend to the bottom) |
 
 On light/dark switches the host updates the variables in place without reloading the page; always read CSS variables instead of caching concrete colors in script. `aicode.applyTheme(variables)` temporarily overrides variables and also emits `aicode:theme`.
+
+- **Bottom safe area**: a fullscreen plugin page's WebView extends to the very bottom of the screen, and `--aicode-safe-area-bottom` provides the height covered by the system navigation bar (Android WebView reports `0` for `env(safe-area-inset-bottom)`). Bottom-anchored elements and bottom sheets should reserve room with `padding-bottom: calc(9px + var(--aicode-safe-area-bottom, env(safe-area-inset-bottom)))` or similar.
 
 ### Layout
 

@@ -256,33 +256,6 @@ import com.aiverse.feature.agent.presentation.run.updateQueuedRequest
 
 // 从 AIAgentViewModel 拆出的扩展函数：输入草稿、附件、优化与余额
 
-    internal fun AIAgentViewModel.scheduleDraftPersist(id: String, text: String?) {
-        pendingDraftPersists[id] = text
-        draftPersistJob?.cancel()
-        draftPersistJob = viewModelScope.launch {
-            delay(DRAFT_PERSIST_DEBOUNCE_MS)
-            flushPendingDraftPersists()
-        }
-    }
-
-    internal fun AIAgentViewModel.flushPendingDraftPersists() {
-        if (pendingDraftPersists.isEmpty()) return
-        val writes = pendingDraftPersists.toMap()
-        pendingDraftPersists.clear()
-        val editor = draftPrefs.edit()
-        writes.forEach { (id, text) ->
-            if (text.isNullOrEmpty()) editor.remove(id) else editor.putString(id, text)
-        }
-        editor.apply()
-    }
-
-    internal fun AIAgentViewModel.persistDraftNow(id: String, text: String?) {
-        pendingDraftPersists.remove(id)
-        val editor = draftPrefs.edit()
-        if (text.isNullOrEmpty()) editor.remove(id) else editor.putString(id, text)
-        editor.apply()
-    }
-
     internal fun AIAgentViewModel.updateInputDraft(text: String) {
         val id = _currentSessionId.value ?: return
         updateInputDraftFor(id, text)
@@ -290,19 +263,12 @@ import com.aiverse.feature.agent.presentation.run.updateQueuedRequest
 
     /** 指定会话的草稿写入：优化输入在 A 启动后切到 B，增量仍必须回填 A，不能串到 B。 */
     internal fun AIAgentViewModel.updateInputDraftFor(id: String, text: String) {
-        if (text.isEmpty()) {
-            _inputDrafts.value = _inputDrafts.value - id
-            scheduleDraftPersist(id, null)
-        } else {
-            _inputDrafts.value = _inputDrafts.value + (id to text)
-            scheduleDraftPersist(id, text)
-        }
+        chatDraftStore.updateText(id, text)
     }
 
     internal fun AIAgentViewModel.clearInputDraft() {
         val id = _currentSessionId.value ?: return
-        _inputDrafts.value = _inputDrafts.value - id
-        persistDraftNow(id, null)
+        chatDraftStore.clearText(id)
     }
 
     /**
@@ -340,7 +306,7 @@ import com.aiverse.feature.agent.presentation.run.updateQueuedRequest
 
     internal fun AIAgentViewModel.appendInputDraft(text: String) {
         val id = _currentSessionId.value ?: return
-        val existing = _inputDrafts.value[id].orEmpty()
+        val existing = chatDraftStore.getText(id)
         val next = if (existing.isBlank()) text else existing.trimEnd() + "\n\n" + text
         updateInputDraft(next)
     }
@@ -354,7 +320,7 @@ import com.aiverse.feature.agent.presentation.run.updateQueuedRequest
         viewModelScope.launch {
             val id = _currentSessionId.value ?: ensureSession()
             if (id.isBlank()) return@launch
-            val existing = _inputDrafts.value[id].orEmpty()
+            val existing = chatDraftStore.getText(id)
             val next = if (existing.isBlank()) text else existing.trimEnd() + "\n\n" + text
             updateInputDraft(next)
         }

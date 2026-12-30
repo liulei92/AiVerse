@@ -311,7 +311,7 @@ import com.aiverse.feature.agent.presentation.run.updateQueuedRequest
                     _draftInsertSignal.value = _draftInsertSignal.value + 1
                 } else {
                     val next = if (request.append) {
-                        val existing = _inputDrafts.value[target].orEmpty()
+                        val existing = chatDraftStore.getText(target)
                         if (existing.isBlank()) request.text else existing.trimEnd() + "\n\n" + request.text
                     } else {
                         request.text
@@ -488,8 +488,7 @@ import com.aiverse.feature.agent.presentation.run.updateQueuedRequest
      */
     internal fun AIAgentViewModel.clearSessionRuntimeState(sessionId: String) {
         agentRunManager.clearSessionRuntimeState(sessionId)
-        _inputDrafts.value = _inputDrafts.value - sessionId
-        persistDraftNow(sessionId, null)
+        chatDraftStore.clearText(sessionId)
     }
 
     /** 新建会话；工作区里已有空会话时直接切过去复用（当前会话为空则优先），避免堆积空会话。 */

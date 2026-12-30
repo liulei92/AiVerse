@@ -73,7 +73,7 @@ plugin.zip
 | 专项能力 | [生命周期 Hooks](./hooks)<br>[外部会话源协议](./session)<br>[插件执行后端](./execution-backends)<br>[插件 Agent 工作流](./workflows)<br>[主题包插件](./themes)<br>[二进制 IPC 与流式传输](./binary-ipc)<br>[工具链、SDK 与示例插件](./sdk) |
 | 分能力详解 | [AI 工具与运行时](./tools-runtime)<br>[模型句柄与流式调用](./model-handles)<br>[页面与宿主接口](./ui-pages)<br>[页面样式、组件与事件](./ui-components) |
 | 专项接入 | [系统浮层](./overlay)<br>[Shizuku 与插件提供商](./shizuku-providers)<br>[技能、子代理与 MCP](./skills-agents-mcp) |
-| 工程化 | [TypeScript + Vue 开发与构建](./source-build)<br>[打包、导入与排错](./packaging) |
+| 工程化 | [TypeScript + Vue 开发与构建](./source-build)<br>[本地调试桥](./dev-debug)<br>[打包、导入与排错](./packaging) |
 
 ## 能力索引
 

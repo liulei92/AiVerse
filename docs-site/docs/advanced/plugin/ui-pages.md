@@ -22,6 +22,8 @@ description: "AiVerse 文档「插件页面与宿主接口」：推荐使用 Vue
 
 使用 `contributes.workspaceTools` 声明 `pageFile`，写法见[工作区工具字段](/advanced/plugin/manifest#workspacetools)。使用者在右侧项目工具抽屉中添加后打开页面，再触发页面提供的操作。
 
+页面全屏显示，宿主不渲染标题栏；顶部栏与关闭按钮由插件页面自绘，关闭调用 `aicode.ui.close()`，系统返回键处理见[返回键](#返回键)。页面底部延伸到系统导航栏后面，贴底元素需按 `--aicode-safe-area-bottom` 留出安全区，见[页面样式、组件与事件](/advanced/plugin/ui-components#主题)。
+
 短命令使用 `aicode.bash`，持续任务使用共享终端，接口见[命令与终端](#命令与终端)。
 
 ### 槽位入口
@@ -104,7 +106,7 @@ TypeScript 页面可直接使用 SDK 的 `@jieapi/plugin-sdk/page` 入口：它�
 
 | 方法 | 作用 |
 | --- | --- |
-| `aicode.context()` | 返回 `pluginId`、`pageId`、`slot`、`sessionId`、`path`、`isDirectory`、`selection`、`language`、`lineStart`、`lineEnd`、`version`、`languageTag`、`theme`、`workspaceName`、`contextKey`、`visible`、`home`、`workspace`、`dataDir`；未使用的字段不出现 |
+| `aicode.context()` | 返回 `pluginId`、`pageId`、`slot`、`version`、`pluginApi`（宿主插件 API 版本）、`sessionId`、`path`、`isDirectory`、`selection`、`language`、`lineStart`、`lineEnd`、`languageTag`、`theme`、`workspaceName`、`contextKey`、`visible`、`home`、`workspace`、`dataDir`；未使用的字段不出现 |
 | `aicode.toast(message)` | 轻量提示 |
 | `aicode.tip({title?, text, action?{label, handler}})` | 在对话中显示可关闭提示条；按钮点击回调同插件进程的 `handler` |
 | `aicode.app.isForeground()` | App 当前是否处于前台（有 Activity 处于 STARTED） |
@@ -184,6 +186,7 @@ const file = await aicode.fs.read(ctx.workspace + '/README.md', {contextKey: ctx
 | `aicode.chat.editMessage(sessionId, messageId, text)` | `text` 非空且最多 32000 字符；优先修改排队消息（`queued: true`），否则修改已落库的用户消息（`queued: false`，不可编辑报 `MESSAGE_NOT_EDITABLE`，找不到报 `MESSAGE_NOT_FOUND`） |
 | `aicode.chat.sendFile(sessionId, path, options?)` | 读取并发送附件；`options.name` / `options.mimeType` / `options.text` 可选（未传 `text` 时使用宿主默认文件提示文案），`options.channel` 为 `follow` / `local` / `remote`（默认 `follow`），返回 `{sessionId, messageId, fileName, path, sizeBytes, accepted}`；文件不存在或不是文件报 `NOT_FOUND`，超过「发送文件大小上限」报 `TOO_LARGE` |
 | `aicode.chat.setDraft(text, options?)` | 把文本写入输入框；`options.sessionId` 缺省当前会话，`options.append` 为 true 时追加。当前页面封装不转发 `options.at: "cursor"`（仅进程侧 `host.chat.setDraft` 支持）。需要聊天页存活 |
+| `aicode.chat.getDraft(options?)` | 读取输入框文本草稿，返回 `{sessionId, text}`（不含附件）；`options.sessionId` 缺省当前会话，不要求聊天页存活，无当前会话时返回 `SESSION_NOT_FOUND` |
 | `aicode.chat.stop(sessionId)` | 停止该会话正在运行的 AI 轮次 |
 | `aicode.chat.openSession(sessionId)` | 把聊天页切换到该会话 |
 | `aicode.chat.getSession(sessionId)` | 返回单个会话 |
@@ -241,10 +244,15 @@ await aicode.chat.sendMessage(created.session.id, '用一句话介绍当前项�
 | `aicode.share.image(path, {title?})` | 分享当前可访问路径下的图片文件；≤ 20 MiB（SSH/远程路径会先复制到本地副本），超限报 `TOO_LARGE` |
 | `aicode.share.file(path, {title?})` | 分享当前可访问路径下的文件（不限制扩展名）；≤ 20 MiB，不存在或为目录报 `NOT_FOUND`，超限报 `TOO_LARGE` |
 | `aicode.ui.openUrl(url)` | 用系统浏览器打开 http/https 链接；最长 4096 字符 |
-| `aicode.app.info()` | 返回包名、版本、SDK、语言与前后台状态 |
+| `aicode.ui.openFile(path, {name?, mimeType?, channel?})` | 用系统对应 App 打开文件；APK（含 .apks / .xapk）走系统安装器，返回 `{ok, install}` |
+| `aicode.ui.pickFile({multiple?, mimeTypes?})` | 拉起系统文件选择器；选中的文件复制到 `data://picked/`，返回 `{files: [{name, path, size, mimeType}]}`，用户取消时为空数组 |
+| `aicode.app.info()` | 返回包名、版本、宿主插件 API 版本（`pluginApi`）、SDK、语言与前后台状态 |
 | `aicode.log.write(level, message, {tag?})` | 写宿主日志；`level` 为 `debug` / `info` / `warn` / `error`，正文最多 2000 字符，`tag` 缺省 `plugin:<插件ID>` 且最多 64 字符 |
 | `aicode.secrets.get(key)` / `set(key, value)` / `delete(key)` / `list()` | 插件私有加密键值存储；`key` 须匹配 `^[A-Za-z0-9._-]{1,64}$`，值按 UTF-8 计最多 64 KiB；`get` 返回 `{value}`（不存在时为空串），`set` / `delete` 返回 `{ok}`，`list` 只返回键名 `{keys}` |
 | `aicode.http.request({url, method?, headers?, body?, timeout?})` | 宿主代理 HTTP 请求；仅 http/https，不跟随重定向，不注入宿主凭据；响应体上限 1 MiB |
+
+- **打开文件**：路径规则与 `aicode.fs.*` 相同，`options.channel` 决定从哪个执行环境取文件（远程文件会先下载本地副本）；`.apk` / `.apks` / `.xapk` 走系统安装器（`install: true`），其余按 MIME 交给系统打开。缺少「安装未知应用」权限时返回 `INSTALL_PERMISSION_REQUIRED` 并跳转系统设置页，没有可处理的应用返回 `NO_ACTIVITY`。
+- **文件选择器**：需要 App 在前台；`options.multiple` 默认 false，`options.mimeTypes` 默认 `["*/*"]`（最多 20 项）；选中的文件复制到插件数据目录 `data://picked/`（最多返回 20 个），返回的 `path` 可直接给 `aicode.fs.*` 或 `aicode.ui.openFile`。同一时间只允许一个待处理请求（`FILE_PICKER_BUSY`），120 秒未选择返回 `FILE_PICKER_TIMEOUT`。
 
 密钥值由 Android Keystore 加密后存放在插件私有目录，明文只在请求瞬间存在于内存；不要在 `data://` 明文保存 API Key。HTTP 请求的 headers 由插件自行提供，插件应避免把密钥写进日志。
 
@@ -258,7 +266,7 @@ await aicode.chat.sendMessage(created.session.id, '用一句话介绍当前项�
 
 ### Shizuku
 
-使用 `aicode.shizuku.exec` 执行 Android 命令，声明、授权与参数见 [Shizuku](/advanced/plugin/shizuku-providers#shizuku)。
+使用 `aicode.shizuku.exec` 执行 Android 命令；可选 `push` / `pull` 与宿主临时目录互传文件，声明、授权与参数见 [Shizuku](/advanced/plugin/shizuku-providers#shizuku)。
 
 ### 浮层
 

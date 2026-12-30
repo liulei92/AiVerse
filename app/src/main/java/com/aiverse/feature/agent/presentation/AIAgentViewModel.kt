@@ -116,6 +116,7 @@ import com.aiverse.feature.agent.domain.mention.FileMentionRepository
 import com.aiverse.feature.agent.domain.mention.FileMentionState
 import com.aiverse.feature.agent.presentation.notification.AgentLiveNotificationManager
 import com.aiverse.feature.agent.presentation.notification.AgentApprovalNotificationManager
+import com.aiverse.feature.agent.presentation.input.ChatDraftStore
 import com.aiverse.feature.agent.presentation.run.AgentRunManager
 import com.aiverse.feature.agent.presentation.run.ReasoningDurationEvent
 
@@ -348,6 +349,7 @@ class AIAgentViewModel @Inject constructor(
     internal val pluginEventBus: PluginEventBus,
     internal val pluginRemoteRunManager: PluginRemoteRunManager,
     internal val pluginSessionEventBus: PluginSessionEventBus,
+    internal val chatDraftStore: ChatDraftStore,
 
     @param:ApplicationContext internal val context: Context
 ) : ViewModel(), SlashCommandContext {
@@ -360,7 +362,7 @@ class AIAgentViewModel @Inject constructor(
     val currentSessionId: StateFlow<String?> = _currentSessionId.asStateFlow()
 
     override fun onCleared() {
-        flushPendingDraftPersists()
+        chatDraftStore.flushPending()
         agentRunManager.setSelectedLocalSession(streamingAssistantOwner, null)
         super.onCleared()
     }
@@ -473,24 +475,7 @@ class AIAgentViewModel @Inject constructor(
     internal val snippetContext = 40
     internal val messageLimitMargin = 5
 
-    /**
-     * 各会话各自的输入草稿，按会话区分持久化到磁盘：进程重启后草稿依然保留。
-     * 以前是全局单一一份，在 A 打了半截话切到 B 那半截话会跟着跑过去。
-     */
-    internal val draftPrefs = context.getSharedPreferences("agent_input_drafts", Context.MODE_PRIVATE)
-    internal val _inputDrafts = MutableStateFlow<Map<String, String>>(
-        draftPrefs.all.mapNotNull { (k, v) ->
-            (v as? String)?.takeIf { it.isNotEmpty() }?.let { k to it }
-        }.toMap()
-    )
-    /** 草稿落盘防抖：逐字输入只合并写一次磁盘，避免每次按键都整段写入 SharedPreferences（issue #710）。 */
-    internal val pendingDraftPersists = mutableMapOf<String, String?>()
-    internal var draftPersistJob: Job? = null
-
-    val inputDraft: StateFlow<String> = _currentSessionId
-        .flatMapLatest { id ->
-            if (id == null) flowOf("") else _inputDrafts.map { it[id].orEmpty() }
-        }
+    val inputDraft: StateFlow<String> = chatDraftStore.inputDraft(_currentSessionId)
         .stateIn(viewModelScope, SharingStarted.Eagerly, "")
 
     /** 外部请求在输入框光标/选区处插入文本：信号每次递增触发一次插入，输入框执行后回调 [consumeDraftInsert] 消费（#482/#582）。 */

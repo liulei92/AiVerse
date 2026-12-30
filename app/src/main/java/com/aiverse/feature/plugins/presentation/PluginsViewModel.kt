@@ -1,5 +1,6 @@
 package com.aiverse.feature.plugins.presentation
 
+import com.aiverse.feature.plugins.runtime.PluginFilePickerService
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
@@ -260,6 +261,7 @@ class PluginsViewModel @Inject constructor(
     private val storeSettingsRepository: PluginStoreSettingsRepository,
     private val pageEnvironment: PluginPageEnvironment,
     private val chatService: PluginChatService,
+    private val filePickerService: PluginFilePickerService,
     private val modelService: PluginModelService,
     private val agentRunStateStore: AgentRunStateStore,
     private val foregroundMonitor: AppForegroundMonitor,
@@ -1567,6 +1569,7 @@ class PluginsViewModel @Inject constructor(
             foregroundMonitor = foregroundMonitor,
             overlayManager = overlayManager,
             chatService = chatService,
+            filePickerService = filePickerService,
             modelService = modelService,
             agentRunStateStore = agentRunStateStore,
             secretStore = secretStore,

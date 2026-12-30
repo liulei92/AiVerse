@@ -359,6 +359,14 @@ export interface BashResult {
   truncated: boolean;
 }
 
+/** Shizuku 宿主与工作区互传的文件；命令中用 `/data/local/tmp/aiverse-shizuku/<name>` 引用。 */
+export interface ShizukuTransferFile {
+  /** 工作区文件路径，支持工作区路径、`~` 与 `data://`。 */
+  path: string;
+  /** 宿主临时目录下的文件名，不含路径分隔符；省略时取 path 的文件名。 */
+  name?: string;
+}
+
 export interface TerminalRunResult {
   tabId: string;
   state: TerminalState;
@@ -563,6 +571,18 @@ export interface ChatFileResult {
 export interface ChatDraftAcceptedResult {
   sessionId?: string;
   accepted: boolean;
+}
+
+export interface PickedFile {
+  name: string;
+  path: string;
+  size: number;
+  mimeType: string;
+}
+
+export interface PickFileResult {
+  /** 用户取消时为空数组。 */
+  files: PickedFile[];
 }
 
 // ---------------------------------------------------------------------------
@@ -856,6 +876,8 @@ export interface AppInfo {
   packageName: string;
   versionName: string;
   versionCode: number;
+  /** 宿主插件 API 版本，如 `1.1.0`。 */
+  pluginApi: string;
   sdkInt: number;
   languageTag: string;
   isForeground: boolean;
@@ -1543,7 +1565,12 @@ export interface HostMethodMap {
   /** `timeout` 单位秒，默认 30、上限 300。 */
   'host.bash': { params: { command: string; timeout?: number; channel?: ExecutionChannel }; result: BashResult };
   'host.shizuku.exec': {
-    params: { command: string; timeout?: number };
+    params: {
+      command: string;
+      timeout?: number;
+      push?: ShizukuTransferFile[];
+      pull?: ShizukuTransferFile[];
+    };
     result: BashResult;
   };
   'host.notify': { params: NotifyOptions; result: OkResult };
@@ -1621,6 +1648,10 @@ export interface HostMethodMap {
   'host.chat.setDraft': {
     params: { text: string; sessionId?: string; append?: boolean; at?: 'cursor' };
     result: ChatDraftAcceptedResult;
+  };
+  'host.chat.getDraft': {
+    params: { sessionId?: string };
+    result: { sessionId: string; text: string };
   };
   'host.chat.stop': { params: { sessionId: string }; result: ChatAcceptedResult };
   'host.chat.openSession': { params: { sessionId: string }; result: ChatAcceptedResult };
@@ -1725,6 +1756,14 @@ export interface HostMethodMap {
   'host.clipboard.write': { params: { text: string }; result: OkResult };
   'host.share.text': { params: { text: string; title?: string }; result: OkResult };
   'host.ui.openUrl': { params: { url: string }; result: OkResult };
+  'host.ui.openFile': {
+    params: { path: string; name?: string; mimeType?: string; channel?: ExecutionChannel };
+    result: { ok: boolean; install: boolean };
+  };
+  'host.ui.pickFile': {
+    params: { multiple?: boolean; mimeTypes?: string[] };
+    result: PickFileResult;
+  };
 
   // 日志
   'host.log': {

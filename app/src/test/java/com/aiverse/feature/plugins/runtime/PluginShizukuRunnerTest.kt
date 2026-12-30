@@ -1,8 +1,11 @@
 package com.aiverse.feature.plugins.runtime
 
 import com.aiverse.feature.agent.domain.shizuku.ShizukuCommandResult
+import com.aiverse.feature.agent.domain.shizuku.ShizukuFileTransferRunner
 import com.aiverse.feature.agent.domain.shizuku.ShizukuManager
 import com.aiverse.feature.agent.domain.shizuku.ShizukuState
+import com.aiverse.feature.agent.domain.shizuku.ShizukuTransferException
+import com.aiverse.feature.agent.domain.shizuku.ShizukuTransferFile
 import com.aiverse.feature.plugins.data.PluginRecord
 import com.aiverse.feature.plugins.data.PluginShizukuPermissionRepository
 import com.aiverse.feature.plugins.domain.InstalledPlugin
@@ -28,11 +31,13 @@ class PluginShizukuRunnerTest {
     private val pluginManager: PluginManager = mockk()
     private val shizukuManager: ShizukuManager = mockk(relaxed = true)
     private val permissionRepository: PluginShizukuPermissionRepository = mockk(relaxed = true)
+    private val fileTransfer: ShizukuFileTransferRunner = mockk(relaxed = true)
 
     private val runner = PluginShizukuRunner(
         pluginManager = pluginManager,
         shizukuManager = shizukuManager,
-        permissionRepository = permissionRepository
+        permissionRepository = permissionRepository,
+        fileTransfer = fileTransfer
     )
 
     private fun activePlugin(declared: Boolean): InstalledPlugin {
@@ -64,7 +69,8 @@ class PluginShizukuRunnerTest {
         every { pluginManager.plugins } returns MutableStateFlow(listOf(activePlugin(declared)))
         every { pluginManager.ensureLoaded() } returns Unit
         every { shizukuManager.state } returns MutableStateFlow(state)
-        coEvery { shizukuManager.runCommand(any(), any(), any()) } returns ShizukuCommandResult("ok", 0)
+        coEvery { shizukuManager.runCommand(any(), any()) } returns ShizukuCommandResult("ok", 0)
+        coEvery { fileTransfer.run(any(), any(), any(), any()) } returns ShizukuCommandResult("ok", 0)
     }
 
     private suspend fun assertRejected(code: String, block: suspend () -> Unit) {
@@ -94,7 +100,8 @@ class PluginShizukuRunnerTest {
         val result = runner.exec(pluginId, "pm list packages", 30)
 
         assertEquals("ok", result.output)
-        coVerify { shizukuManager.runCommand("pm list packages", 30_000L, any()) }
+        coVerify { shizukuManager.runCommand("pm list packages", 30_000L) }
+        coVerify(exactly = 0) { fileTransfer.run(any(), any(), any(), any()) }
     }
 
     @Test
@@ -144,6 +151,41 @@ class PluginShizukuRunnerTest {
 
         assertRejected("PARAM_INVALID") {
             runner.exec(pluginId, "   ", 30)
+        }
+    }
+
+    @Test
+    fun exec_withPushPull_delegatesToFileTransferRunner() = runTest {
+        givenPlugin()
+        coEvery { permissionRepository.isGranted(pluginId) } returns true
+        coEvery { fileTransfer.run(any(), any(), any(), any()) } returns ShizukuCommandResult("transferred", 0)
+        val push = listOf(ShizukuTransferFile("/tmp/a.sh", "a.sh"))
+        val pull = listOf(ShizukuTransferFile("/tmp/out.txt", "out.txt"))
+
+        val result = runner.exec(
+            pluginId,
+            "sh /data/local/tmp/aiverse-shizuku/a.sh",
+            30,
+            push,
+            pull
+        )
+
+        assertEquals("transferred", result.output)
+        coVerify {
+            fileTransfer.run("sh /data/local/tmp/aiverse-shizuku/a.sh", 30_000L, push, pull)
+        }
+        coVerify(exactly = 0) { shizukuManager.runCommand(any(), any()) }
+    }
+
+    @Test
+    fun exec_mapsInvalidTransferFileToParamInvalid() = runTest {
+        givenPlugin()
+        coEvery { permissionRepository.isGranted(pluginId) } returns true
+        coEvery { fileTransfer.run(any(), any(), any(), any()) } throws
+            ShizukuTransferException("INVALID_FILE", "推送失败：工作区文件不存在")
+
+        assertRejected("PARAM_INVALID") {
+            runner.exec(pluginId, "id", 30, listOf(ShizukuTransferFile("/tmp/x", "x")), emptyList())
         }
     }
 }

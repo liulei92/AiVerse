@@ -137,6 +137,7 @@ Terminal tab ownership, visibility and lifecycle match the [page terminal interf
 | `host.chat.editMessage` | `{sessionId, messageId, text}` | `{sessionId, messageId, queued, ok}`; `text` must be non-empty and up to 32000 characters; edits a queued message (`queued: true`) or a persisted user message (`queued: false`, `MESSAGE_NOT_EDITABLE` when not editable, `MESSAGE_NOT_FOUND` when missing) |
 | `host.chat.sendFile` | `{sessionId, path, name?, mimeType?, text?, channel?}` | `{sessionId, messageId, fileName, path, sizeBytes, accepted}`; reads the source file from the given channel and sends it as an attachment; a missing or non-file path returns `NOT_FOUND`, exceeding the send-file size limit returns `TOO_LARGE`, and an omitted `text` uses the host default file notice |
 | `host.chat.setDraft` | `{text, sessionId?, append?, at?}` | `{sessionId?, accepted}`; writes the input box, appends when `append` is true, `at: "cursor"` inserts at the current cursor/selection, needs a live chat page |
+| `host.chat.getDraft` | `{sessionId?}` | `{sessionId, text}`; reads the input box text draft (attachments excluded); `sessionId` defaults to the current session and a live chat page is not required |
 | `host.chat.stop` | `{sessionId}` | `{sessionId, accepted}`; stops the session's AI turn |
 | `host.chat.openSession` | `{sessionId}` | `{sessionId, accepted}`; switches the chat page session |
 | `host.chat.getSession` | `{sessionId}` | `{session}` |
@@ -150,7 +151,7 @@ Terminal tab ownership, visibility and lifecycle match the [page terminal interf
 | `host.chat.resolveQuestion` | `{sessionId, requestId, answers}` | Answers `AskUserQuestion` |
 | `host.chat.resolvePlanApproval` | `{sessionId, requestId, choice}` | `approve` / `refine` |
 
-Session scope, message shapes, run state and approval behavior are in the [page session interface](/en/advanced/plugin/ui-pages#sessions-and-messages). Processes can wait with `host.chat.waitForRun` or the `agent.run.finished` hook; `sendMessage` only means the request was accepted and never waits for the AI. `sendMessage` / `sendFile` / `setDraft` / `stop` / `openSession` / `deleteSession` need a live chat page, otherwise `CHAT_UI_UNAVAILABLE`.
+Session scope, message shapes, run state and approval behavior are in the [page session interface](/en/advanced/plugin/ui-pages#sessions-and-messages). Processes can wait with `host.chat.waitForRun` or the `agent.run.finished` hook; `sendMessage` only means the request was accepted and never waits for the AI. `sendMessage` / `sendFile` / `setDraft` / `stop` / `openSession` / `deleteSession` need a live chat page, otherwise `CHAT_UI_UNAVAILABLE`. `getDraft` reads draft storage directly and does not need a live chat page; when `sessionId` is omitted it resolves the most recently selected session of the current workspace and returns `SESSION_NOT_FOUND` if none can be resolved.
 
 ### System, secrets and network
 
@@ -162,11 +163,18 @@ Session scope, message shapes, run state and approval behavior are in the [page 
 | `host.clipboard.read` / `write` | `{}` / `{text}` | Clipboard text: read returns `{text}` (an empty string when empty or non-text), write returns `{ok}`; capped at 1 MiB of UTF-8 bytes |
 | `host.share.text` | `{text, title?}` | Opens the system share sheet; text up to 100000 characters; non-empty `title` is used as both chooser title and subject |
 | `host.ui.openUrl` | `{url}` | http/https only, up to 4096 characters |
-| `host.app.info` | none | Package name, version, SDK, language, foreground state |
+| `host.ui.openFile` | `{path, name?, mimeType?, channel?}` | Opens a file with the matching system app; APKs use the system installer and return `{ok, install}` |
+| `host.ui.pickFile` | `{multiple?, mimeTypes?}` | Opens the system file picker and returns `{files: [{name, path, size, mimeType}]}`; files are copied into `data://picked/` |
+| `host.app.info` | none | Package name, version, host plugin API version (`pluginApi`), SDK, language, foreground state |
 | `host.log` / `host.log.write` | `{level, message, tag?}` | Writes host logs; `level` must be `debug` / `info` / `warn` / `error`, body up to 2000 characters, `tag` defaults to `plugin:<pluginId>` and is capped at 64 characters |
 | `host.secrets.get` / `set` / `delete` | `{key}` / `{key, value}` / `{key}` | Encrypted key-value store; `key` must match `^[A-Za-z0-9._-]{1,64}$`, values up to 64 KiB of UTF-8; `get` returns `{value}` (an empty string when missing), `set` / `delete` return `{ok}` |
 | `host.secrets.list` | none | `{keys}` with key names only |
 | `host.http.request` | `{url, method?, headers?, body?, timeout?}` | `{status, headers, body, truncated}`; no redirect following, no credential injection |
+
+`host.ui.openFile` and `host.ui.pickFile`:
+
+- **Opening files**: path rules match `host.fs.*`; `channel` selects which execution environment supplies the file (remote files are downloaded to a local copy first). `.apk` / `.apks` / `.xapk` use the system installer (`install: true`), while other files are handed to the system by MIME type. Without the install-unknown-apps permission the call returns `INSTALL_PERMISSION_REQUIRED` and opens the system settings page; when no app can handle the file it returns `NO_ACTIVITY`.
+- **File picker**: requires the app in the foreground; `multiple` defaults to false and `mimeTypes` defaults to `["*/*"]` (at most 20 entries). Selected files are copied into the plugin data directory `data://picked/` (at most 20), and each returned `path` can be passed to `host.fs.*` or `host.ui.openFile`; when the user cancels, `files` is an empty array. Only one pending request is allowed at a time (`FILE_PICKER_BUSY`); no selection within 120 seconds returns `FILE_PICKER_TIMEOUT`.
 
 `host.http.request` accepts http/https only; URLs up to 4096 characters; `method` is one of `GET` / `POST` / `PUT` / `PATCH` / `DELETE` / `HEAD` (default `GET`), and `GET` / `HEAD` may not carry a `body`; `timeout` defaults to 30 seconds and accepts 1–60 seconds. At most 64 headers, with names matching `^[A-Za-z0-9-]{1,64}$`, values up to 8192 characters using visible ASCII plus tab only, and `Host` / `Content-Length` / `Connection` / `Transfer-Encoding` / `Expect` / `Upgrade` forbidden; request and response bodies up to 1 MiB each; a request without `Content-Type` is sent as `application/json`, and `POST` / `PUT` / `PATCH` without a `body` send an empty body; multi-value response headers are joined with `, `.
 

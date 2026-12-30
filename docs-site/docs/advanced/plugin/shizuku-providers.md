@@ -41,6 +41,26 @@ const result = await hostCall('host.shizuku.exec', {
 
 `timeout` 以秒计，默认为 120。命令在 Android 系统上执行，输出与退出码按宿主返回值处理；权限缺失或服务未运行时会失败并记录日志。浮层页面的调用限制见[系统浮层](/advanced/plugin/overlay#浮层页面)。
 
+#### 与宿主临时目录互传文件
+
+页面与进程调用都支持 `push` / `pull`：
+
+```ts
+const result = await aicode.shizuku.exec(
+  'sh /data/local/tmp/aiverse-shizuku/install.sh > /data/local/tmp/aiverse-shizuku/out.txt',
+  {
+    timeout: 60,
+    push: [{ path: ctx.workspace + '/install.sh' }],
+    pull: [{ path: ctx.workspace + '/out.txt', name: 'out.txt' }]
+  }
+);
+```
+
+- `path` 支持工作区路径、`~` 与 `data://`；`name` 省略时取文件名，必须是单级文件名（不含 `/`）；同一组内不能重名。
+- 执行前宿主把 `push` 文件推送到宿主临时目录 `/data/local/tmp/aiverse-shizuku/`，命令可直接用该目录引用；命令结束后把 `pull` 指定的宿主文件拉回工作区。
+- 单次最多 16 个文件，每个文件最大 64 MiB；临时文件在命令结束后自动清理。
+- 推送文件不存在或不是普通文件返回 `PARAM_INVALID`；文件搬运失败返回 `SHIZUKU_FAILED`（命令已执行但拉回失败时同样保留宿主文件）。
+
 ## 插件提供商
 
 两种写法都支持。清单里用 `contributes.providers` 声明固定条目，只允许 `openai`，宿主在插件启用时自动写入供应商列表，插件不必等自己的服务起来才注册；服务起来后再用 `aicode.providers.register` / `host.providers.register` 改地址、补模型，或注册 `anthropic` / `gemini` 上游。

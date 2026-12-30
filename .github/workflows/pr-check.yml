@@ -262,6 +262,11 @@ jobs:
       - name: Test create-plugin CLI
         run: npm --prefix plugins run test:create
 
+      # aiverse-plugin-dev CLI 离线自测：假调试桥验证命令请求体、退出码与 fixture 匹配；
+      # 改 CLI 或调试协议时在这里暴露。
+      - name: Self-test plugin dev CLI
+        run: node scripts/test-plugin-dev-cli.cjs
+
       - name: Install Web UI deps
         run: npm ci --prefix web-ui --no-audit --no-fund
 

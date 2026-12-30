@@ -22,6 +22,8 @@ All three share one bridge and one theme; they differ in where the entry sits an
 
 Declare `pageFile` with `contributes.workspaceTools` per [workspace tool fields](/en/advanced/plugin/manifest#contribution-types). Users add it in the right-side project tool drawer, open the page and trigger the actions it offers.
 
+The page is fullscreen and the host renders no title bar; the page draws its own header and close button, calls `aicode.ui.close()` to close, and handles the system back key as described in [Back key](#back-key). The page extends behind the system navigation bar; bottom-anchored elements must leave room with `--aicode-safe-area-bottom`, see [Page Styles, Components and Events](/en/advanced/plugin/ui-components#theme).
+
 Use `aicode.bash` for short commands and a shared terminal for long-running work; see [commands and terminal](#commands-and-terminal).
 
 ### Slot entries
@@ -104,7 +106,7 @@ TypeScript pages can use the SDK's `@jieapi/plugin-sdk/page` entry, which declar
 
 | Method | Effect |
 | --- | --- |
-| `aicode.context()` | Returns `pluginId`, `pageId`, `slot`, `sessionId`, `path`, `isDirectory`, `selection`, `language`, `lineStart`, `lineEnd`, `version`, `languageTag`, `theme`, `workspaceName`, `contextKey`, `visible`, `home`, `workspace`, `dataDir`; unused fields are omitted |
+| `aicode.context()` | Returns `pluginId`, `pageId`, `slot`, `version`, `pluginApi` (host plugin API version), `sessionId`, `path`, `isDirectory`, `selection`, `language`, `lineStart`, `lineEnd`, `languageTag`, `theme`, `workspaceName`, `contextKey`, `visible`, `home`, `workspace`, `dataDir`; unused fields are omitted |
 | `aicode.toast(message)` | Lightweight toast |
 | `aicode.tip({title?, text, action?{label, handler}})` | Shows a dismissible tip bar in the conversation; the button callback matches the plugin process `handler` |
 | `aicode.app.isForeground()` | Whether the app is in the foreground (some Activity is STARTED) |
@@ -184,6 +186,7 @@ Plugins can create sessions in the current workspace, read sessions and messages
 | `aicode.chat.editMessage(sessionId, messageId, text)` | `text` must be non-empty and up to 32000 characters; prefers a queued message (`queued: true`), otherwise edits a persisted user message (`queued: false`; fails with `MESSAGE_NOT_EDITABLE` when not editable, `MESSAGE_NOT_FOUND` when missing) |
 | `aicode.chat.sendFile(sessionId, path, options?)` | Reads and sends an attachment; optional `options.name` / `options.mimeType` / `options.text` (omitted `text` uses the host default file notice) and `options.channel` (`follow` / `local` / `remote`, default `follow`); returns `{sessionId, messageId, fileName, path, sizeBytes, accepted}`; a missing or non-file path fails with `NOT_FOUND`, exceeding the send-file size limit fails with `TOO_LARGE` |
 | `aicode.chat.setDraft(text, options?)` | Writes text into the input box; `options.sessionId` defaults to the current session and `options.append` appends. The page wrapper currently does not forward `options.at: "cursor"` (only process-side `host.chat.setDraft` supports it). Requires a live chat page |
+| `aicode.chat.getDraft(options?)` | Reads the input box text draft and returns `{sessionId, text}` (attachments excluded); `options.sessionId` defaults to the current session, does not need a live chat page, and returns `SESSION_NOT_FOUND` when no current session can be resolved |
 | `aicode.chat.stop(sessionId)` | Stops the running AI turn of that session |
 | `aicode.chat.openSession(sessionId)` | Switches the chat page to that session |
 | `aicode.chat.getSession(sessionId)` | Returns one session |
@@ -241,10 +244,15 @@ Session namespaces, tool scope, result shapes and error codes are in [tool catal
 | `aicode.share.image(path, {title?})` | Shares an image file from any currently accessible path; ≤ 20 MiB (remote/SSH paths are copied locally first); over limit returns `TOO_LARGE` |
 | `aicode.share.file(path, {title?})` | Shares a file from any currently accessible path (no extension restriction); ≤ 20 MiB; missing paths or directories return `NOT_FOUND`, over limit returns `TOO_LARGE` |
 | `aicode.ui.openUrl(url)` | Opens an http/https link in the system browser; up to 4096 characters |
-| `aicode.app.info()` | Returns package name, version, SDK, language and foreground state |
+| `aicode.ui.openFile(path, {name?, mimeType?, channel?})` | Opens a file with the matching system app; APKs (including .apks / .xapk) use the system installer and return `{ok, install}` |
+| `aicode.ui.pickFile({multiple?, mimeTypes?})` | Opens the system file picker; selected files are copied into `data://picked/` and returned as `{files: [{name, path, size, mimeType}]}` (an empty array when canceled) |
+| `aicode.app.info()` | Returns package name, version, host plugin API version (`pluginApi`), SDK, language and foreground state |
 | `aicode.log.write(level, message, {tag?})` | Writes host logs; `level` is `debug` / `info` / `warn` / `error`, body up to 2000 characters, `tag` defaults to `plugin:<pluginId>` and is capped at 64 characters |
 | `aicode.secrets.get(key)` / `set(key, value)` / `delete(key)` / `list()` | Plugin-private encrypted key-value store; `key` must match `^[A-Za-z0-9._-]{1,64}$`, values up to 64 KiB of UTF-8; `get` returns `{value}` (empty string when missing), `set` / `delete` return `{ok}`, `list` returns only key names in `{keys}` |
 | `aicode.http.request({url, method?, headers?, body?, timeout?})` | Host-proxied HTTP request; http/https only, no redirect following, no host credentials injected; response body capped at 1 MiB |
+
+- **Opening files**: path rules match `aicode.fs.*`; `options.channel` selects which execution environment supplies the file (remote files are downloaded to a local copy first). `.apk` / `.apks` / `.xapk` use the system installer (`install: true`), while other files are handed to the system by MIME type. Without the install-unknown-apps permission the call returns `INSTALL_PERMISSION_REQUIRED` and opens the system settings page; when no app can handle the file it returns `NO_ACTIVITY`.
+- **File picker**: requires the app in the foreground; `options.multiple` defaults to false and `options.mimeTypes` defaults to `["*/*"]` (at most 20 entries). Selected files are copied into the plugin data directory `data://picked/` (at most 20 returned), and each returned `path` can be passed to `aicode.fs.*` or `aicode.ui.openFile`. Only one pending request is allowed at a time (`FILE_PICKER_BUSY`); no selection within 120 seconds returns `FILE_PICKER_TIMEOUT`.
 
 Secret values are encrypted with the Android Keystore and stored in the plugin private directory, with plaintext in memory only for the moment of use; never store API keys in plain `data://` files. HTTP headers come from the plugin itself, and plugins must keep secrets out of logs.
 
@@ -258,7 +266,7 @@ Only the plugin process belonging to the current page's plugin can be called, ne
 
 ### Shizuku
 
-Use `aicode.shizuku.exec` to run Android commands; declaration, authorization and parameters are in [Shizuku](/en/advanced/plugin/shizuku-providers#shizuku).
+Use `aicode.shizuku.exec` to run Android commands; optional `push` / `pull` transfer files through the host staging directory. Declaration, authorization and parameters are in [Shizuku](/en/advanced/plugin/shizuku-providers#shizuku).
 
 ### Overlays
 

@@ -137,6 +137,7 @@ TypeScript SDK 负责消息收发；使用其他语言或自行接入协议时�
 | `host.chat.editMessage` | `{sessionId, messageId, text}` | `{sessionId, messageId, queued, ok}`；`text` 非空且最长 32000 字符；改排队消息（`queued: true`）或已落库用户消息（`queued: false`，不可编辑返回 `MESSAGE_NOT_EDITABLE`，找不到返回 `MESSAGE_NOT_FOUND`） |
 | `host.chat.sendFile` | `{sessionId, path, name?, mimeType?, text?, channel?}` | `{sessionId, messageId, fileName, path, sizeBytes, accepted}`；按 `channel` 读取源文件并作为附件发送；文件不存在或不是文件返回 `NOT_FOUND`，超过发送文件大小上限返回 `TOO_LARGE`；未传 `text` 时使用宿主默认文件提示文案 |
 | `host.chat.setDraft` | `{text, sessionId?, append?, at?}` | `{sessionId?, accepted}`；写入输入框，`append` 为 true 时追加，`at: "cursor"` 在当前光标/选区处插入，需要聊天页存活 |
+| `host.chat.getDraft` | `{sessionId?}` | `{sessionId, text}`；读取输入框文本草稿（不含附件），`sessionId` 缺省当前会话，不要求聊天页存活 |
 | `host.chat.stop` | `{sessionId}` | `{sessionId, accepted}`；停止该会话的 AI 轮次 |
 | `host.chat.openSession` | `{sessionId}` | `{sessionId, accepted}`；切换聊天页当前会话 |
 | `host.chat.getSession` | `{sessionId}` | `{session}` |
@@ -150,7 +151,7 @@ TypeScript SDK 负责消息收发；使用其他语言或自行接入协议时�
 | `host.chat.resolveQuestion` | `{sessionId, requestId, answers}` | 回答 `AskUserQuestion` |
 | `host.chat.resolvePlanApproval` | `{sessionId, requestId, choice}` | `approve` / `refine` |
 
-会话范围、消息格式、运行状态与审批行为见[页面会话接口](/advanced/plugin/ui-pages#会话与消息)。进程侧可用 `host.chat.waitForRun` 或 `agent.run.finished` Hook 等待结果；`sendMessage` 仅表示请求已受理，不等待 AI 完成。`sendMessage` / `sendFile` / `setDraft` / `stop` / `openSession` / `deleteSession` 需要聊天页存活，否则返回 `CHAT_UI_UNAVAILABLE`。
+会话范围、消息格式、运行状态与审批行为见[页面会话接口](/advanced/plugin/ui-pages#会话与消息)。进程侧可用 `host.chat.waitForRun` 或 `agent.run.finished` Hook 等待结果；`sendMessage` 仅表示请求已受理，不等待 AI 完成。`sendMessage` / `sendFile` / `setDraft` / `stop` / `openSession` / `deleteSession` 需要聊天页存活，否则返回 `CHAT_UI_UNAVAILABLE`。`getDraft` 直接读草稿存储，不要求聊天页存活；省略 `sessionId` 时解析当前工作区最近选中的会话，无法解析时返回 `SESSION_NOT_FOUND`。
 
 ### 系统、密钥与网络
 
@@ -162,11 +163,18 @@ TypeScript SDK 负责消息收发；使用其他语言或自行接入协议时�
 | `host.clipboard.read` / `write` | `{}` / `{text}` | 剪贴板文本：读返回 `{text}`（空或非文本时为空串），写返回 `{ok}`；按 UTF-8 字节计上限 1 MiB |
 | `host.share.text` | `{text, title?}` | 拉起系统分享；文本最多 100000 字符，`title` 同时作为选择器标题与主题 |
 | `host.ui.openUrl` | `{url}` | 仅 http/https，最长 4096 字符 |
-| `host.app.info` | 无 | 包名、版本、SDK、语言、前后台 |
+| `host.ui.openFile` | `{path, name?, mimeType?, channel?}` | 用系统对应 App 打开文件；APK 走系统安装器，返回 `{ok, install}` |
+| `host.ui.pickFile` | `{multiple?, mimeTypes?}` | 拉起系统文件选择器，返回 `{files: [{name, path, size, mimeType}]}`；复制到 `data://picked/` |
+| `host.app.info` | 无 | 包名、版本、宿主插件 API 版本（`pluginApi`）、SDK、语言、前后台 |
 | `host.log` / `host.log.write` | `{level, message, tag?}` | 写宿主日志；`level` 仅 `debug` / `info` / `warn` / `error`，正文最多 2000 字符，`tag` 缺省 `plugin:<插件ID>` 且最多 64 字符 |
 | `host.secrets.get` / `set` / `delete` | `{key}` / `{key, value}` / `{key}` | 加密键值；`key` 须匹配 `^[A-Za-z0-9._-]{1,64}$`，值按 UTF-8 计最多 64 KiB；`get` 返回 `{value}`（不存在时为空串），`set` / `delete` 返回 `{ok}` |
 | `host.secrets.list` | 无 | `{keys}`，只返回键名 |
 | `host.http.request` | `{url, method?, headers?, body?, timeout?}` | `{status, headers, body, truncated}`；不跟随重定向、不注入凭据 |
+
+`host.ui.openFile` 与 `host.ui.pickFile`：
+
+- **打开文件**：路径规则与 `host.fs.*` 相同，`channel` 决定从哪个执行环境取文件（远程文件会先下载本地副本）。`.apk` / `.apks` / `.xapk` 走系统安装器（`install: true`），其余按 MIME 拉起系统 App。缺少「安装未知应用」权限时返回 `INSTALL_PERMISSION_REQUIRED` 并跳转系统设置页；没有可处理的应用返回 `NO_ACTIVITY`。
+- **文件选择器**：需要 App 在前台，`multiple` 默认 false，`mimeTypes` 默认 `["*/*"]`（最多 20 项）。选中的文件复制到插件数据目录 `data://picked/`（最多 20 个），返回的 `path` 可直接给 `host.fs.*` 或 `host.ui.openFile`；用户取消时 `files` 为空数组。同一时间只允许一个待处理请求（`FILE_PICKER_BUSY`），120 秒未选择返回 `FILE_PICKER_TIMEOUT`。
 
 `host.http.request` 只接受 http/https；URL 最长 4096 字符；`method` 仅 `GET` / `POST` / `PUT` / `PATCH` / `DELETE` / `HEAD`（默认 `GET`），`GET` / `HEAD` 不能带 `body`；`timeout` 默认 30 秒、范围 1–60 秒。请求头最多 64 项，名称匹配 `^[A-Za-z0-9-]{1,64}$`、值最长 8192 字符且仅允许可见 ASCII 与制表符，禁止 `Host` / `Content-Length` / `Connection` / `Transfer-Encoding` / `Expect` / `Upgrade`；请求体与响应体各最多 1 MiB；请求未设 `Content-Type` 时按 `application/json` 发送，`POST` / `PUT` / `PATCH` 无 `body` 时发送空体；响应头多值以 `, ` 合并。
 

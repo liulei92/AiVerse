@@ -45,6 +45,8 @@ export interface AicodePageContext {
     lineEnd?: number;
     /** 插件版本号。 */
     version: string;
+    /** 宿主插件 API 版本，如 `1.1.0`。 */
+    pluginApi: string;
     /** 当前系统语言，如 `zh-CN`。 */
     languageTag: string;
     theme: AicodeTheme;
@@ -65,6 +67,8 @@ export interface AicodeOverlayContext {
     overlayId: string;
     pageId: string;
     version: string;
+    /** 宿主插件 API 版本，如 `1.1.0`。 */
+    pluginApi: string;
     density: number;
 }
 export type AicodeContext = AicodePageContext | AicodeOverlayContext;
@@ -162,6 +166,13 @@ export interface BashResult {
     /** 命令无法启动时为 null。 */
     exitCode: number | null;
     truncated: boolean;
+}
+/** Shizuku 宿主与工作区互传的文件；命令中用 `/data/local/tmp/aiverse-shizuku/<name>` 引用。 */
+export interface ShizukuTransferFile {
+    /** 工作区文件路径，支持工作区路径、`~` 与 `data://`。 */
+    path: string;
+    /** 宿主临时目录下的文件名，不含路径分隔符；省略时取 path 的文件名。 */
+    name?: string;
 }
 export interface TerminalRunResult {
     tabId: string;
@@ -276,6 +287,17 @@ export interface ChatFileResult {
     path: string;
     sizeBytes: number;
     accepted: boolean;
+}
+/** `aicode.ui.pickFile` 返回的已选文件；`path` 为 `data://picked/…` 虚拟路径。 */
+export interface PickedFile {
+    name: string;
+    path: string;
+    size: number;
+    mimeType: string;
+}
+export interface PickFileResult {
+    /** 用户取消时为空数组。 */
+    files: PickedFile[];
 }
 export interface ChatWaitForRunResult {
     sessionId: string;
@@ -608,6 +630,8 @@ export interface AppInfo {
     packageName: string;
     versionName: string;
     versionCode: number;
+    /** 宿主插件 API 版本，如 `1.1.0`。 */
+    pluginApi: string;
     sdkInt: number;
     languageTag: string;
     isForeground: boolean;
@@ -723,6 +747,26 @@ export interface AicodeBridge {
         openUrl(url: string): Promise<{
             ok: boolean;
         }>;
+        /**
+         * 用系统对应 App 打开文件：APK（含 .apks / .xapk）走系统安装器，其余按 MIME 打开。
+         * 返回 `install: true` 表示已拉起系统安装器。
+         */
+        openFile(path: string, options?: {
+            name?: string;
+            mimeType?: string;
+            channel?: ExecutionChannel;
+        }): Promise<{
+            ok: boolean;
+            install: boolean;
+        }>;
+        /**
+         * 拉起系统文件选择器，把选中的文件复制到插件数据目录 `data://picked/` 下。
+         * `options.multiple` 为 true 时允许多选（最多返回 20 个）；用户取消返回空数组。
+         */
+        pickFile(options?: {
+            multiple?: boolean;
+            mimeTypes?: string[];
+        }): Promise<PickFileResult>;
         /** 打开或关闭页面内全屏弹层，并上报挖孔矩形。 */
         setOverlay(visible: boolean, rect?: OverlayRect): Promise<{
             ok: boolean;
@@ -796,6 +840,10 @@ export interface AicodeBridge {
     shizuku: {
         exec(command: string, options?: {
             timeout?: number;
+            /** 执行命令前从工作区推送到宿主临时目录的文件。 */
+            push?: ShizukuTransferFile[];
+            /** 命令执行后从宿主临时目录拉回工作区的文件。 */
+            pull?: ShizukuTransferFile[];
         }): Promise<BashResult>;
     };
     /** 通过 SSH 桥在声明且已授权的服务器上执行命令。 */
@@ -880,6 +928,13 @@ export interface AicodeBridge {
         }): Promise<{
             sessionId?: string;
             accepted: boolean;
+        }>;
+        /** 读取当前会话或指定会话输入框里尚未发送的草稿；不改正文，也不打开聊天页。 */
+        getDraft(options?: {
+            sessionId?: string;
+        }): Promise<{
+            sessionId: string;
+            text: string;
         }>;
         stop(sessionId: string): Promise<{
             sessionId: string;

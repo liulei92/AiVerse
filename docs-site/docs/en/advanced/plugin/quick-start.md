@@ -88,7 +88,7 @@ Change the source per feature:
 
 There is no need to run `npm run watch` manually in development mode: keep **Developer sideload** enabled, and saving source makes the app run the project's build script and reload automatically; you can also tap **Reload** on the project detail page. When page source (`src/pages`) is saved, it takes effect directly in already open in-app pages without rebuilding; in remote SSH mode pages still use build output, so wait for the automatic build to finish and then reload. The host reads build output only, so edit `src/` and never the generated `dist/`.
 
-Pages and bridge calls must be verified inside AiVerse. When a run fails, use [logging and debugging](/en/advanced/plugin/packaging#logging-and-debugging).
+Pages and bridge calls must be verified inside AiVerse. When a run fails, use [logging and debugging](/en/advanced/plugin/packaging#logging-and-debugging). In development mode you can also use the [Local Debug Bridge](/en/advanced/plugin/dev-debug) to invoke handlers/hooks, read plugin logs and test pages directly from the container terminal.
 
 ## 5. Package and ship
 

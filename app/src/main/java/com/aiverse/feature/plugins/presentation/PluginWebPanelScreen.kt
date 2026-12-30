@@ -36,9 +36,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalConfiguration
@@ -52,7 +50,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aiverse.R
 import com.aiverse.core.theme.Spacing
 import com.aiverse.core.theme.semanticColors
@@ -64,6 +61,7 @@ import com.aiverse.feature.plugins.runtime.PluginLog
 import com.aiverse.feature.workspace.domain.FileAccessProvider
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicReference
+import kotlin.math.roundToInt
 
 /**
  * 插件 HTML 页面宿主。
@@ -100,15 +98,12 @@ fun PluginWebPanelScreen(
     val configuration = LocalConfiguration.current
     val fontScale = configuration.fontScale
     val density = LocalDensity.current
-    val overlayState by PluginOverlayController.state.collectAsStateWithLifecycle()
     val navigationBarHeight = WindowInsets.navigationBars.getBottom(density)
-    val compactBottomSheet = applySystemBarInsets && configuration.screenWidthDp < 600
-    // 紧凑屏的底部弹层应铺到系统导航栏后面；WebView 有 navigationBarsPadding，
-    // 这里用同色底条补上导航栏区域，宽屏居中对话框不补。
-    val fillNavigationBar = compactBottomSheet && overlayState.bottomFill
+    // 插件页 WebView 底部铺到导航栏后面，导航栏高度以 CSS 像素下发给页面自留安全区。
+    val safeAreaBottom = (navigationBarHeight / density.density).roundToInt()
     val dark = PluginThemeTokens.isDark(colorScheme)
-    val variables = remember(colorScheme, semantic, fontScale) {
-        PluginThemeTokens.variables(colorScheme, semantic, fontScale)
+    val variables = remember(colorScheme, semantic, fontScale, safeAreaBottom) {
+        PluginThemeTokens.variables(colorScheme, semantic, fontScale, safeAreaBottom)
     }
     val currentVariables by rememberUpdatedState(variables)
     val backgroundColor = semantic.pageBackground.toArgb()
@@ -269,12 +264,12 @@ fun PluginWebPanelScreen(
     }
 
     // 插件页上报的是 WebView 内 CSS 像素矩形；这里换算成窗口物理像素供背景图挖洞。
-    DisposableEffect(webView, page.cacheKey, navigationBarHeight, compactBottomSheet) {
+    DisposableEffect(webView, page.cacheKey) {
         PluginOverlayController.registerAnchor(page.cacheKey) { rect ->
             val location = webViewOrigin.get()
             val density = context.resources.displayMetrics.density
-            val bottom = if (rect.coversBottom && compactBottomSheet) {
-                location.y + webViewSize.get().height + navigationBarHeight
+            val bottom = if (rect.coversBottom) {
+                location.y + webViewSize.get().height
             } else {
                 location.y + (rect.top + rect.height) * density
             }
@@ -345,18 +340,9 @@ fun PluginWebPanelScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .drawBehind {
-                if (fillNavigationBar) {
-                    drawRect(
-                        color = colorScheme.surface,
-                        topLeft = Offset(0f, size.height - navigationBarHeight),
-                        size = Size(size.width, navigationBarHeight.toFloat())
-                    )
-                }
-            }
             .then(
                 if (applySystemBarInsets) {
-                    Modifier.statusBarsPadding().navigationBarsPadding()
+                    Modifier.statusBarsPadding()
                 } else {
                     Modifier
                 }
