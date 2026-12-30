@@ -3,7 +3,6 @@ package com.aiverse.feature.agent.presentation.component
 import android.content.ClipData
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -550,15 +549,9 @@ internal fun AgentMessageItem(
                                             color = chatBubbleTextColor(ChatBubbleRole.ASSISTANT),
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .padding(horizontal = Spacing.md, vertical = Spacing.sm)
-                                                .then(
-                                                    if (isThisSpeaking) Modifier
-                                                        .clip(RoundedCornerShape(t.rMdLarge))
-                                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-                                                        .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f), RoundedCornerShape(t.rMdLarge))
-                                                        .padding(horizontal = t.sm, vertical = t.xs)
-                                                    else Modifier
-                                                ),
+                                                .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                                            // 朗读高亮不在这里叠：给正文加 padding 会挤动内容（文字/块位置随朗读开关跳变），
+                                            // 改为在 AssistantBubbleContainer 外层画呼吸描边，正文内边距在所有样式、朗读与否都一样。
                                             cache = markdownCache,
                                             fontSizeSp = chatFontSizeSp,
                                             codeFontSizeSp = codeFontSizeSp,
@@ -576,6 +569,7 @@ internal fun AgentMessageItem(
                             AssistantBubbleContainer(
                                 isChunkHeader = isChunkHeader,
                                 isChunkFooter = isChunkFooter,
+                                speaking = isThisSpeaking,
                             ) {
                                 assistantBody()
                             }

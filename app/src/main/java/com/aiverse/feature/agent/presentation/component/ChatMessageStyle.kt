@@ -17,6 +17,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.tween
 import com.aiverse.core.ui.AppIcon as Icon
 import com.aiverse.core.ui.LucideIcons
 import androidx.compose.material3.MaterialTheme
@@ -35,7 +39,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
@@ -58,6 +64,7 @@ import com.aiverse.core.theme.ChatBubbleStyle
 import com.aiverse.core.theme.LocalAssistantBubbleStyle
 import com.aiverse.core.theme.LocalUserBubbleStyle
 import com.aiverse.core.theme.LocalAssistantBubbleOpacity
+import com.aiverse.core.ui.motionEnabledWithSystem
 import com.aiverse.core.theme.LocalUserBubbleOpacity
 import com.aiverse.core.theme.LocalPluginUiStyle
 import compose.icons.FeatherIcons
@@ -249,14 +256,49 @@ internal fun chatBubbleShadowElevation(role: ChatBubbleRole): Dp {
 internal fun AssistantBubbleContainer(
     isChunkHeader: Boolean = true,
     isChunkFooter: Boolean = true,
+    speaking: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val style = LocalAssistantBubbleStyle.current
+    val corner = chatBubbleCornerRadius(style)
+    // 朗读呼吸描边：画在最外层容器上，不改正文内边距，所以朗读前后内容不位移。
+    // 只对当前朗读的这条消息开动画；系统「移除动画」时停在静态透明度，避免不适。
+    val speakingOutline: Modifier = if (speaking) {
+        // 动画值只在绘制阶段读取（brushProvider 在 drawWithContent 内调用），避免按帧重组整段正文。
+        val breathAlphaState = rememberChatInfiniteFloat(
+            initialValue = 0.35f,
+            targetValue = 0.85f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1600, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "tts-speaking-breath",
+            enabled = motionEnabledWithSystem(),
+            pausedValue = 0.6f,
+        )
+        val primary = MaterialTheme.colorScheme.primary
+        Modifier.chunkAwareOutline(
+            brushProvider = { SolidColor(primary.copy(alpha = breathAlphaState.value)) },
+            width = SpeakingOutlineWidth,
+            corner = corner,
+            isChunkHeader = isChunkHeader,
+            isChunkFooter = isChunkFooter,
+        )
+    } else {
+        Modifier
+    }
+
     if (style == ChatBubbleStyle.NO_BUBBLE) {
-        Box(Modifier.fillMaxWidth()) { content() }
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .then(speakingOutline)
+        ) { content() }
     } else {
         val border = chatBubbleBorder(ChatBubbleRole.ASSISTANT)
         val singleChunk = isChunkHeader && isChunkFooter
+        // 朗读时用呼吸描边代替样式自带描边，避免两类描边重叠成双线、单块/分块层级不一致。
+        val drawStyleBorder = !speaking
         Surface(
             shape = chatBubbleShape(
                 ChatBubbleRole.ASSISTANT,
@@ -266,38 +308,55 @@ internal fun AssistantBubbleContainer(
             color = chatBubbleColor(ChatBubbleRole.ASSISTANT),
             // 单块/无描边沿用 Surface 自带边框；带描边的长回复分块改由下方只画外轮廓，
             // 避免每个分块各画一圈导致分块边界出现横线（看起来像叠了多个黑框）。
-            border = if (singleChunk) border else null,
+            border = if (singleChunk && drawStyleBorder) border else null,
             shadowElevation = chatBubbleShadowElevation(ChatBubbleRole.ASSISTANT),
             modifier = Modifier
                 .fillMaxWidth()
                 .then(
-                    if (border != null && !singleChunk) {
+                    if (border != null && !singleChunk && drawStyleBorder) {
                         Modifier.assistantChunkOutline(
                             border = border,
-                            corner = chatBubbleCornerRadius(style),
+                            corner = corner,
                             isChunkHeader = isChunkHeader,
                             isChunkFooter = isChunkFooter,
                         )
                     } else {
                         Modifier
                     }
-                ),
+                )
+                .then(speakingOutline),
         ) { content() }
     }
 }
 
+/** 朗读呼吸描边宽度：与常见气泡描边同宽（仅比 COMIC 的 2dp 略细）；不参与应用密度档缩放。 */
+private val SpeakingOutlineWidth = 1.5.dp
+
 /**
  * 带描边样式的长回复分块外轮廓：左右边线贯穿全块，上下边线只画在首块顶部 / 末块底部，
- * 圆角只出现在整条消息的首尾，分块交界不再重复画横线。
+ * 圆角只出现在整条消息的首尾，分块交界不再重复画横线。朗读呼吸描边复用同一画法。
  */
 private fun Modifier.assistantChunkOutline(
     border: BorderStroke,
     corner: Dp,
     isChunkHeader: Boolean,
     isChunkFooter: Boolean,
+): Modifier = chunkAwareOutline({ border.brush }, border.width, corner, isChunkHeader, isChunkFooter)
+
+/**
+ * 分块感知的圆角描边：长回复分块只画左右贯穿、首块封顶、末块封底的边框，
+ * 单块时四边闭合。用 [brushProvider] 在绘制阶段取画刷作色（样式描边与朗读呼吸描边共用）。
+ */
+private fun Modifier.chunkAwareOutline(
+    brushProvider: () -> Brush,
+    width: Dp,
+    corner: Dp,
+    isChunkHeader: Boolean,
+    isChunkFooter: Boolean,
 ): Modifier = drawWithContent {
     drawContent()
-    val strokeWidth = border.width.toPx()
+    val brush = brushProvider()
+    val strokeWidth = width.toPx()
     val inset = strokeWidth / 2f
     val maxRadius = ((size.height - strokeWidth) / 2f).coerceAtLeast(0f)
     val radius = (corner.toPx() - inset).coerceIn(0f, maxRadius)
@@ -306,7 +365,6 @@ private fun Modifier.assistantChunkOutline(
     val top = inset
     val bottom = size.height - inset
     val stroke = Stroke(width = strokeWidth, cap = StrokeCap.Butt)
-    val brush = border.brush
 
     val lineTop = if (isChunkHeader) top + radius else 0f
     val lineBottom = if (isChunkFooter) bottom - radius else size.height
