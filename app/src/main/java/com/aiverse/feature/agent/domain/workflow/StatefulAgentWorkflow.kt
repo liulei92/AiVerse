@@ -747,6 +747,22 @@ class StatefulAgentWorkflow @Inject constructor(
      * 状态放在成员字段上，各阶段拆成独立挂起函数，避免整个 `executeEvents` 的协程状态机
      * 因包含大段请求逻辑而被 ART 长期交给解释器执行（取消恢复时会触发原生崩溃）。
      */
+    private class RequestPreparation(
+        val state: AgentSessionState,
+        val baselineEstimate: Int,
+        val baselineUsage: Int,
+        val compactionAttemptFailed: Boolean,
+        val messages: List<AgentMessage>,
+        val requestEstimate: Int,
+        val predictedInput: Int
+    )
+
+    private class StreamAttempt(
+        val response: AIResponse,
+        val persistedImages: List<AgentImage>,
+        val attachments: List<AgentAttachment>
+    )
+
     private inner class LlmRequestPipeline(
         initialState: AgentSessionState,
         private val context: AgentContext,
@@ -766,22 +782,6 @@ class StatefulAgentWorkflow @Inject constructor(
         private val hookAgentName: String?,
         private val sendEvent: suspend (AgentEvent) -> Unit
     ) {
-        private class RequestPreparation(
-            val state: AgentSessionState,
-            val baselineEstimate: Int,
-            val baselineUsage: Int,
-            val compactionAttemptFailed: Boolean,
-            val messages: List<AgentMessage>,
-            val requestEstimate: Int,
-            val predictedInput: Int
-        )
-
-        private class StreamAttempt(
-            val response: AIResponse,
-            val persistedImages: List<AgentImage>,
-            val attachments: List<AgentAttachment>
-        )
-
         private var currentState = initialState
         private var currentBaselineEstimate = baselineEstimate
         private var currentBaselineUsage = baselineUsage
