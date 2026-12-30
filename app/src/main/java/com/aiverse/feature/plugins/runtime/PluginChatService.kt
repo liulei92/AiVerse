@@ -13,6 +13,8 @@ import com.aiverse.feature.agent.domain.session.AgentChatRequest
 import com.aiverse.feature.agent.domain.session.AgentChatRequestBus
 import com.aiverse.feature.agent.domain.session.AgentRunSnapshot
 import com.aiverse.feature.agent.domain.session.AgentRunStateStore
+import com.aiverse.feature.agent.domain.session.ChatDraftPort
+import com.aiverse.feature.agent.domain.session.SessionSelectionStore
 import com.aiverse.feature.agent.domain.session.ChatObservationEvents
 import com.aiverse.feature.agent.domain.session.ChatQueuePort
 import com.aiverse.feature.agent.domain.session.MessagePersistenceUseCase
@@ -90,6 +92,8 @@ class PluginChatService @Inject constructor(
     private val askPickerManager: AskPickerManager,
     private val observationEvents: ChatObservationEvents,
     private val chatQueuePort: ChatQueuePort,
+    private val chatDraftPort: ChatDraftPort,
+    private val sessionSelectionStore: SessionSelectionStore,
     private val messagePersistenceUseCase: MessagePersistenceUseCase,
     private val fileAccess: FileAccessProvider,
     private val homeResolver: PathHomeResolver,
@@ -367,6 +371,24 @@ class PluginChatService @Inject constructor(
             put("path", attachment.containerPath)
             put("sizeBytes", attachment.sizeBytes)
             put("accepted", true)
+        }
+    }
+
+    suspend fun getDraft(pluginId: String, params: JsonObject): JsonElement {
+        ensureActive(pluginId)
+        val workspace = requireWorkspace()
+        val requestedSessionId = optionalString(params, "sessionId")?.trim()?.takeIf { it.isNotEmpty() }
+        val targetSessionId = requestedSessionId ?: run {
+            val (savedSessionId, savedWorkspace) = sessionSelectionStore.load()
+            if (savedSessionId.isNullOrBlank() || savedWorkspace != workspace.path) {
+                throw PluginHostException("SESSION_NOT_FOUND", "no current session in active workspace")
+            }
+            savedSessionId
+        }
+        val session = requireSession(targetSessionId, workspace)
+        return buildJsonObject {
+            put("sessionId", session.id)
+            put("text", chatDraftPort.getText(session.id))
         }
     }
 

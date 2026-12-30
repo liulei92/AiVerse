@@ -20,6 +20,7 @@
     "sync:hook-events": "node ../scripts/sync-hook-events.mjs",
     "check:manifests": "node ../scripts/check-plugin-manifests.mjs",
     "test:create": "node ../scripts/test-plugin-create.cjs",
+    "test:dev-cli": "node ../scripts/test-plugin-dev-cli.cjs",
     "check:theme-tokens": "node ../scripts/check-theme-tokens.mjs"
   },
   "devDependencies": {

@@ -1,7 +1,10 @@
 package com.aiverse.feature.plugins.runtime
 
+import com.aiverse.feature.agent.domain.shizuku.ShizukuFileTransferRunner
 import com.aiverse.feature.agent.domain.shizuku.ShizukuManager
 import com.aiverse.feature.agent.domain.shizuku.ShizukuState
+import com.aiverse.feature.agent.domain.shizuku.ShizukuTransferException
+import com.aiverse.feature.agent.domain.shizuku.ShizukuTransferFile
 import com.aiverse.feature.plugins.data.PluginShizukuPermissionRepository
 import com.aiverse.feature.plugins.domain.PluginManager
 import javax.inject.Inject
@@ -24,7 +27,8 @@ data class PluginShizukuResult(val output: String, val exitCode: Int, val trunca
 class PluginShizukuRunner @Inject constructor(
     private val pluginManager: PluginManager,
     private val shizukuManager: ShizukuManager,
-    private val permissionRepository: PluginShizukuPermissionRepository
+    private val permissionRepository: PluginShizukuPermissionRepository,
+    private val fileTransfer: ShizukuFileTransferRunner
 ) {
 
     /**
@@ -42,7 +46,13 @@ class PluginShizukuRunner @Inject constructor(
         }
     }
 
-    suspend fun exec(pluginId: String, command: String, timeoutSeconds: Long): PluginShizukuResult {
+    suspend fun exec(
+        pluginId: String,
+        command: String,
+        timeoutSeconds: Long,
+        push: List<ShizukuTransferFile> = emptyList(),
+        pull: List<ShizukuTransferFile> = emptyList()
+    ): PluginShizukuResult {
         requireGrant(pluginId)
         val trimmed = command.trim()
         if (trimmed.isEmpty()) throw PluginShizukuException("PARAM_INVALID", "empty command")
@@ -55,13 +65,19 @@ class PluginShizukuRunner @Inject constructor(
         }
         val timeoutMs = timeoutSeconds.coerceIn(1L, MAX_TIMEOUT_SECONDS) * 1000L
         return try {
-            // 插件路径不走 AI 工具链的紧凑限幅，只受 Binder 事务上限约束。
-            val result = shizukuManager.runCommand(trimmed, timeoutMs, maxOutputChars = PLUGIN_MAX_OUTPUT_CHARS)
+            val result = if (push.isEmpty() && pull.isEmpty()) {
+                shizukuManager.runCommand(trimmed, timeoutMs)
+            } else {
+                fileTransfer.run(trimmed, timeoutMs, push, pull)
+            }
             PluginShizukuResult(result.output, result.exitCode, truncated = false)
         } catch (e: PluginShizukuException) {
             throw e
         } catch (e: CancellationException) {
             throw e
+        } catch (e: ShizukuTransferException) {
+            val code = if (e.code == "INVALID_FILE") "PARAM_INVALID" else "SHIZUKU_FAILED"
+            throw PluginShizukuException(code, e.message ?: "shizuku file transfer failed")
         } catch (e: Exception) {
             throw PluginShizukuException("SHIZUKU_FAILED", e.message ?: e.javaClass.simpleName)
         }
@@ -69,8 +85,6 @@ class PluginShizukuRunner @Inject constructor(
 
     private companion object {
         const val MAX_COMMAND_CHARS = 4_096
-        /** 插件输出上限（字符）：Binder 事务 1MB，按 UTF-16 留出余量。 */
-        private const val PLUGIN_MAX_OUTPUT_CHARS = 400_000
 
         const val MAX_TIMEOUT_SECONDS = 1_800L
     }

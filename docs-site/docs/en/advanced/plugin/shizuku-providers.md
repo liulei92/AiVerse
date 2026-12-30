@@ -41,6 +41,26 @@ const result = await hostCall('host.shizuku.exec', {
 
 `timeout` is in seconds and defaults to 120. Commands run on the Android system and their output and exit code come back as host results; a missing grant or stopped service fails and is logged. Overlay page restrictions are in [system overlays](/en/advanced/plugin/overlay#overlay-pages).
 
+#### Transferring files with the host staging directory
+
+Both page and process calls support `push` / `pull`:
+
+```ts
+const result = await aicode.shizuku.exec(
+  'sh /data/local/tmp/aiverse-shizuku/install.sh > /data/local/tmp/aiverse-shizuku/out.txt',
+  {
+    timeout: 60,
+    push: [{ path: ctx.workspace + '/install.sh' }],
+    pull: [{ path: ctx.workspace + '/out.txt', name: 'out.txt' }]
+  }
+);
+```
+
+- `path` supports workspace paths, `~` and `data://`; when `name` is omitted the file name is used. `name` must be a single path segment (no `/`), and names within one list must be unique.
+- Before running the command the host pushes `push` files to `/data/local/tmp/aiverse-shizuku/`, which the command can reference directly; after it finishes, `pull` files are copied back to the workspace.
+- At most 16 files per call and 64 MiB per file; temporary files are cleaned up after the command.
+- A missing or non-regular push file returns `PARAM_INVALID`; a transfer failure returns `SHIZUKU_FAILED` (when pulling fails after the command ran, the host file is kept as well).
+
 ## Plugin providers
 
 Both routes are supported. Declare fixed entries under `contributes.providers` (only `openai`) and the host writes them into the provider list when the plugin is enabled, so nothing waits for the plugin's own service to boot; once the service is up, use `aicode.providers.register` / `host.providers.register` to change the URL, add models, or register `anthropic` / `gemini` upstreams.

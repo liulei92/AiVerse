@@ -860,6 +860,8 @@ fun AppNavigation(
     val settingsViewModel: SettingsViewModel = hiltViewModel()
     val workspaceViewModel: WorkspaceViewModel = hiltViewModel()
     val projectToolsViewModel: ProjectToolsViewModel = hiltViewModel()
+    val pluginFilePickerViewModel: com.aiverse.feature.plugins.presentation.PluginFilePickerViewModel = hiltViewModel()
+    com.aiverse.feature.plugins.presentation.PluginFilePickerHost(viewModel = pluginFilePickerViewModel)
 
     // 全局显示开启且有背景图时，聊天页不再铺底层背景，改由顶层水印统一覆盖整个应用。
     val globalDisplayEnabled by settingsViewModel.globalDisplayEnabled.collectAsStateWithLifecycle()

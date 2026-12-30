@@ -72,7 +72,7 @@ The manifest also provides `contributes.executionBackends` (plugin execution bac
 | Build pages | [Plugin Pages and Host Interfaces](./ui-pages)<br>[Page Styles, Components and Events](./ui-components)<br>[Page Bridge & Slot Entries](./page) |
 | Specific capabilities | [Lifecycle Hooks](./hooks)<br>[Model Handles and Streaming Calls](./model-handles)<br>[System Overlays](./overlay)<br>[Shizuku and Plugin Providers](./shizuku-providers)<br>[Skills, Subagents and MCP](./skills-agents-mcp) |
 | Sessions and toolchain | [External Session Source Protocol](./session)<br>[Plugin Execution Backends](./execution-backends)<br>[Plugin Agent Workflows](./workflows)<br>[Theme Pack Plugins](./themes)<br>[Binary IPC and Streaming](./binary-ipc)<br>[Toolchain, SDK & Sample Plugins](./sdk) |
-| Ship it | [Packaging, Import and Troubleshooting](./packaging) |
+| Debug & ship | [Local Debug Bridge](./dev-debug)<br>[Packaging, Import and Troubleshooting](./packaging) |
 
 ## Capability Index
 

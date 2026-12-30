@@ -322,6 +322,10 @@ const siteData = {
                       "link": "/advanced/plugin/source-build"
                     },
                     {
+                      "text": "本地调试桥",
+                      "link": "/advanced/plugin/dev-debug"
+                    },
+                    {
                       "text": "打包、导入与排错",
                       "link": "/advanced/plugin/packaging"
                     }
@@ -694,6 +698,10 @@ const siteData = {
                     {
                       "text": "TypeScript + Vue Development & Build",
                       "link": "/en/advanced/plugin/source-build"
+                    },
+                    {
+                      "text": "Local Debug Bridge",
+                      "link": "/en/advanced/plugin/dev-debug"
                     },
                     {
                       "text": "Packaging, Import & Troubleshooting",
@@ -1166,6 +1174,10 @@ const siteData = {
                     {
                       "text": "TypeScript + Vue Development & Build",
                       "link": "/en/advanced/plugin/source-build"
+                    },
+                    {
+                      "text": "Local Debug Bridge",
+                      "link": "/en/advanced/plugin/dev-debug"
                     },
                     {
                       "text": "Packaging, Import & Troubleshooting",

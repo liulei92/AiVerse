@@ -9,7 +9,11 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import androidx.core.content.FileProvider
+import com.aiverse.core.util.ApkInstaller
 import com.aiverse.core.util.FileLogger
+import com.aiverse.core.util.LogLevel
+import com.aiverse.core.util.SentFileOpener
+import com.aiverse.feature.plugins.domain.PluginApi
 import com.aiverse.feature.plugins.domain.PluginHostException
 import com.aiverse.feature.plugins.domain.PluginHostPaths
 import com.aiverse.feature.plugins.domain.PluginManager
@@ -287,6 +291,30 @@ class PluginSystemService @Inject constructor(
             ?.takeIf { it.isNotBlank() } ?: pluginId
     }
 
+    /**
+     * 用系统对应 App 打开本地文件：APK 走系统安装器，其余按 MIME 拉起 ACTION_VIEW。
+     * 缺少「安装未知应用」权限时跳转系统设置页并返回 `INSTALL_PERMISSION_REQUIRED`。
+     */
+    suspend fun openFile(pluginId: String, localFile: File, fileName: String, mimeType: String): JsonElement {
+        ensureActive(pluginId)
+        return when (val result = SentFileOpener.open(context, localFile, fileName, mimeType)) {
+            is SentFileOpener.Result.Opened -> buildJsonObject {
+                put("ok", true)
+                put("install", result.install)
+            }
+            SentFileOpener.Result.Missing ->
+                throw PluginHostException("NOT_FOUND", "file is missing")
+            SentFileOpener.Result.Unshareable ->
+                throw PluginHostException("FILE_UNSHAREABLE", "cannot share file")
+            SentFileOpener.Result.InstallPermissionRequired -> {
+                withContext(Dispatchers.Main) { ApkInstaller.openInstallPermissionSettings(context) }
+                throw PluginHostException("INSTALL_PERMISSION_REQUIRED", "allow installing unknown apps and retry")
+            }
+            SentFileOpener.Result.NoHandler ->
+                throw PluginHostException("NO_ACTIVITY", "no app can open this file")
+        }
+    }
+
     /** 宿主 App 的包名、版本、系统 API 级别、界面语言与前后台状态。 */
     suspend fun appInfo(pluginId: String): JsonElement {
         ensureActive(pluginId)
@@ -305,6 +333,7 @@ class PluginSystemService @Inject constructor(
             put("packageName", context.packageName)
             put("versionName", info.versionName.orEmpty())
             put("versionCode", versionCode)
+            put("pluginApi", PluginApi.VERSION.toString())
             put("sdkInt", Build.VERSION.SDK_INT)
             put("languageTag", Locale.getDefault().toLanguageTag())
             put("isForeground", appForegroundMonitor.isForeground.value)
@@ -322,13 +351,21 @@ class PluginSystemService @Inject constructor(
             tag.length > MAX_LOG_TAG_CHARS -> throw PluginHostException("PARAM_INVALID", "log tag too long")
             else -> tag
         }
-        when (level) {
-            "debug" -> FileLogger.d(logTag, message)
-            "info" -> FileLogger.i(logTag, message)
-            "warn" -> FileLogger.w(logTag, message)
-            "error" -> FileLogger.e(logTag, message)
+        val logLevel = when (level) {
+            "debug" -> LogLevel.DEBUG
+            "info" -> LogLevel.INFO
+            "warn" -> LogLevel.WARN
+            "error" -> LogLevel.ERROR
             else -> throw PluginHostException("PARAM_INVALID", "unknown log level: $level")
         }
+        when (logLevel) {
+            LogLevel.DEBUG -> FileLogger.d(logTag, message)
+            LogLevel.INFO -> FileLogger.i(logTag, message)
+            LogLevel.WARN -> FileLogger.w(logTag, message)
+            LogLevel.ERROR -> FileLogger.e(logTag, message)
+            else -> Unit
+        }
+        PluginLog.observeExternal(pluginId, logLevel, message)
         return ok()
     }
 

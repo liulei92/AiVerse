@@ -32,6 +32,7 @@ import com.aiverse.feature.settings.data.repository.KeepaliveSettingsRepository
 import com.aiverse.feature.settings.data.repository.LanguageSettingsRepository
 import com.aiverse.feature.settings.data.repository.LogSettingsRepository
 import com.aiverse.feature.settings.data.remote.ModelMetadataService
+import com.aiverse.feature.plugins.presentation.PluginDevDebugServer
 import com.aiverse.feature.terminal.domain.KeepaliveWorker
 import com.aiverse.feature.terminal.domain.TerminalKeepaliveService
 import dagger.hilt.android.HiltAndroidApp
@@ -336,6 +337,9 @@ class AIEditorApp : Application(), Configuration.Provider {
     @Inject
     lateinit var pluginToolManager: com.aiverse.feature.plugins.runtime.PluginToolManager
 
+    @Inject
+    lateinit var pluginDevDebugServer: PluginDevDebugServer
+
     /** 插件提供商注册器：启动即监听 plugins 流，全量校正插件声明的提供商记录。 */
     @Inject
     lateinit var pluginProviderRegistrar: com.aiverse.feature.plugins.runtime.PluginProviderRegistrar
@@ -430,6 +434,8 @@ class AIEditorApp : Application(), Configuration.Provider {
         }
         // 插件 AI 工具：启动即监听 plugins 流，把生效插件声明的工具注册进同一个 ToolRegistry。
         pluginToolManager.start(appScope)
+        // 开发者侧载调试桥：侧载开启时在 loopback 暴露 status/invoke/logs/reload 与页面调试接口。
+        pluginDevDebugServer.startObserving(appScope)
         // 插件提供商：启动即监听 plugins 流，全量校正插件声明的提供商（启动自愈、启停跟随流）。
         pluginProviderRegistrar.start(appScope)
         // 插件执行后端与工作流：同样跟随 plugins 流注册，插件停用时自动清理。

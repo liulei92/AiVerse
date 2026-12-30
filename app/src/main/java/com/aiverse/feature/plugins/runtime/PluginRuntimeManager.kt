@@ -1,5 +1,9 @@
 package com.aiverse.feature.plugins.runtime
 
+import com.aiverse.core.util.ApkInstaller
+import com.aiverse.feature.agent.domain.shizuku.ShizukuTransferFile
+import com.aiverse.feature.agent.domain.shizuku.parseShizukuTransferSpecs
+import com.aiverse.feature.agent.domain.shizuku.resolveShizukuTransferFiles
 import com.aiverse.feature.agent.domain.container.CommandEngine
 import com.aiverse.feature.agent.domain.container.ContainerInstaller
 import com.aiverse.feature.agent.domain.container.ContainerProfile
@@ -19,6 +23,7 @@ import com.aiverse.feature.workspace.data.repository.WorkspaceRepository
 import com.aiverse.feature.workspace.domain.FileAccessProvider
 import com.aiverse.feature.workspace.domain.PathHomeResolver
 import java.io.File
+import java.net.URLConnection
 import java.security.SecureRandom
 import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
@@ -34,6 +39,7 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -82,6 +88,7 @@ class PluginRuntimeManager @Inject constructor(
     private val sshRunner: PluginSshRunner,
     private val tipManager: PluginTipManager,
     private val chatService: PluginChatService,
+    private val filePickerService: PluginFilePickerService,
     private val modelService: PluginModelService,
     private val sessionSourceHostService: PluginSessionHostService,
     private val secretStore: PluginSecretStore,
@@ -494,6 +501,19 @@ class PluginRuntimeManager @Inject constructor(
             workspaceRoot = { channelContext?.workspaceRoot ?: workspaceRoot() },
             pluginId = pluginId
         )
+        PluginDevHostMocks.find(pluginId, method)?.let { mocked ->
+            val envelope = mocked as? JsonObject
+            val error = envelope?.get("error") as? JsonObject
+            if (error != null) {
+                val code = (error["code"] as? JsonPrimitive)?.contentOrNull ?: "HOST_ERROR"
+                val message = (error["message"] as? JsonPrimitive)?.contentOrNull ?: ""
+                throw PluginProcessException(code, message)
+            }
+            if (envelope != null && envelope.containsKey("result")) {
+                return envelope["result"] ?: JsonNull
+            }
+            return mocked
+        }
         return when (method) {
             "host.fs.read" -> hostCall {
                 val (offset, limit) = PluginHostPaths.readWindow(params)
@@ -542,7 +562,7 @@ class PluginRuntimeManager @Inject constructor(
                 if (channelContext != null) channelContext.nativeWorkspacePath else workspaceRepository.currentPath()
             }
             "host.notify" -> notifier.notify(pluginId, params)
-            "host.shizuku.exec" -> shizukuExec(pluginId, params)
+            "host.shizuku.exec" -> shizukuExec(pluginId, params, paths)
             "host.ssh.list" -> sshList(pluginId)
             "host.ssh.exec" -> sshExec(pluginId, params)
             "host.overlay.create" -> overlayCreate(pluginId, params)
@@ -564,6 +584,7 @@ class PluginRuntimeManager @Inject constructor(
             "host.chat.cancelMessage" -> hostCall { chatService.cancelMessage(pluginId, params) }
             "host.chat.editMessage" -> hostCall { chatService.editMessage(pluginId, params) }
             "host.chat.sendFile" -> hostCall { chatService.sendFile(pluginId, params) }
+            "host.chat.getDraft" -> hostCall { chatService.getDraft(pluginId, params) }
             "host.chat.setDraft" -> hostCall { chatService.setDraft(pluginId, params) }
             "host.chat.stop" -> hostCall { chatService.stop(pluginId, params) }
             "host.chat.openSession" -> hostCall { chatService.openSession(pluginId, params) }
@@ -650,6 +671,8 @@ class PluginRuntimeManager @Inject constructor(
             "host.ui.openUrl" -> hostCall {
                 systemService.openUrl(pluginId, PluginHostPaths.requireString(params, "url"))
             }
+            "host.ui.openFile" -> hostCall { openFile(pluginId, params, paths) }
+            "host.ui.pickFile" -> hostCall { filePickerService.pickFile(pluginId, params) }
             "host.webview.login" -> hostCall { systemService.openLoginWebView(pluginId, params) }
             "host.app.info" -> hostCall { systemService.appInfo(pluginId) }
             "host.log" -> hostCall {
@@ -745,11 +768,13 @@ class PluginRuntimeManager @Inject constructor(
         throw PluginProcessException(e.code, e.message.orEmpty())
     }
 
-    private suspend fun shizukuExec(pluginId: String, params: JsonObject): JsonElement {
+    private suspend fun shizukuExec(pluginId: String, params: JsonObject, paths: PluginHostPaths): JsonElement {
         val command = PluginHostPaths.requireString(params, "command")
         val timeoutSeconds = (params["timeout"] as? JsonPrimitive)?.longOrNull ?: DEFAULT_SHIZUKU_TIMEOUT_SECONDS
         return try {
-            val result = shizukuRunner.exec(pluginId, command, timeoutSeconds)
+            val push = parseShizukuTransfers(params, "push", paths)
+            val pull = parseShizukuTransfers(params, "pull", paths)
+            val result = shizukuRunner.exec(pluginId, command, timeoutSeconds, push, pull)
             buildJsonObject {
                 put("output", result.output)
                 put("exitCode", result.exitCode)
@@ -757,6 +782,21 @@ class PluginRuntimeManager @Inject constructor(
             }
         } catch (e: PluginShizukuException) {
             throw PluginProcessException(e.code, e.message.orEmpty())
+        }
+    }
+
+    private fun parseShizukuTransfers(
+        params: JsonObject,
+        key: String,
+        paths: PluginHostPaths
+    ): List<ShizukuTransferFile> {
+        return try {
+            val specs = parseShizukuTransferSpecs(params[key], key)
+            resolveShizukuTransferFiles(specs, key) { paths.resolveForAccess(it) }
+        } catch (e: IllegalArgumentException) {
+            throw PluginProcessException("PARAM_INVALID", e.message ?: "invalid $key")
+        } catch (e: PluginHostException) {
+            throw PluginProcessException(e.code, e.message)
         }
     }
 
@@ -843,6 +883,35 @@ class PluginRuntimeManager @Inject constructor(
             throw PluginProcessException(e.code, e.message)
         }
         return buildJsonObject { put("ok", true) }
+    }
+
+    /**
+     * 用系统对应 App 打开插件指定的文件：APK 走系统安装器，其余由系统按 MIME 打开。
+     * 路径规则与 `host.fs.*` 相同，`channel` 决定从哪个执行后端取文件（远程文件先下载到本地副本）。
+     */
+    private suspend fun openFile(pluginId: String, params: JsonObject, paths: PluginHostPaths): JsonElement {
+        val rawPath = PluginHostPaths.requireString(params, "path").trim()
+        if (rawPath.isBlank()) throw PluginHostException("PARAM_INVALID", "path is blank")
+        val target = paths.resolveForAccess(rawPath)
+        if (!fileAccess.exists(target) || !fileAccess.isFile(target)) {
+            throw PluginHostException("NOT_FOUND", "not a file: $rawPath")
+        }
+        val fileName = (params["name"] as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
+            ?: rawPath.substringAfterLast('/').ifBlank { "file" }
+        val mimeType = (params["mimeType"] as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
+            ?: guessOpenFileMimeType(fileName)
+        val local = withContext(Dispatchers.IO) {
+            runCatching { fileAccess.copyToLocal(target) }.getOrNull()
+                ?.takeIf { it.isFile }
+                ?: throw PluginHostException("NOT_FOUND", "cannot read file: $rawPath")
+        }
+        return systemService.openFile(pluginId, local, fileName, mimeType)
+    }
+
+    private fun guessOpenFileMimeType(fileName: String): String {
+        val ext = fileName.substringAfterLast('.', "").lowercase()
+        if (ext == "apk" || ext == "apks" || ext == "xapk") return ApkInstaller.APK_MIME_TYPE
+        return URLConnection.guessContentTypeFromName(fileName) ?: "application/octet-stream"
     }
 
     private suspend fun <T> hostCall(block: suspend () -> T): T = try {
@@ -1006,7 +1075,8 @@ class PluginRuntimeManager @Inject constructor(
         val CHANNEL_BOUND_METHODS = setOf(
             "host.fs.read", "host.fs.write", "host.fs.list", "host.fs.delete", "host.fs.stat",
             "host.fs.mkdir", "host.fs.rename", "host.fs.copy", "host.fs.append",
-            "host.fs.readBinary", "host.fs.writeBinary", "host.bash", "host.terminal.run"
+            "host.fs.readBinary", "host.fs.writeBinary", "host.bash", "host.terminal.run",
+            "host.ui.openFile"
         )
         /** 分享图片/文件的字节上限：与 [PluginSystemService.shareImage] 内部兜底一致，供 resolve 阶段提前校验。 */
         const val MAX_SHARE_IMAGE_BYTES = 20L * 1024 * 1024

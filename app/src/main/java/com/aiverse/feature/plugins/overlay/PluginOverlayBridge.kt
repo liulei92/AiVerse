@@ -4,6 +4,7 @@ import android.graphics.RectF
 import android.os.Handler
 import android.os.Looper
 import android.webkit.JavascriptInterface
+import com.aiverse.feature.plugins.domain.PluginApi
 import com.aiverse.feature.plugins.domain.PluginHostException
 import com.aiverse.feature.plugins.runtime.PluginLog
 import kotlinx.coroutines.CancellationException
@@ -97,6 +98,7 @@ internal class PluginOverlayBridge(
             put("overlayId", overlayId)
             put("pageId", page.localId)
             put("version", page.pluginVersion)
+            put("pluginApi", PluginApi.VERSION.toString())
             put("density", density)
         }
 

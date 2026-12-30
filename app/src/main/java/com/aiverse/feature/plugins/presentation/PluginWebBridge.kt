@@ -9,6 +9,7 @@ import com.aiverse.feature.agent.domain.container.CommandEngine
 import com.aiverse.feature.agent.domain.session.AgentRunEvent
 import com.aiverse.feature.agent.domain.session.AgentRunStateStore
 import com.aiverse.feature.plugins.domain.PluginHookEvents
+import com.aiverse.feature.plugins.domain.PluginApi
 import com.aiverse.feature.plugins.domain.PluginHostException
 import com.aiverse.feature.plugins.domain.PluginHostPaths
 import com.aiverse.feature.plugins.data.PluginStyleOverrideStore
@@ -36,6 +37,11 @@ import com.aiverse.feature.plugins.runtime.PluginSshException
 import com.aiverse.feature.plugins.runtime.PluginSshRunner
 import com.aiverse.feature.plugins.runtime.PluginSystemService
 import com.aiverse.feature.plugins.runtime.PluginTerminalException
+import com.aiverse.feature.agent.domain.shizuku.ShizukuTransferFile
+import com.aiverse.feature.agent.domain.shizuku.parseShizukuTransferSpecs
+import com.aiverse.feature.agent.domain.shizuku.resolveShizukuTransferFiles
+import com.aiverse.core.util.ApkInstaller
+import com.aiverse.feature.plugins.runtime.PluginFilePickerService
 import com.aiverse.feature.plugins.runtime.PluginTerminalRunner
 import com.aiverse.feature.terminal.domain.TerminalSessionProvider
 import com.aiverse.feature.plugins.runtime.PluginTipException
@@ -45,6 +51,7 @@ import com.aiverse.feature.plugins.runtime.PluginToolService
 import com.aiverse.feature.workspace.domain.FileAccessProvider
 import com.aiverse.feature.workspace.domain.PathHomeResolver
 import java.io.File
+import java.net.URLConnection
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -52,6 +59,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -98,6 +106,7 @@ class PluginWebBridge(
     private val foregroundMonitor: AppForegroundMonitor,
     private val overlayManager: PluginOverlayManager,
     private val chatService: PluginChatService,
+    private val filePickerService: PluginFilePickerService,
     private val modelService: PluginModelService,
     private val agentRunStateStore: AgentRunStateStore,
     private val secretStore: PluginSecretStore,
@@ -430,6 +439,7 @@ class PluginWebBridge(
             ctx.lineStart?.let { put("lineStart", it) }
             ctx.lineEnd?.let { put("lineEnd", it) }
             put("version", pluginVersion)
+            put("pluginApi", PluginApi.VERSION.toString())
             put("languageTag", languageTag)
             put("theme", theme())
             put("workspaceName", environment.workspaceName())
@@ -565,6 +575,7 @@ class PluginWebBridge(
         "chat.cancelMessage" -> chatService.cancelMessage(page.pluginId, params)
         "chat.editMessage" -> chatService.editMessage(page.pluginId, params)
         "chat.sendFile" -> chatService.sendFile(page.pluginId, params)
+        "chat.getDraft" -> chatService.getDraft(page.pluginId, params)
         "chat.setDraft" -> chatService.setDraft(page.pluginId, params)
         "chat.stop" -> chatService.stop(page.pluginId, params)
         "chat.openSession" -> chatService.openSession(page.pluginId, params)
@@ -619,6 +630,8 @@ class PluginWebBridge(
             page.pluginId,
             PluginHostPaths.requireString(params, "url")
         )
+        "ui.openFile" -> openFile(params, channelContext)
+        "ui.pickFile" -> filePickerService.pickFile(page.pluginId, params)
         "webview.login" -> webviewLogin(params)
         "app.info" -> systemService.appInfo(page.pluginId)
         "log" -> systemService.log(
@@ -746,6 +759,39 @@ class PluginWebBridge(
      * 共用同一套登录会话与 pending 表。成功返回 `{ url, finalUrl, cookies }`，失败抛
      * [PluginHostException]，与其它方法一致。
      */
+    private suspend fun openFile(
+        params: JsonObject,
+        channelContext: PluginExecutionChannelContext?
+    ): JsonElement {
+        val rawPath = PluginHostPaths.requireString(params, "path").trim()
+        if (rawPath.isBlank()) throw PluginHostException("PARAM_INVALID", "path is blank")
+        val paths = if (channelContext != null) {
+            PluginHostPaths(fileAccess, homeResolver, { channelContext.workspaceRoot }, page.pluginId)
+        } else {
+            hostPaths
+        }
+        val target = paths.resolveForAccess(rawPath)
+        if (!fileAccess.exists(target) || !fileAccess.isFile(target)) {
+            throw PluginHostException("NOT_FOUND", "not a file: $rawPath")
+        }
+        val fileName = (params["name"] as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
+            ?: rawPath.substringAfterLast('/').ifBlank { "file" }
+        val mimeType = (params["mimeType"] as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
+            ?: guessOpenFileMimeType(fileName)
+        val local = withContext(Dispatchers.IO) {
+            runCatching { fileAccess.copyToLocal(target) }.getOrNull()
+                ?.takeIf { it.isFile }
+                ?: throw PluginHostException("NOT_FOUND", "cannot read file: $rawPath")
+        }
+        return systemService.openFile(page.pluginId, local, fileName, mimeType)
+    }
+
+    private fun guessOpenFileMimeType(fileName: String): String {
+        val ext = fileName.substringAfterLast('.', "").lowercase()
+        if (ext == "apk" || ext == "apks" || ext == "xapk") return ApkInstaller.APK_MIME_TYPE
+        return URLConnection.guessContentTypeFromName(fileName) ?: "application/octet-stream"
+    }
+
     private suspend fun webviewLogin(params: JsonObject): JsonElement =
         systemService.openLoginWebView(page.pluginId, params)
 
@@ -756,13 +802,24 @@ class PluginWebBridge(
         throw PluginHostException(e.code, e.message.orEmpty())
     }
 
+    private fun parseShizukuTransfers(params: JsonObject, key: String): List<ShizukuTransferFile> {
+        return try {
+            val specs = parseShizukuTransferSpecs(params[key], key)
+            resolveShizukuTransferFiles(specs, key) { hostPaths.resolveForAccess(it) }
+        } catch (e: IllegalArgumentException) {
+            throw PluginHostException("PARAM_INVALID", e.message ?: "invalid $key")
+        }
+    }
+
     /** 通过 Shizuku 在宿主 Android 系统上执行命令；范围由插件的清单声明限制。 */
     private suspend fun shizukuExec(params: JsonObject): JsonElement {
         val command = PluginHostPaths.requireString(params, "command")
         val timeoutSeconds = (params["timeout"] as? JsonPrimitive)?.longOrNull
             ?: DEFAULT_SHIZUKU_TIMEOUT_SECONDS
         return try {
-            val result = shizukuRunner.exec(page.pluginId, command, timeoutSeconds)
+            val push = parseShizukuTransfers(params, "push")
+            val pull = parseShizukuTransfers(params, "pull")
+            val result = shizukuRunner.exec(page.pluginId, command, timeoutSeconds, push, pull)
             buildJsonObject {
                 put("output", result.output)
                 put("exitCode", result.exitCode)
@@ -941,7 +998,7 @@ class PluginWebBridge(
         val CHANNEL_BOUND_METHODS = setOf(
             "fs.read", "fs.write", "fs.list", "fs.delete", "fs.stat", "fs.mkdir",
             "fs.rename", "fs.copy", "fs.append", "fs.readBinary", "fs.writeBinary",
-            "bash", "terminal.run"
+            "bash", "terminal.run", "ui.openFile"
         )
         const val MAX_INVOKE_ARGS_CHARS = 256 * 1024
         const val MAX_TERMINAL_TITLE_CHARS = 120
