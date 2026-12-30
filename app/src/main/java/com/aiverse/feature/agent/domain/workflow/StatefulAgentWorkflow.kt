@@ -5,6 +5,7 @@ import android.os.SystemClock
 import android.util.Base64
 import com.aiverse.R
 import com.aiverse.core.util.FileLogger
+import com.aiverse.core.util.runCancellationSafeTail
 import dagger.hilt.android.qualifiers.ApplicationContext
 import com.aiverse.feature.agent.data.local.dao.LlmCallRecordDao
 import com.aiverse.feature.agent.data.local.entity.LlmCallRecordEntity
@@ -377,354 +378,33 @@ class StatefulAgentWorkflow @Inject constructor(
                     }
                     is AgentSideEffect.CallLlm -> {
                         val providerInUse = aiProvider
-                        // 压缩轮：若配置了压缩专用模型，使用独立压缩模型压缩
                         val compactionProvider = resolveCompactionFallbackProvider(currentContext.sessionId) ?: providerInUse
-                        var compactedMessages = state.messages
-                        if (!compactionAttemptFailed) {
-                            val estimate = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-                                ContextTokenEstimator.estimate(systemPrompt, state.messages, currentTools)
-                            }
-                            val predictedInput = ContextTokenEstimator.calibrated(estimate, baselineEstimate, baselineUsage)
-                            val compaction = contextCompactor.compactIfNeeded(state.messages, compactionProvider, context.sessionId,
-                                windowProvider = aiProvider, systemPrompt = systemPrompt, tools = currentTools,
-                                currentInputTokens = predictedInput) { event ->
-                                if (event is AgentEvent.CompactionFailed) compactionAttemptFailed = true
-                                send(event)
-                            }
-                            compactedMessages = compaction.messages
-                            if (compaction.compacted) {
-                                state = state.copy(messages = compaction.messages)
-                                baselineUsage = 0
-                                baselineEstimate = 0
-                                pluginHookDispatcher.dispatchCompaction(
-                                    sessionId = hookSessionId,
-                                    runId = hookRunId,
-                                    mode = currentContext.mode.name,
-                                    scope = hookScope,
-                                    agentName = hookAgentName,
-                                    estimatedInputTokens = predictedInput
-                                )
-                            }
-                        }
-                        val requestEstimate = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-                            ContextTokenEstimator.estimate(systemPrompt, compactedMessages, currentTools)
-                        }
-                        val predictedInput = ContextTokenEstimator.calibrated(requestEstimate, baselineEstimate, baselineUsage)
-                        send(AgentEvent.ContextUsage(predictedInput, inputBudget, true))
-                        if (predictedInput >= inputBudget) {
-                            actionQueue.addLast(AgentAction.LlmError("", "input_budget_exceeded"))
-                            continue
-                        }
-
-                        val hookRequestId = UUID.randomUUID().toString()
-                        pluginHookDispatcher.dispatchRequestStarted(
-                            sessionId = hookSessionId,
-                            runId = hookRunId,
-                            requestId = hookRequestId,
-                            mode = currentContext.mode.name,
-                            scope = hookScope,
-                            agentName = hookAgentName,
-                            messageCount = compactedMessages.size,
-                            toolCount = currentTools.size,
-                            estimatedInputTokens = predictedInput
-                        )
-
-                        // 调用统计埋点：记录请求发出/首字/结束时刻与 usage，失败与取消同样留痕。
-                        val callStartElapsed = SystemClock.elapsedRealtime()
-                        val callStartWall = System.currentTimeMillis()
-                        val callKind = "chat"
-                        var callError: String? = null
-                        var callCompleted = false
-                        val responseMessageId = UUID.randomUUID().toString()
-                        val stream = StreamAccumulator(callStartElapsed, responseMessageId) { send(it) }
-                        // 上游未回 usage 时用本地估算兜底；同一次调用只在事件与落库各算一次，
-                        // 结果缓存在 here，避免整段上下文被重复加权。
-                        var messageUsage: ContextTokenEstimator.TokenUsageResolution? = null
-                        var messageUsageStatus: String? = null
-                        fun resolveMessageUsage(
-                            reported: AIResponse?,
-                            status: String,
-                            content: String,
-                            reasoning: String,
-                            toolCalls: List<ToolCall>
-                        ): ContextTokenEstimator.TokenUsageResolution = ContextTokenEstimator.resolveUsage(
-                            reported = reported,
-                            status = status,
-                            hasOutputContent = content.isNotEmpty() || reasoning.isNotEmpty() || toolCalls.isNotEmpty(),
-                            estimateInput = {
-                                ContextTokenEstimator.estimateRequest(systemPrompt, compactedMessages, currentTools, providerInUse.model)
-                            },
-                            estimateOutput = {
-                                ContextTokenEstimator.estimateAssistantOutput(content, reasoning, toolCalls, providerInUse.model)
-                            }
-                        )
-
-                        try {
-                            // 发送前按实际模型的视觉能力处理图片（同 execute 路径）。
-                            val supportsVision = activeModelSupportsVision(currentContext.sessionId)
-                            val messagesToSend = sanitizeImagesForModel(compactedMessages, supportsVision)
-                            // Anthropic 的 max_tokens 含 thinking 预算，部分 Messages 端点会在生成前
-                            // 校验输入与 max_tokens 的总和。这里按本次请求的实际输入收紧上限，
-                            // 请求结束恢复原值，不影响后续调用。
-                            val modelOutputLimit = providerInUse.maxOutputTokens
-                            if (providerInUse is AnthropicAdapter) {
-                                val contextWindow = metadata.contextTokens.takeIf { it > 0 }
-                                    ?: ModelContextPolicy.DEFAULT_CONTEXT_TOKENS
-                                val reserve = ModelContextPolicy.outputReserveTokens(metadata)
-                                // 目录里查不到的模型（自建网关、新模型）拿到的是 64k 推断值，第三方兼容
-                                // 端点未必接受这么大的 max_tokens，这类来源仍按 reserve 封顶。
-                                val catalogOutput = modelOutputLimit?.takeIf { it > 0 }
-                                val outputLimit = when {
-                                    catalogOutput == null -> reserve
-                                    metadata.source == ModelMetadata.Source.INFERRED ->
-                                        minOf(catalogOutput, reserve)
-                                    else -> catalogOutput
-                                }
-                                // 剩余上下文兜底为正：预测输入接近/超过窗口时差值可能为 0 或负，
-                                // 不能把 max_tokens 压到非法值；thinking 场景会在 resolveMaxTokens 再抬回预算 + 正文保底。
-                                val remainingForOutput = (contextWindow - predictedInput).coerceAtLeast(1)
-                                providerInUse.maxOutputTokens =
-                                    outputLimit.coerceAtMost(remainingForOutput)
-                            }
-                            // 让 agent.http.before 能拿到会话身份：与 agent.request.started 用同一个 requestId。
-                            val httpContext = hookSessionId?.let { session ->
-                                AgentHttpRequestContext(
-                                    runId = hookRunId,
-                                    sessionId = session,
-                                    scope = hookScope,
-                                    agentName = hookAgentName,
-                                    mode = currentContext.mode.name,
-                                    requestId = hookRequestId
-                                )
-                            }
-                            try {
-                                providerInUse.completeStream(
-                                    systemPrompt,
-                                    messagesToSend,
-                                    currentTools,
-                                    currentContext.reasoningEffort,
-                                    currentContext.serviceTier,
-                                    httpContext
-                                ).collect { stream.onChunk(it) }
-                            } finally {
-                                if (providerInUse is AnthropicAdapter) {
-                                    providerInUse.maxOutputTokens = modelOutputLimit
-                                }
-                            }
-                            // 节流窗口内可能还压着最新累积文本：补发，保证 UI 尾巴拿到完整文本再交接落库。
-                            stream.flush()
-                            val aiResponse = stream.finalResponse ?: AIResponse(content = stream.text.toString())
-                            hookToolCalls += aiResponse.toolCalls.size
-                            // 模型直出图片（Gemini 图像模型）不随流式增量到达，整块在 Final 里：
-                            // 先把 base64 落盘到 ~/.aiverse/generated-images/ 并构造 UI 附件（只存路径不存 base64），
-                            // 再随 LlmResponse 把带 path 的 images 交 reduce 挂上 AssistantMessage 供下一回放。
-                            val (persistedImages, attachments) =
-                                if (aiResponse.images.isNotEmpty()) persistModelImages(aiResponse.images) else emptyList<AgentImage>() to emptyList()
-                            callCompleted = true
-                            // 将本轮 reasoning 附加到 AIResponse，以便 reduce 时存入 AssistantMessage 并在下一轮回传
-                            if (aiResponse.stopReason == "model_context_window_exceeded" && !overflowRecoveryAttempted) {
-                                overflowRecoveryAttempted = true
-                                val recovery = contextCompactor.compactIfNeeded(state.messages, compactionProvider,
-                                    currentContext.sessionId, force = true, windowProvider = aiProvider,
-                                    systemPrompt = systemPrompt, tools = currentTools, currentInputTokens = predictedInput) { send(it) }
-                                if (recovery.compacted) {
-                                    state = state.copy(messages = recovery.messages)
-                                    baselineUsage = 0
-                                    baselineEstimate = 0
-                                    actionQueue.addLast(AgentAction.InitRequest(recovery.messages))
-                                    continue
-                                }
-                            }
-                            val successUsage = resolveMessageUsage(
-                                reported = aiResponse,
-                                status = "success",
-                                content = aiResponse.content,
-                                reasoning = stream.reasoning.toString(),
-                                toolCalls = aiResponse.toolCalls
-                            )
-                            messageUsage = successUsage
-                            messageUsageStatus = "success"
-                            baselineEstimate = requestEstimate
-                            baselineUsage = aiResponse.inputTokens
-                            send(AgentEvent.ContextUsage(
-                                if (baselineUsage > 0) baselineUsage else successUsage.inputTokens, inputBudget, baselineUsage <= 0
-                            ))
-                            val responseWithReasoning = if (stream.reasoning.isNotEmpty()) {
-                                aiResponse.copy(reasoning = stream.reasoning.toString())
-                            } else aiResponse
-
-                            if (aiResponse.content.isNotBlank() || aiResponse.toolCalls.isNotEmpty() || attachments.isNotEmpty()) {
-                                val persisted = kotlinx.coroutines.CompletableDeferred<Unit>()
-                                send(
-                                    AgentEvent.AssistantText(
-                                        aiResponse.content,
-                                        aiResponse.toolCalls,
-                                        stream.reasoning.toString(),
-                                        aiResponse.signature ?: "",
-                                        successUsage.inputTokens,
-                                        successUsage.outputTokens,
-                                        aiResponse.cachedInputTokens,
-                                        aiResponse.thinkingBlocksJson ?: "",
-                                        attachments = attachments,
-                                        messageId = responseMessageId,
-                                        persisted = persisted
-                                    )
-                                )
-                                persisted.await()
-                            }
-                            actionQueue.addLast(
-                                AgentAction.LlmResponse(
-                                    if (persistedImages.isNotEmpty()) responseWithReasoning.copy(images = persistedImages)
-                                    else responseWithReasoning,
-                                    messageId = responseMessageId
-                                )
-                            )
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            // 签名校验失败：按官方恢复步骤清掉报错位置及其后的 thinking 快照、落库，再重发一次。
-                            if (e is ThinkingSignatureInvalidException && stream.text.isEmpty() && stream.reasoning.isEmpty()) {
-                                val (stripped, changedIds) = stripThinkingSnapshots(state.messages, e.fromMessageId)
-                                if (changedIds.isNotEmpty()) {
-                                    state = state.copy(messages = stripped)
-                                    currentContext.sessionId?.let { sid ->
-                                        runCatching { messagePersistenceUseCase.clearThinkingSnapshots(sid, changedIds) }
-                                    }
-                                    actionQueue.addLast(AgentAction.InitRequest(stripped))
-                                    callError = e.message
-                                    continue
-                                }
-                            }
-                            if (!overflowRecoveryAttempted && stream.text.isEmpty() && stream.reasoning.isEmpty() && isContextOverflow(e)) {
-                                overflowRecoveryAttempted = true
-                                val recovery = contextCompactor.compactIfNeeded(state.messages, compactionProvider,
-                                    currentContext.sessionId, force = true, windowProvider = aiProvider,
-                                    systemPrompt = systemPrompt, tools = currentTools, currentInputTokens = predictedInput) { send(it) }
-                                if (recovery.compacted) {
-                                    state = state.copy(messages = recovery.messages)
-                                    baselineUsage = 0
-                                    baselineEstimate = 0
-                                    actionQueue.addLast(AgentAction.InitRequest(recovery.messages))
-                                    callError = e.message
-                                    continue
-                                }
-                            }
-                            val partial = stream.text.toString()
-                            val reasoning = stream.reasoning.toString()
-                            // 流式被中断时也要落库已收到的思考：否则下方 finally 会清空流式思考气泡，
-                            // 而落库的接力消息又没产生，表现为「思考显示后凭空消失且无报错」。
-                            // 有正文或有思考其一即落库；两者皆空则不写空消息。
-                            if (partial.isNotEmpty() || reasoning.isNotBlank()) {
-                                val partialUsage = resolveMessageUsage(
-                                    reported = stream.finalResponse,
-                                    status = "error",
-                                    content = partial,
-                                    reasoning = reasoning,
-                                    toolCalls = emptyList()
-                                )
-                                messageUsage = partialUsage
-                                messageUsageStatus = "error"
-                                send(AgentEvent.AssistantText(
-                                    partial,
-                                    emptyList(),
-                                    reasoning,
-                                    inputTokens = partialUsage.inputTokens,
-                                    outputTokens = partialUsage.outputTokens,
-                                    messageId = responseMessageId
-                                ))
-                            }
-                            // 多 Key 的自动切换与重发已在 adapter 内完成（见 AIProvider.keySwitcher）；
-                            // 走到这里说明不是 Key 问题、或候选 Key 已全部失败，直接上报原始错误。
-                            val errorText = "LLM 调用失败: ${e.message}"
-                            actionQueue.addLast(AgentAction.LlmError(errorText))
-                            callError = e.message ?: e.javaClass.simpleName
-                        } finally {
-                            val durationMillis = (SystemClock.elapsedRealtime() - callStartElapsed).toInt()
-                            val usage = stream.finalResponse
-                            val status = when {
-                                callCompleted -> "success"
-                                callError != null -> "error"
-                                else -> "cancelled"
-                            }
-                            // 事件里已经算过就直接复用（同一状态），否则按 finally 时刻的内容补算一次。
-                            val resolvedUsage = messageUsage?.takeIf { messageUsageStatus == status }
-                                ?: resolveMessageUsage(
-                                    reported = usage,
-                                    status = status,
-                                    content = usage?.content?.takeIf { it.isNotEmpty() } ?: stream.text.toString(),
-                                    reasoning = usage?.reasoning?.takeIf { it.isNotEmpty() } ?: stream.reasoning.toString(),
-                                    toolCalls = usage?.toolCalls.orEmpty()
-                                )
-                            pluginHookDispatcher.dispatchRequestFinished(
-                                sessionId = hookSessionId,
-                                runId = hookRunId,
-                                requestId = hookRequestId,
-                                mode = currentContext.mode.name,
-                                scope = hookScope,
-                                agentName = hookAgentName,
-                                status = status,
-                                inputTokens = usage?.inputTokens ?: 0,
-                                outputTokens = usage?.outputTokens ?: 0,
-                                toolCalls = usage?.toolCalls?.size ?: 0,
-                                durationMs = durationMillis,
-                                stopReason = usage?.stopReason,
-                                errorCode = callError
-                            )
-                            // 速度采样同时走内存事件与消息字段：当前回合即时展示，历史消息重启后仍可读。
-                            // 分母必须从首个内容块（含思考）算起：usage.outputTokens 含思考 token，
-                            // 若从首段正文起算，思考阶段生成的 token 会被塞进极短的正文窗口，均速虚高。
-                            // 纯工具调用轮没有正文/思考，不产生速度采样，避免把工具轮也算成生成。
-                            val hasContent = stream.text.isNotEmpty() || stream.reasoning.isNotEmpty()
-                            val ttfb = stream.ttfbElapsed
-                            if (hasContent && ttfb != null) {
-                                val generationMs = (durationMillis.toLong() - ttfb).coerceAtLeast(0L)
-                                val outputTokens = usage?.outputTokens ?: 0
-                                if (generationMs > 0 && outputTokens > 0) {
-                                    runCatching {
-                                        send(
-                                            AgentEvent.ModelCallTiming(
-                                                messageId = responseMessageId,
-                                                ttfbMs = ttfb,
-                                                generationMs = generationMs,
-                                                outputTokens = outputTokens
-                                            )
-                                        )
-                                    }
-                                }
-                            }
-                            // 用户中途取消也要把这一条记下来：runCatching 在已取消的协程里会立刻抛
-                            // CancellationException，统计就会少一条，故切到 NonCancellable 收尾。
-                            withContext(NonCancellable) {
-                                runCatching {
-                                    // 与适配器同源算一次「实际会发什么」：落库后能在统计页分辨
-                                    // 「选了但没生效」「被降级」这些静默问题。
-                                    val reasoningPlan = reasoningPlanFor(providerInUse, currentContext.reasoningEffort)
-                                    llmCallRecordDao.insert(
-                                        LlmCallRecordEntity(
-                                            sessionId = currentContext.sessionId,
-                                            providerId = providerInUse.providerId.ifBlank { null },
-                                            model = providerInUse.model,
-                                            reasoningEffort = currentContext.reasoningEffort,
-                                            reasoningWire = reasoningPlan.wireSummary(),
-                                            reasoningClampedFrom = reasoningPlan.clampedFrom(currentContext.reasoningEffort),
-                                            kind = callKind,
-                                            inputTokens = resolvedUsage.inputTokens,
-                                            outputTokens = resolvedUsage.outputTokens,
-                                            cachedInputTokens = usage?.cachedInputTokens ?: 0,
-                                            cacheCreationTokens = usage?.cacheCreationTokens ?: 0,
-                                            ttfbMillis = stream.ttfbElapsed?.toInt(),
-                                            durationMillis = durationMillis,
-                                            status = status,
-                                            errorMessage = callError,
-                                            stopReason = usage?.stopReason,
-                                            retryCount = stream.retryAttempts,
-                                            tokensEstimated = resolvedUsage.estimated,
-                                            createdAt = callStartWall
-                                        )
-                                    )
-                                }
-                            }
-                        }
+                        val outcome = LlmRequestPipeline(
+                            initialState = state,
+                            context = currentContext,
+                            tools = currentTools,
+                            provider = providerInUse,
+                            compactionProvider = compactionProvider,
+                            systemPrompt = systemPrompt,
+                            metadata = metadata,
+                            inputBudget = inputBudget,
+                            baselineEstimate = baselineEstimate,
+                            baselineUsage = baselineUsage,
+                            compactionAttemptFailed = compactionAttemptFailed,
+                            overflowRecoveryAttempted = overflowRecoveryAttempted,
+                            hookSessionId = hookSessionId,
+                            hookRunId = hookRunId,
+                            hookScope = hookScope,
+                            hookAgentName = hookAgentName,
+                            sendEvent = { send(it) }
+                        ).run()
+                        state = outcome.state
+                        baselineEstimate = outcome.baselineEstimate
+                        baselineUsage = outcome.baselineUsage
+                        compactionAttemptFailed = outcome.compactionAttemptFailed
+                        overflowRecoveryAttempted = outcome.overflowRecoveryAttempted
+                        hookToolCalls += outcome.hookToolCalls
+                        actionQueue.addLast(outcome.nextAction)
                     }
                     is AgentSideEffect.RequestPermission -> {
                         val tool = toolRegistry.getTool(effect.toolCall.name)
@@ -1050,6 +730,485 @@ class StatefulAgentWorkflow @Inject constructor(
     }
     }
 
+    internal class LlmCallResult(
+        val state: AgentSessionState,
+        val baselineEstimate: Int,
+        val baselineUsage: Int,
+        val compactionAttemptFailed: Boolean,
+        val overflowRecoveryAttempted: Boolean,
+        val hookToolCalls: Int,
+        val nextAction: AgentAction
+    )
+
+    /**
+     * 单次模型请求的流水线：请求前压缩与输入预算判定、派发请求级 hook、流式调用与用量结算、
+     * 签名失效 / 上下文超限的恢复重发、失败时部分输出落库，以及调用统计记录与模型直出图片落盘。
+     *
+     * 状态放在成员字段上，各阶段拆成独立挂起函数，避免整个 `executeEvents` 的协程状态机
+     * 因包含大段请求逻辑而被 ART 长期交给解释器执行（取消恢复时会触发原生崩溃）。
+     */
+    private class RequestPreparation(
+        val state: AgentSessionState,
+        val baselineEstimate: Int,
+        val baselineUsage: Int,
+        val compactionAttemptFailed: Boolean,
+        val messages: List<AgentMessage>,
+        val requestEstimate: Int,
+        val predictedInput: Int
+    )
+
+    private class StreamAttempt(
+        val response: AIResponse,
+        val persistedImages: List<AgentImage>,
+        val attachments: List<AgentAttachment>
+    )
+
+    private inner class LlmRequestPipeline(
+        initialState: AgentSessionState,
+        private val context: AgentContext,
+        private val tools: List<AgentTool>,
+        private val provider: AIProvider,
+        private val compactionProvider: AIProvider,
+        private val systemPrompt: String,
+        private val metadata: ModelMetadata,
+        private val inputBudget: Int,
+        baselineEstimate: Int,
+        baselineUsage: Int,
+        compactionAttemptFailed: Boolean,
+        overflowRecoveryAttempted: Boolean,
+        private val hookSessionId: String?,
+        private val hookRunId: String,
+        private val hookScope: String,
+        private val hookAgentName: String?,
+        private val sendEvent: suspend (AgentEvent) -> Unit
+    ) {
+        private var currentState = initialState
+        private var currentBaselineEstimate = baselineEstimate
+        private var currentBaselineUsage = baselineUsage
+        private var didCompactionAttemptFail = compactionAttemptFailed
+        private var didAttemptOverflowRecovery = overflowRecoveryAttempted
+        private var nextAction: AgentAction? = null
+        private var callError: String? = null
+        private var callCompleted = false
+        private var hookToolCalls = 0
+        private var callDurationMillis: Int? = null
+        private var messageUsage: ContextTokenEstimator.TokenUsageResolution? = null
+        private var messageUsageStatus: String? = null
+        private var callStartElapsed = 0L
+        private var callStartWall = 0L
+        private var responseMessageId = ""
+        private var requestId = ""
+        private var httpContext: AgentHttpRequestContext? = null
+        private lateinit var stream: StreamAccumulator
+
+        suspend fun run(): LlmCallResult {
+            val preparation = prepareRequest()
+            sendEvent(AgentEvent.ContextUsage(preparation.predictedInput, inputBudget, true))
+            if (preparation.predictedInput >= inputBudget) {
+                return result(AgentAction.LlmError("", "input_budget_exceeded"))
+            }
+            requestId = UUID.randomUUID().toString()
+            pluginHookDispatcher.dispatchRequestStarted(
+                sessionId = hookSessionId,
+                runId = hookRunId,
+                requestId = requestId,
+                mode = context.mode.name,
+                scope = hookScope,
+                agentName = hookAgentName,
+                messageCount = preparation.messages.size,
+                toolCount = tools.size,
+                estimatedInputTokens = preparation.predictedInput
+            )
+            // 让 agent.http.before 能拿到会话身份：与 agent.request.started 用同一个 requestId。
+            httpContext = hookSessionId?.let { session ->
+                AgentHttpRequestContext(
+                    runId = hookRunId,
+                    sessionId = session,
+                    scope = hookScope,
+                    agentName = hookAgentName,
+                    mode = context.mode.name,
+                    requestId = requestId
+                )
+            }
+            callStartElapsed = SystemClock.elapsedRealtime()
+            callStartWall = System.currentTimeMillis()
+            responseMessageId = UUID.randomUUID().toString()
+            stream = StreamAccumulator(callStartElapsed, responseMessageId) { sendEvent(it) }
+            try {
+                finishSuccessfulResponse(performModelCall(preparation), preparation)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                handleFailure(error, preparation)
+            } finally {
+                recordRequestFinished(preparation)
+            }
+            return result(checkNotNull(nextAction) { "missing next action after LLM request" })
+        }
+
+        private fun result(action: AgentAction): LlmCallResult = LlmCallResult(
+            state = currentState,
+            baselineEstimate = currentBaselineEstimate,
+            baselineUsage = currentBaselineUsage,
+            compactionAttemptFailed = didCompactionAttemptFail,
+            overflowRecoveryAttempted = didAttemptOverflowRecovery,
+            hookToolCalls = hookToolCalls,
+            nextAction = action
+        )
+
+        private suspend fun prepareRequest(): RequestPreparation {
+            var compactedMessages = currentState.messages
+            if (!didCompactionAttemptFail) {
+                val estimate = withContext(Dispatchers.Default) {
+                    ContextTokenEstimator.estimate(systemPrompt, currentState.messages, tools)
+                }
+                val predictedInput = ContextTokenEstimator.calibrated(
+                    estimate,
+                    currentBaselineEstimate,
+                    currentBaselineUsage
+                )
+                val compaction = contextCompactor.compactIfNeeded(
+                    currentState.messages, compactionProvider, context.sessionId,
+                    windowProvider = provider, systemPrompt = systemPrompt, tools = tools,
+                    currentInputTokens = predictedInput
+                ) { event ->
+                    if (event is AgentEvent.CompactionFailed) didCompactionAttemptFail = true
+                    sendEvent(event)
+                }
+                compactedMessages = compaction.messages
+                if (compaction.compacted) {
+                    currentState = currentState.copy(messages = compaction.messages)
+                    currentBaselineUsage = 0
+                    currentBaselineEstimate = 0
+                    pluginHookDispatcher.dispatchCompaction(
+                        sessionId = hookSessionId,
+                        runId = hookRunId,
+                        mode = context.mode.name,
+                        scope = hookScope,
+                        agentName = hookAgentName,
+                        estimatedInputTokens = predictedInput
+                    )
+                }
+            }
+            val requestEstimate = withContext(Dispatchers.Default) {
+                ContextTokenEstimator.estimate(systemPrompt, compactedMessages, tools)
+            }
+            return RequestPreparation(
+                state = currentState,
+                baselineEstimate = currentBaselineEstimate,
+                baselineUsage = currentBaselineUsage,
+                compactionAttemptFailed = didCompactionAttemptFail,
+                messages = compactedMessages,
+                requestEstimate = requestEstimate,
+                predictedInput = ContextTokenEstimator.calibrated(
+                    requestEstimate,
+                    currentBaselineEstimate,
+                    currentBaselineUsage
+                )
+            )
+        }
+
+        private suspend fun performModelCall(preparation: RequestPreparation): StreamAttempt {
+            // 发送前按实际模型的视觉能力处理图片（同 execute 路径）。
+            val supportsVision = this@StatefulAgentWorkflow.activeModelSupportsVision(context.sessionId)
+            val messagesToSend = this@StatefulAgentWorkflow.sanitizeImagesForModel(preparation.messages, supportsVision)
+            // Anthropic 的 max_tokens 含 thinking 预算，部分 Messages 端点会在生成前
+            // 校验输入与 max_tokens 的总和。这里按本次请求的实际输入收紧上限，
+            // 请求结束恢复原值，不影响后续调用。
+            val anthropic = provider as? AnthropicAdapter
+            val modelOutputLimit = provider.maxOutputTokens
+            if (anthropic != null) {
+                val contextWindow = metadata.contextTokens.takeIf { it > 0 }
+                    ?: ModelContextPolicy.DEFAULT_CONTEXT_TOKENS
+                val reserve = ModelContextPolicy.outputReserveTokens(metadata)
+                // 目录里查不到的模型（自建网关、新模型）拿到的是 64k 推断值，第三方兼容
+                // 端点未必接受这么大的 max_tokens，这类来源仍按 reserve 封顶。
+                val catalogOutput = modelOutputLimit?.takeIf { it > 0 }
+                val outputLimit = when {
+                    catalogOutput == null -> reserve
+                    metadata.source == ModelMetadata.Source.INFERRED ->
+                        minOf(catalogOutput, reserve)
+                    else -> catalogOutput
+                }
+                // 剩余上下文兜底为正：预测输入接近/超过窗口时差值可能为 0 或负，
+                // 不能把 max_tokens 压到非法值；thinking 场景会在 resolveMaxTokens 再抬回预算 + 正文保底。
+                val remainingForOutput = (contextWindow - preparation.predictedInput).coerceAtLeast(1)
+                anthropic.maxOutputTokens = outputLimit.coerceAtMost(remainingForOutput)
+            }
+            try {
+                provider.completeStream(
+                    systemPrompt,
+                    messagesToSend,
+                    tools,
+                    context.reasoningEffort,
+                    context.serviceTier,
+                    httpContext
+                ).collect { stream.onChunk(it) }
+            } finally {
+                if (anthropic != null) {
+                    anthropic.maxOutputTokens = modelOutputLimit
+                }
+            }
+            // 节流窗口内可能还压着最新累积文本：补发，保证 UI 尾巴拿到完整文本再交接落库。
+            stream.flush()
+            val aiResponse = stream.finalResponse ?: AIResponse(content = stream.text.toString())
+            hookToolCalls = aiResponse.toolCalls.size
+            // 模型直出图片（Gemini 图像模型）不随流式增量到达，整块在 Final 里：
+            // 先把 base64 落盘到 ~/.aiverse/generated-images/ 并构造 UI 附件（只存路径不存 base64），
+            // 再随 LlmResponse 把带 path 的 images 交 reduce 挂上 AssistantMessage 供下一回放。
+            val (persistedImages, attachments) =
+                if (aiResponse.images.isNotEmpty()) {
+                    this@StatefulAgentWorkflow.persistModelImages(aiResponse.images)
+                } else {
+                    emptyList<AgentImage>() to emptyList()
+                }
+            callCompleted = true
+            return StreamAttempt(aiResponse, persistedImages, attachments)
+        }
+
+        private suspend fun finishSuccessfulResponse(attempt: StreamAttempt, preparation: RequestPreparation) {
+            val aiResponse = attempt.response
+            if (aiResponse.stopReason == "model_context_window_exceeded" && !didAttemptOverflowRecovery) {
+                didAttemptOverflowRecovery = true
+                val recovery = contextCompactor.compactIfNeeded(
+                    currentState.messages, compactionProvider, context.sessionId, force = true,
+                    windowProvider = provider, systemPrompt = systemPrompt, tools = tools,
+                    currentInputTokens = preparation.predictedInput
+                ) { event -> sendEvent(event) }
+                if (recovery.compacted) {
+                    currentState = currentState.copy(messages = recovery.messages)
+                    currentBaselineUsage = 0
+                    currentBaselineEstimate = 0
+                    nextAction = AgentAction.InitRequest(recovery.messages)
+                }
+            }
+            if (nextAction != null) return
+            val successUsage = resolveMessageUsage(
+                reported = aiResponse,
+                status = "success",
+                content = aiResponse.content,
+                reasoning = stream.reasoning.toString(),
+                toolCalls = aiResponse.toolCalls,
+                preparation = preparation
+            )
+            messageUsage = successUsage
+            messageUsageStatus = "success"
+            currentBaselineEstimate = preparation.requestEstimate
+            currentBaselineUsage = aiResponse.inputTokens
+            sendEvent(AgentEvent.ContextUsage(
+                if (currentBaselineUsage > 0) currentBaselineUsage else successUsage.inputTokens,
+                inputBudget,
+                currentBaselineUsage <= 0
+            ))
+            val responseWithReasoning = if (stream.reasoning.isNotEmpty()) {
+                aiResponse.copy(reasoning = stream.reasoning.toString())
+            } else aiResponse
+
+            if (aiResponse.content.isNotBlank() || aiResponse.toolCalls.isNotEmpty() || attempt.attachments.isNotEmpty()) {
+                val persisted = kotlinx.coroutines.CompletableDeferred<Unit>()
+                sendEvent(
+                    AgentEvent.AssistantText(
+                        aiResponse.content,
+                        aiResponse.toolCalls,
+                        stream.reasoning.toString(),
+                        aiResponse.signature ?: "",
+                        successUsage.inputTokens,
+                        successUsage.outputTokens,
+                        aiResponse.cachedInputTokens,
+                        aiResponse.thinkingBlocksJson ?: "",
+                        attachments = attempt.attachments,
+                        messageId = responseMessageId,
+                        persisted = persisted
+                    )
+                )
+                persisted.await()
+            }
+            nextAction = AgentAction.LlmResponse(
+                if (attempt.persistedImages.isNotEmpty()) responseWithReasoning.copy(images = attempt.persistedImages)
+                else responseWithReasoning,
+                messageId = responseMessageId
+            )
+        }
+
+        private suspend fun handleFailure(error: Exception, preparation: RequestPreparation) {
+            callDurationMillis = (SystemClock.elapsedRealtime() - callStartElapsed).toInt()
+            // 签名校验失败：按官方恢复步骤清掉报错位置及其后的 thinking 快照、落库，再重发一次。
+            if (error is ThinkingSignatureInvalidException && stream.text.isEmpty() && stream.reasoning.isEmpty()) {
+                val (stripped, changedIds) = this@StatefulAgentWorkflow.stripThinkingSnapshots(
+                    currentState.messages,
+                    error.fromMessageId
+                )
+                if (changedIds.isNotEmpty()) {
+                    currentState = currentState.copy(messages = stripped)
+                    context.sessionId?.let { sid ->
+                        runCatching { messagePersistenceUseCase.clearThinkingSnapshots(sid, changedIds) }
+                    }
+                    nextAction = AgentAction.InitRequest(stripped)
+                    callError = error.message
+                    return
+                }
+            }
+            if (!didAttemptOverflowRecovery && stream.text.isEmpty() && stream.reasoning.isEmpty() &&
+                this@StatefulAgentWorkflow.isContextOverflow(error)
+            ) {
+                didAttemptOverflowRecovery = true
+                val recovery = contextCompactor.compactIfNeeded(
+                    currentState.messages, compactionProvider, context.sessionId, force = true,
+                    windowProvider = provider, systemPrompt = systemPrompt, tools = tools,
+                    currentInputTokens = preparation.predictedInput
+                ) { event -> sendEvent(event) }
+                if (recovery.compacted) {
+                    currentState = currentState.copy(messages = recovery.messages)
+                    currentBaselineUsage = 0
+                    currentBaselineEstimate = 0
+                    nextAction = AgentAction.InitRequest(recovery.messages)
+                    callError = error.message
+                    return
+                }
+            }
+            val partial = stream.text.toString()
+            val reasoning = stream.reasoning.toString()
+            // 流式被中断时也要落库已收到的思考：否则下方 finally 会清空流式思考气泡，
+            // 而落库的接力消息又没产生，表现为「思考显示后凭空消失且无报错」。
+            // 有正文或有思考其一即落库；两者皆空则不写空消息。
+            if (partial.isNotEmpty() || reasoning.isNotBlank()) {
+                val partialUsage = resolveMessageUsage(
+                    reported = stream.finalResponse,
+                    status = "error",
+                    content = partial,
+                    reasoning = reasoning,
+                    toolCalls = emptyList(),
+                    preparation = preparation
+                )
+                messageUsage = partialUsage
+                messageUsageStatus = "error"
+                sendEvent(AgentEvent.AssistantText(
+                    partial,
+                    emptyList(),
+                    reasoning,
+                    inputTokens = partialUsage.inputTokens,
+                    outputTokens = partialUsage.outputTokens,
+                    messageId = responseMessageId
+                ))
+            }
+            // 多 Key 的自动切换与重发已在 adapter 内完成（见 AIProvider.keySwitcher）；
+            // 走到这里说明不是 Key 问题、或候选 Key 已全部失败，直接上报原始错误。
+            val errorText = "LLM 调用失败: ${error.message}"
+            nextAction = AgentAction.LlmError(errorText)
+            callError = error.message ?: error.javaClass.simpleName
+        }
+
+        private suspend fun recordRequestFinished(preparation: RequestPreparation) {
+            val durationMillis = callDurationMillis
+                ?: (SystemClock.elapsedRealtime() - callStartElapsed).toInt()
+            val usage = stream.finalResponse
+            val status = when {
+                callCompleted -> "success"
+                callError != null -> "error"
+                else -> "cancelled"
+            }
+            // 事件里已经算过就直接复用（同一状态），否则按 finally 时刻的内容补算一次。
+            val resolvedUsage = messageUsage?.takeIf { messageUsageStatus == status }
+                ?: resolveMessageUsage(
+                    reported = usage,
+                    status = status,
+                    content = usage?.content?.takeIf { it.isNotEmpty() } ?: stream.text.toString(),
+                    reasoning = usage?.reasoning?.takeIf { it.isNotEmpty() } ?: stream.reasoning.toString(),
+                    toolCalls = usage?.toolCalls.orEmpty(),
+                    preparation = preparation
+                )
+            pluginHookDispatcher.dispatchRequestFinished(
+                sessionId = hookSessionId,
+                runId = hookRunId,
+                requestId = requestId,
+                mode = context.mode.name,
+                scope = hookScope,
+                agentName = hookAgentName,
+                status = status,
+                inputTokens = usage?.inputTokens ?: 0,
+                outputTokens = usage?.outputTokens ?: 0,
+                toolCalls = usage?.toolCalls?.size ?: 0,
+                durationMs = durationMillis,
+                stopReason = usage?.stopReason,
+                errorCode = callError
+            )
+            // 速度采样同时走内存事件与消息字段：当前回合即时展示，历史消息重启后仍可读。
+            // 分母必须从首个内容块（含思考）算起：usage.outputTokens 含思考 token，
+            // 若从首段正文起算，思考阶段生成的 token 会被塞进极短的正文窗口，均速虚高。
+            // 纯工具调用轮没有正文/思考，不产生速度采样，避免把工具轮也算成生成。
+            val hasContent = stream.text.isNotEmpty() || stream.reasoning.isNotEmpty()
+            val ttfb = stream.ttfbElapsed
+            if (hasContent && ttfb != null) {
+                val generationMs = (durationMillis.toLong() - ttfb).coerceAtLeast(0L)
+                val outputTokens = usage?.outputTokens ?: 0
+                if (generationMs > 0 && outputTokens > 0) {
+                    runCatching {
+                        sendEvent(
+                            AgentEvent.ModelCallTiming(
+                                messageId = responseMessageId,
+                                ttfbMs = ttfb,
+                                generationMs = generationMs,
+                                outputTokens = outputTokens
+                            )
+                        )
+                    }
+                }
+            }
+            // 用户中途取消也要把这一条记下来：已取消的协程在 finally 里再挂起会触发
+            // ART 原生崩溃，改用 runCancellationSafeTail 就地收尾。
+            runCancellationSafeTail {
+                runCatching {
+                    // 与适配器同源算一次「实际会发什么」：落库后能在统计页分辨
+                    // 「选了但没生效」「被降级」这些静默问题。
+                    val reasoningPlan = reasoningPlanFor(provider, context.reasoningEffort)
+                    llmCallRecordDao.insert(
+                        LlmCallRecordEntity(
+                            sessionId = context.sessionId,
+                            providerId = provider.providerId.ifBlank { null },
+                            model = provider.model,
+                            reasoningEffort = context.reasoningEffort,
+                            reasoningWire = reasoningPlan.wireSummary(),
+                            reasoningClampedFrom = reasoningPlan.clampedFrom(context.reasoningEffort),
+                            kind = "chat",
+                            inputTokens = resolvedUsage.inputTokens,
+                            outputTokens = resolvedUsage.outputTokens,
+                            cachedInputTokens = usage?.cachedInputTokens ?: 0,
+                            cacheCreationTokens = usage?.cacheCreationTokens ?: 0,
+                            ttfbMillis = stream.ttfbElapsed?.toInt(),
+                            durationMillis = durationMillis,
+                            status = status,
+                            errorMessage = callError,
+                            stopReason = usage?.stopReason,
+                            retryCount = stream.retryAttempts,
+                            tokensEstimated = resolvedUsage.estimated,
+                            createdAt = callStartWall
+                        )
+                    )
+                }
+            }
+        }
+
+        private fun resolveMessageUsage(
+            reported: AIResponse?,
+            status: String,
+            content: String,
+            reasoning: String,
+            toolCalls: List<ToolCall>,
+            preparation: RequestPreparation
+        ): ContextTokenEstimator.TokenUsageResolution = ContextTokenEstimator.resolveUsage(
+            reported = reported,
+            status = status,
+            hasOutputContent = content.isNotEmpty() || reasoning.isNotEmpty() || toolCalls.isNotEmpty(),
+            estimateInput = {
+                ContextTokenEstimator.estimateRequest(systemPrompt, preparation.messages, tools, provider.model)
+            },
+            estimateOutput = {
+                ContextTokenEstimator.estimateAssistantOutput(content, reasoning, toolCalls, provider.model)
+            }
+        )
+    }
+
+
     /**
      * 流式响应累计器：把 [AIProvider.completeStream] 的增量按时间窗口节流后推送，并保留最终响应与调用统计。
      *
@@ -1237,26 +1396,28 @@ class StatefulAgentWorkflow @Inject constructor(
                     )
                 }
             )
-            runCatching {
-                llmCallRecordDao.insert(
-                    LlmCallRecordEntity(
-                        sessionId = sessionId,
-                        providerId = provider.providerId.ifBlank { null },
-                        model = provider.model,
-                        kind = "title",
-                        inputTokens = resolution.inputTokens,
-                        outputTokens = resolution.outputTokens,
-                        cachedInputTokens = usage?.cachedInputTokens ?: 0,
-                        cacheCreationTokens = usage?.cacheCreationTokens ?: 0,
-                        ttfbMillis = null,
-                        durationMillis = durationMillis,
-                        status = status,
-                        errorMessage = callError,
-                        stopReason = usage?.stopReason,
-                        tokensEstimated = resolution.estimated,
-                        createdAt = callStartWall
+            runCancellationSafeTail {
+                runCatching {
+                    llmCallRecordDao.insert(
+                        LlmCallRecordEntity(
+                            sessionId = sessionId,
+                            providerId = provider.providerId.ifBlank { null },
+                            model = provider.model,
+                            kind = "title",
+                            inputTokens = resolution.inputTokens,
+                            outputTokens = resolution.outputTokens,
+                            cachedInputTokens = usage?.cachedInputTokens ?: 0,
+                            cacheCreationTokens = usage?.cacheCreationTokens ?: 0,
+                            ttfbMillis = null,
+                            durationMillis = durationMillis,
+                            status = status,
+                            errorMessage = callError,
+                            stopReason = usage?.stopReason,
+                            tokensEstimated = resolution.estimated,
+                            createdAt = callStartWall
+                        )
                     )
-                )
+                }
             }
         }
         response.content.trim().take(TITLE_MAX_CHARS).ifBlank { null }
