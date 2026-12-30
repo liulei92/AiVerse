@@ -11,6 +11,7 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import com.aiverse.MainActivity
 import com.aiverse.R
 import com.aiverse.core.util.FileLogger
+import com.aiverse.core.util.runCancellationSafeTail
 import com.aiverse.core.util.toUserMessage
 import com.aiverse.feature.agent.data.local.dao.AgentMessageDao
 import com.aiverse.feature.agent.data.local.dao.ChatSessionDao
@@ -708,7 +709,7 @@ import javax.inject.Singleton
                 }
             }
             if (goalActiveAtTurn) {
-                scope.launch {
+                runCancellationSafeTail {
                     runCatching { sessionUseCase.updateGoalStatus(sessionId, GoalStatus.PAUSED) }
                 }
             }
