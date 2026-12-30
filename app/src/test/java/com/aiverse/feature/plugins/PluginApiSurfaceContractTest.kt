@@ -27,7 +27,7 @@ class PluginApiSurfaceContractTest {
         assertTrue(start >= 0 && end > start)
         val active = source.substring(start, end)
         val methods = Regex("""(?m)^\s+'(host\.[^']+)'\s*:""").findAll(active).map { it.groupValues[1] }.toList()
-        assertEquals(110, methods.size)
+        assertEquals(113, methods.size)
         assertEquals(methods.size, methods.toSet().size)
         assertTrue(methods.contains("host.fs.read"))
         assertEquals(1, methods.count { it == "host.fs.read" })
@@ -252,7 +252,7 @@ class PluginApiSurfaceContractTest {
     fun pageBridgeSurface_containsEverySdkCall() {
         val sdk = text("app/src/main/assets/plugin-ui/aicode.js")
         val calls = Regex("""call\(\s*['"]([A-Za-z][\w.]*)['"]""").findAll(sdk).map { it.groupValues[1] }.toSet()
-        assertEquals(102, calls.size)
+        assertEquals(105, calls.size)
         assertTrue(calls.isNotEmpty())
         assertTrue(calls.contains("app.info"))
         assertEquals(1, calls.count { it == "app.info" })

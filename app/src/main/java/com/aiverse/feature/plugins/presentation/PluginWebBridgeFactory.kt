@@ -27,7 +27,6 @@ import com.aiverse.feature.plugins.runtime.PluginSystemService
 import com.aiverse.feature.plugins.runtime.PluginTerminalRunner
 import com.aiverse.feature.plugins.runtime.PluginTipManager
 import com.aiverse.feature.plugins.runtime.PluginToolService
-import com.aiverse.feature.workspace.data.repository.WorkspaceRepository
 import com.aiverse.feature.workspace.domain.FileAccessProvider
 import com.aiverse.feature.workspace.domain.PathHomeResolver
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -41,7 +40,6 @@ class PluginWebBridgeFactory @Inject constructor(
     private val fileAccess: FileAccessProvider,
     private val pathHomeResolver: PathHomeResolver,
     private val commandEngine: CommandEngine,
-    private val workspaceRepository: WorkspaceRepository,
     private val eventBus: PluginEventBus,
     private val pluginManager: PluginManager,
     private val pluginRuntimeManager: PluginRuntimeManager,
@@ -85,7 +83,7 @@ class PluginWebBridgeFactory @Inject constructor(
         fileAccess = fileAccess,
         homeResolver = pathHomeResolver,
         commandEngine = commandEngine,
-        workspacePath = { workspaceRepository.currentPath() },
+        workspacePath = { pageEnvironment.workspaceName() },
         eventBus = eventBus,
         pluginManager = pluginManager,
         pluginRuntimeManager = pluginRuntimeManager,
