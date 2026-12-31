@@ -42,6 +42,7 @@ Open "**Settings → Plugins**":
 | Gear (top right) | "Plugin settings": third-party sources, mirror URL, silent update check for installed plugins at startup, plugin dependency package manager (npm by default, pnpm optional), developer sideloading switch |
 | Search field | Shown once there are 3 or more installed plugins; filters by name; the store page has its own search |
 | Long-press in the installed list | Enters multi-select: batch uninstall, batch share, batch export |
+| Long-press in the developing list | Enters multi-select: batch delete development projects |
 
 ## Built-in capabilities (Memory / Read Aloud / Scheduled Tasks)
 
@@ -156,7 +157,7 @@ For writing plugins or editing their source directly:
 2. Put plugin projects there; each sub-directory must contain `plugin.json`; they appear in the "**Developing**" tab.
 3. A project card shows "Not installed", "Installed vX.Y.Z" or "Invalid manifest". Turning on the switch in the list registers an unregistered project, installs dependencies, runs the build if needed and then enables it; turning it off only disables the development version and keeps the source in the dev directory without deleting data.
 4. Enabled development versions are injected into the "Installed" list with a `dev` badge next to the name and temporarily take over the same-ID release version, so runtime uses the development code. Turning the development switch off withdraws it from "Installed", the same-ID release version reappears, and the development data is kept. On the project detail page the button is "Install" before registration; afterwards both "Reload" and "Uninstall" are available — Reload re-reads and enables the development version, while Uninstall removes the development registration and deletes its data without touching the source in the dev directory. While sideloading is on, **saving project files reloads automatically**.
-5. A project can be deleted from its card: this removes the project's dev directory and source; the installed plugin is unaffected; this cannot be undone. This differs from "Uninstall", which only handles the installed development registration and data and keeps the source.
+5. A project can be deleted from its card: long-press a project to enter multi-select, then select one or more projects and delete them in bulk; deleting removes their dev folders and source, while installed plugins are unaffected and this cannot be undone. This differs from "Uninstall", which only handles the installed development registration and data and keeps the source.
 
 ::: tip Note
 Development plugins read the dev directory directly without packaging a zip; `.git`, `node_modules`, `.venv`, `dist` and similar directories are ignored for change detection; sideloaded plugins do not take part in online updates. To write a plugin, see the [Plugin Development Guide](../advanced/plugin/).

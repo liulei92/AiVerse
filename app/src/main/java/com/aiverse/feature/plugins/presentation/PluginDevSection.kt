@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,7 +47,11 @@ import com.aiverse.core.theme.Radius
 import com.aiverse.core.theme.Spacing
 import com.aiverse.core.theme.semanticColors
 import com.aiverse.core.ui.AppSwitch
+import com.aiverse.core.ui.ListSelectionState
+import com.aiverse.core.ui.SelectionActionBar
+import com.aiverse.core.ui.SelectionActionButton
 import com.aiverse.core.ui.SwipeToDeleteRow
+import com.aiverse.core.ui.selectionListBottomContentPadding
 import com.aiverse.feature.plugins.domain.InstalledPlugin
 import com.aiverse.feature.settings.presentation.component.LazyGroupItem
 import com.aiverse.feature.settings.presentation.component.McpPill
@@ -80,59 +85,99 @@ internal fun DevPluginsPage(
     onOpenDetail: (PluginDevProject) -> Unit,
     onSetEnabled: (PluginDevProject, Boolean) -> Unit,
     pendingToggles: Map<String, Boolean>,
-    onDeleteProject: (PluginDevProject) -> Unit
+    onDeleteProject: (PluginDevProject) -> Unit,
+    selection: ListSelectionState,
+    onBatchDeleteProjects: (List<PluginDevProject>) -> Unit
 ) {
     val t = LocalUIDensityTokens.current
     val languageTag = currentLanguageTag()
     var pendingDelete by remember { mutableStateOf<PluginDevProject?>(null) }
+    var showBatchDeleteConfirm by remember { mutableStateOf(false) }
 
-    PullToRefreshBox(
-        isRefreshing = refreshing,
-        onRefresh = onRefresh,
-        modifier = Modifier.fillMaxSize()
-    ) {
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = Spacing.md,
-                end = Spacing.md,
-                top = t.xs,
-                bottom = t.pluginTabBarReserve
-            ),
-            // 与已安装列表一致：每行独立圆角卡片，行距由 spacedBy 提供。
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+    LaunchedEffect(projects, selection.isActive) {
+        selection.retainOnly(projects.map { it.dirName }.toSet())
+        if (selection.isActive && projects.isEmpty()) selection.exit()
+    }
+    val selectedProjects = projects.filter { selection.isSelected(it.dirName) }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        PullToRefreshBox(
+            isRefreshing = refreshing,
+            onRefresh = onRefresh,
+            modifier = Modifier.fillMaxSize()
         ) {
-            if (projects.isEmpty()) {
-                item(key = "empty", contentType = "empty") {
-                    SettingsEmptyState(
-                        icon = FeatherIcons.Code,
-                        title = stringResource(R.string.plugins_dev_empty_title),
-                        hint = stringResource(R.string.plugins_dev_empty_hint, devRootPath),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Spacing.xl, vertical = t.scale(48))
-                    )
-                }
-            } else {
-                itemsIndexed(
-                    items = projects,
-                    key = { _, project -> project.dirName },
-                    contentType = { _, _ -> "dev-row" }
-                ) { index, project ->
-                    val installed = plugins.firstOrNull { it.id == project.pluginId }
-                    LazyGroupItem {
-                        DevPluginRow(
-                            project = project,
-                            installed = installed,
-                            languageTag = languageTag,
-                            onClick = { onOpenDetail(project) },
-                            onSetEnabled = { onSetEnabled(project, it) },
-                            pendingToggle = pendingToggles[project.pluginId],
-                            onDelete = { pendingDelete = project }
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = Spacing.md,
+                    end = Spacing.md,
+                    top = t.xs,
+                    bottom = if (selection.isActive) selectionListBottomContentPadding(true) else t.pluginTabBarReserve
+                ),
+                // 与已安装列表一致：每行独立圆角卡片，行距由 spacedBy 提供。
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+            ) {
+                if (projects.isEmpty()) {
+                    item(key = "empty", contentType = "empty") {
+                        SettingsEmptyState(
+                            icon = FeatherIcons.Code,
+                            title = stringResource(R.string.plugins_dev_empty_title),
+                            hint = stringResource(R.string.plugins_dev_empty_hint, devRootPath),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = Spacing.xl, vertical = t.scale(48))
                         )
                     }
+                } else {
+                    itemsIndexed(
+                        items = projects,
+                        key = { _, project -> project.dirName },
+                        contentType = { _, _ -> "dev-row" }
+                    ) { index, project ->
+                        val installed = plugins.firstOrNull { it.id == project.pluginId }
+                        LazyGroupItem {
+                            DevPluginRow(
+                                project = project,
+                                installed = installed,
+                                languageTag = languageTag,
+                                onClick = { onOpenDetail(project) },
+                                onSetEnabled = { onSetEnabled(project, it) },
+                                pendingToggle = pendingToggles[project.pluginId],
+                                onDelete = { pendingDelete = project },
+                                selectionMode = selection.isActive,
+                                selected = selection.isSelected(project.dirName),
+                                onToggleSelect = { selection.toggle(project.dirName) },
+                                onLongPress = {
+                                    if (!selection.isActive) {
+                                        selection.enter()
+                                        selection.toggle(project.dirName)
+                                    }
+                                }
+                            )
+                        }
+                    }
                 }
+            }
+        }
+
+        if (selection.isActive) {
+            val allSelected = projects.isNotEmpty() && projects.all { selection.isSelected(it.dirName) }
+            SelectionActionBar(
+                selectedCount = selection.selectedCount,
+                allSelected = allSelected,
+                onToggleSelectAll = {
+                    if (allSelected) selection.clear() else selection.replaceAll(projects.map { it.dirName })
+                },
+                onExit = { selection.exit() },
+                modifier = Modifier.align(Alignment.BottomCenter)
+            ) {
+                SelectionActionButton(
+                    text = stringResource(R.string.common_batch_delete),
+                    enabled = selectedProjects.isNotEmpty(),
+                    tint = MaterialTheme.colorScheme.error,
+                    onClick = { showBatchDeleteConfirm = true }
+                )
             }
         }
     }
@@ -161,6 +206,34 @@ internal fun DevPluginsPage(
             }
         )
     }
+
+    if (showBatchDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showBatchDeleteConfirm = false },
+            title = { Text(stringResource(R.string.plugins_dev_delete_title)) },
+            text = {
+                Text(stringResource(R.string.plugins_dev_batch_delete_confirm, selectedProjects.size))
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showBatchDeleteConfirm = false
+                    val targets = selectedProjects.toList()
+                    onBatchDeleteProjects(targets)
+                    selection.exit()
+                }) {
+                    Text(
+                        text = stringResource(R.string.common_delete),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showBatchDeleteConfirm = false }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            }
+        )
+    }
 }
 
 /**
@@ -177,7 +250,11 @@ private fun DevPluginRow(
     onClick: () -> Unit,
     onSetEnabled: (Boolean) -> Unit,
     pendingToggle: Boolean? = null,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    selectionMode: Boolean = false,
+    selected: Boolean = false,
+    onToggleSelect: () -> Unit = {},
+    onLongPress: () -> Unit = {}
 ) {
     val t = LocalUIDensityTokens.current
     val rowContent: @Composable () -> Unit = {
@@ -243,25 +320,34 @@ private fun DevPluginRow(
 
             Spacer(modifier = Modifier.width(Spacing.sm))
 
-            AppSwitch(
-                // 进行中保持实际开关状态，只禁用交互；不要把未完成的开启目标画成半透明“已开启”。
-                checked = installed?.enabled ?: project.enabled,
-                onCheckedChange = onSetEnabled,
-                enabled = project.error == null && pendingToggle == null
-            )
+            if (!selectionMode) {
+                AppSwitch(
+                    // 进行中保持实际开关状态，只禁用交互；不要把未完成的开启目标画成半透明“已开启”。
+                    checked = installed?.enabled ?: project.enabled,
+                    onCheckedChange = onSetEnabled,
+                    enabled = project.error == null && pendingToggle == null
+                )
 
-            Spacer(modifier = Modifier.width(Spacing.xs))
+                Spacer(modifier = Modifier.width(Spacing.xs))
 
-            Icon(
-                imageVector = FeatherIcons.ChevronRight,
-                contentDescription = null,
-                tint = MaterialTheme.semanticColors.subtleText,
-                modifier = Modifier.size(t.scale(18))
-            )
+                Icon(
+                    imageVector = FeatherIcons.ChevronRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.semanticColors.subtleText,
+                    modifier = Modifier.size(t.scale(18))
+                )
+            }
         }
     }
 
-    SwipeToDeleteRow(onDelete = onDelete, onClick = onClick) {
+    SwipeToDeleteRow(
+        onDelete = onDelete,
+        onClick = onClick,
+        onLongClick = if (selectionMode) null else onLongPress,
+        selectionMode = selectionMode,
+        selected = selected,
+        onToggleSelect = onToggleSelect
+    ) {
         rowContent()
     }
 }

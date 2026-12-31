@@ -813,6 +813,7 @@
     <string name="plugins_dev_detail_hint">Saving project files reloads it automatically while developer sideload is enabled. Dev directory: %1$s</string>
     <string name="plugins_dev_delete_title">Delete development project</string>
     <string name="plugins_dev_delete_message">Delete the development folder and source code of "%1$s"? The installed plugin is unaffected. This cannot be undone.</string>
+    <string name="plugins_dev_batch_delete_confirm">Delete %1$d selected development projects? This removes their development folders and source code; installed plugins are unaffected and this cannot be undone.</string>
     <string name="plugins_dev_uninstall_message">Uninstall "%1$s"? This removes the development plugin registration and deletes its data, but keeps the source folder.</string>
 
     <!-- Plugin workspace tool drawer -->

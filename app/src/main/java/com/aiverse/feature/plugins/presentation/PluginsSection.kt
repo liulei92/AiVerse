@@ -151,6 +151,7 @@ internal fun PluginsSection(
     onOpenDevDetail: (PluginDevProject) -> Unit,
     onSetDevEnabled: (PluginDevProject, Boolean) -> Unit,
     onDeleteDevProject: (PluginDevProject) -> Unit = {},
+    onBatchDeleteDevProjects: (List<PluginDevProject>) -> Unit = {},
     onOpenDetail: (InstalledPlugin) -> Unit,
     onToggleEnabled: (InstalledPlugin, Boolean) -> Unit,
     pendingToggles: Map<String, Boolean>,
@@ -181,6 +182,7 @@ internal fun PluginsSection(
     LaunchedEffect(Unit) { storeViewModel.loadIfEmpty() }
     val pageCount = if (devMode) 3 else 2
     val selection = rememberListSelectionState()
+    val devSelection = rememberListSelectionState()
 
     // 多选集合随数据刷新剔除失效 id；
     // 真实插件全被卸载时退出多选。
@@ -256,7 +258,8 @@ internal fun PluginsSection(
 
             HorizontalPager(
                 state = pagerState,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize(),
+                userScrollEnabled = !selection.isActive && !devSelection.isActive
             ) { page ->
                 when {
                     page == 0 -> InstalledPluginsPage(
@@ -296,7 +299,9 @@ internal fun PluginsSection(
                         onOpenDetail = onOpenDevDetail,
                         onSetEnabled = onSetDevEnabled,
                         pendingToggles = pendingToggles,
-                        onDeleteProject = onDeleteDevProject
+                        onDeleteProject = onDeleteDevProject,
+                        selection = devSelection,
+                        onBatchDeleteProjects = onBatchDeleteDevProjects
                     )
                     else -> PluginStorePage(
                         onShowPreview = onShowStorePreview,
@@ -307,7 +312,7 @@ internal fun PluginsSection(
                 }
             }
 
-            if (!selection.isActive) {
+            if (!selection.isActive && !devSelection.isActive) {
                 FloatingTabBar(
                     pagerState = pagerState,
                     items = buildList {
