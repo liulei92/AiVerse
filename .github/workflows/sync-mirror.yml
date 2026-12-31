@@ -1,4 +1,4 @@
-name: Sync Mirror
+name: 同步镜像仓库
 
 # 把 main 代码 + Tag + Release 公告/APK 附件同步到 GitCode 镜像仓库。
 # Gitee 镜像改由 Gitee Go 的 github-mirror 流水线从 GitHub 拉取同步。

@@ -1,4 +1,4 @@
-name: Android Release
+name: 安卓发版
 
 # 纯手动触发：推送 main 或 v* tag 都不会自动构建。
 # 由用户手动输入版本号（第一框）+ 测试版 RC 数字（第二框，留空=正式版）触发构建。
@@ -28,7 +28,7 @@ on:
 
 permissions:
   contents: write
-  # 发布完成后要主动触发 Sync Mirror（gh workflow run），需要 actions 写权限
+  # 发布完成后要主动触发同步镜像仓库（gh workflow run），需要 actions 写权限
   actions: write
 
 jobs:
@@ -349,5 +349,5 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh workflow run sync-mirror.yml --repo yhdmgf/AiVerse --ref main \
-            && echo "已触发 Sync Mirror" \
-            || echo "触发 Sync Mirror 失败，可稍后在 Actions 页手动运行"
+            && echo "已触发同步镜像仓库" \
+            || echo "触发同步镜像仓库失败，可稍后在 Actions 页手动运行"

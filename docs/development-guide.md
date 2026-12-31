@@ -318,8 +318,8 @@ curl -sf -H "Authorization: Bearer $GITCODE_TOKEN" \
 ### 6.3 如何确认 Secrets 生效
 
 - **签名四项**：手动触发一次 `PR 检查` 或查看任意 PR 的 build / sign job，日志应显示从 Secrets 还原签名成功并产出 `app-universal-debug`；fork PR 没有 Secrets 时只告警，不代表配置错误。
-- **`BETA_RELEASE_TOKEN`**：Actions → **Nightly Build** → Run workflow，`prepare` 能读取 `aiverse-beta` 的 tag / release 并进入构建；若令牌无效，这一步会失败。
-- **`GITEE_TOKEN` / `GITCODE_TOKEN`**：Actions → **Sync Mirror** → Run workflow，分别查看 `sync-gitee`、`sync-gitcode` 两个 job 的日志。
+- **`BETA_RELEASE_TOKEN`**：Actions → **每日测试构建** → Run workflow，`prepare` 能读取 `aiverse-beta` 的 tag / release 并进入构建；若令牌无效，这一步会失败。
+- **`GITEE_TOKEN` / `GITCODE_TOKEN`**：Actions → **同步镜像仓库** → Run workflow，分别查看 `sync-gitee`、`sync-gitcode` 两个 job 的日志。
 
 ### 6.4 保管与轮换
 
@@ -337,12 +337,12 @@ curl -sf -H "Authorization: Bearer $GITCODE_TOKEN" \
 | 文件 | 名称 | 触发 | 干什么 |
 |---|---|---|---|
 | `pr-check.yml` | PR 检查 | 提 PR / 推新提交；可手动 | 门禁：各项对账 + 编译冒烟 + 签名 + 单元测试 |
-| `nightly-build.yml` | Nightly Build | 每天 4 次（北京 0/6/12/18 点）；可手动 | 用最新 `main` 构建测试版并发布到 `aiverse-beta` |
-| `android-release.yml` | Android Release | **仅手动** | 按输入的版本号构建正式版 / rc，发布 GitHub Release，并触发镜像同步 |
-| `sync-mirror.yml` | Sync Mirror | 发版后；每天 2 次（北京 0/12 点）；可手动 | 把代码、Tag、Release 同步到 Gitee 与 GitCode |
-| `sync-models.yml` | Sync Models Metadata | 每天 1 次（北京 12:00）；可手动 | 抓取 models.dev 元数据写到 `data` 分支 |
-| `sync-container-images.yml` | Sync Container Image Catalog | 每天 1 次（北京 12:30）；可手动 | 抓取上游容器镜像目录写到 `data` 分支 |
-| `sync-contributors.yml` | Sync Contributors | 每天 2 次（北京 0/12 点）；可手动 | 从提交历史生成贡献者名单写到 `data` 分支 |
+| `nightly-build.yml` | 每日测试构建 | 每天 4 次（北京 0/6/12/18 点）；可手动 | 用最新 `main` 构建测试版并发布到 `aiverse-beta` |
+| `android-release.yml` | 安卓发版 | **仅手动** | 按输入的版本号构建正式版 / rc，发布 GitHub Release，并触发镜像同步 |
+| `sync-mirror.yml` | 同步镜像仓库 | 发版后；每天 2 次（北京 0/12 点）；可手动 | 把代码、Tag、Release 同步到 Gitee 与 GitCode |
+| `sync-models.yml` | 同步模型元数据 | 每天 1 次（北京 12:00）；可手动 | 抓取 models.dev 元数据写到 `data` 分支 |
+| `sync-container-images.yml` | 同步容器镜像目录 | 每天 1 次（北京 12:30）；可手动 | 抓取上游容器镜像目录写到 `data` 分支 |
+| `sync-contributors.yml` | 同步贡献者名单 | 每天 2 次（北京 0/12 点）；可手动 | 从提交历史生成贡献者名单写到 `data` 分支 |
 
 时间关系：**PR 检查**守合入；**Nightly** 给测试者；**Release** 是正式出口；**四个 sync** 负责镜像站和 App 内拉取的在线数据。
 
@@ -392,7 +392,7 @@ unit-test (Unit tests) ────────┘
 
 ### 8.3 `android-release.yml` — 正式发版
 
-**纯手动触发**，在 Actions 页选「Android Release → Run workflow」，填三个输入：
+**纯手动触发**，在 Actions 页选「安卓发版 → Run workflow」，填三个输入：
 
 | 输入 | 说明 |
 |---|---|
@@ -447,13 +447,13 @@ Release 同步是幂等的，已存在的会跳过。同一时刻只跑一份，
 
 1. 确认要进的改动都已合入 `main`。
 2. 在 `docs-site/release-notes/zh/<版本号>.md` 与 `docs-site/release-notes/en/<版本号>.md` 写好中英文公告（格式要求见 CLAUDE.md 5.8），并合入 `main`。
-3. 打开 Actions → **Android Release** → Run workflow，填 `version`（和 `rc`）。
+3. 打开 Actions → **安卓发版** → Run workflow，填 `version`（和 `rc`）。
 4. 等三个 job 跑完，到 Releases 页确认三个 APK 和正文。
 5. `sync-mirror` 会被自动触发；若失败可在 Actions 页手动运行。
 
 ### 测试版（beta）
 
-不需要任何操作。只要 `main` 有新提交，下一个定时点会自动构建并发布到 [aiverse-beta](https://github.com/yhdmgf/aiverse-beta/releases)。需要立刻出一个测试版时，在 Actions 页手动运行 **Nightly Build**。
+不需要任何操作。只要 `main` 有新提交，下一个定时点会自动构建并发布到 [aiverse-beta](https://github.com/yhdmgf/aiverse-beta/releases)。需要立刻出一个测试版时，在 Actions 页手动运行 **每日测试构建**。
 
 ### 线上崩溃还原
 

@@ -1,4 +1,4 @@
-name: Sync Contributors
+name: 同步贡献者名单
 
 # The credits wall is drawn from a snapshot of this repository's own history, and the app fetches
 # that snapshot from the data branch (data/contributors.json), alongside models.json and

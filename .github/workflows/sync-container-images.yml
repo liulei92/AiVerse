@@ -1,4 +1,4 @@
-name: Sync Container Image Catalog
+name: 同步容器镜像目录
 
 on:
   schedule:

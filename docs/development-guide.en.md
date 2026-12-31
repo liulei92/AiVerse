@@ -318,8 +318,8 @@ curl -sf -H "Authorization: Bearer $GITCODE_TOKEN" \
 ### 6.3 Confirming the Secrets work
 
 - **The four signing Secrets**: manually trigger **PR check** or inspect the build / sign job of any PR; the log should show signing restored from Secrets and an `app-universal-debug` artifact produced. Fork PRs without Secrets only emit a warning; that is expected.
-- **`BETA_RELEASE_TOKEN`**: Actions → **Nightly Build** → Run workflow; `prepare` should read tags and releases from `aiverse-beta` and continue to the build. An invalid token fails at this step.
-- **`GITEE_TOKEN` / `GITCODE_TOKEN`**: Actions → **Sync Mirror** → Run workflow and inspect the `sync-gitee` and `sync-gitcode` job logs.
+- **`BETA_RELEASE_TOKEN`**: Actions → **每日测试构建** → Run workflow; `prepare` should read tags and releases from `aiverse-beta` and continue to the build. An invalid token fails at this step.
+- **`GITEE_TOKEN` / `GITCODE_TOKEN`**: Actions → **同步镜像仓库** → Run workflow and inspect the `sync-gitee` and `sync-gitcode` job logs.
 
 ### 6.4 Storage and rotation
 
@@ -337,12 +337,12 @@ All of them live in `.github/workflows/`.
 | File | Name | Trigger | What it does |
 |---|---|---|---|
 | `pr-check.yml` | PR 检查 (PR check) | PR opened / new commits pushed; manual | Gate: consistency checks + compile smoke test + signing + unit tests |
-| `nightly-build.yml` | Nightly Build | 4× daily (00:00 / 06:00 / 12:00 / 18:00 Beijing time); manual | Builds beta packages from the latest `main` and publishes them to `aiverse-beta` |
-| `android-release.yml` | Android Release | **Manual only** | Builds the stable release or rc for the given version, publishes a GitHub Release and triggers the mirror sync |
-| `sync-mirror.yml` | Sync Mirror | After a release; 2× daily (00:00 / 12:00 Beijing time); manual | Syncs code, tags and releases to Gitee and GitCode |
-| `sync-models.yml` | Sync Models Metadata | Daily (12:00 Beijing time); manual | Fetches models.dev metadata onto the `data` branch |
-| `sync-container-images.yml` | Sync Container Image Catalog | Daily (12:30 Beijing time); manual | Fetches the upstream container image catalog onto the `data` branch |
-| `sync-contributors.yml` | Sync Contributors | 2× daily (00:00 / 12:00 Beijing time); manual | Generates the contributor list from commit history onto the `data` branch |
+| `nightly-build.yml` | 每日测试构建 | 4× daily (00:00 / 06:00 / 12:00 / 18:00 Beijing time); manual | Builds beta packages from the latest `main` and publishes them to `aiverse-beta` |
+| `android-release.yml` | 安卓发版 | **Manual only** | Builds the stable release or rc for the given version, publishes a GitHub Release and triggers the mirror sync |
+| `sync-mirror.yml` | 同步镜像仓库 | After a release; 2× daily (00:00 / 12:00 Beijing time); manual | Syncs code, tags and releases to Gitee and GitCode |
+| `sync-models.yml` | 同步模型元数据 | Daily (12:00 Beijing time); manual | Fetches models.dev metadata onto the `data` branch |
+| `sync-container-images.yml` | 同步容器镜像目录 | Daily (12:30 Beijing time); manual | Fetches the upstream container image catalog onto the `data` branch |
+| `sync-contributors.yml` | 同步贡献者名单 | 2× daily (00:00 / 12:00 Beijing time); manual | Generates the contributor list from commit history onto the `data` branch |
 
 In short: the **PR check** guards merges, **Nightly** serves testers, **Release** is the stable outlet, and the **four syncs** feed the mirror sites and the online data the app pulls in.
 
@@ -392,7 +392,7 @@ Three jobs:
 
 ### 8.3 `android-release.yml` — stable release
 
-**Manual trigger only.** In the Actions tab choose "Android Release → Run workflow" and fill in three inputs:
+**Manual trigger only.** In the Actions tab choose "安卓发版 → Run workflow" and fill in three inputs:
 
 | Input | Description |
 |---|---|
@@ -447,13 +447,13 @@ The three sync workflows share `concurrency.group: sync-data-branch` so they run
 
 1. Make sure every change intended for the release is merged into `main`.
 2. Write the Chinese announcement in `docs-site/release-notes/zh/<version>.md` and the English announcement in `docs-site/release-notes/en/<version>.md` (format rules in CLAUDE.md 5.8), and merge them into `main`.
-3. Open Actions → **Android Release** → Run workflow and fill in `version` (and `rc` if applicable).
+3. Open Actions → **安卓发版** → Run workflow and fill in `version` (and `rc` if applicable).
 4. Wait for the three jobs, then check the Releases page for the three APKs and the body.
 5. `sync-mirror` is triggered automatically; if it fails, run it manually from the Actions tab.
 
 ### Beta builds
 
-Nothing to do. Whenever `main` gets a new commit, the next scheduled run builds and publishes to [aiverse-beta](https://github.com/yhdmgf/aiverse-beta/releases). To produce a beta immediately, run **Nightly Build** manually from the Actions tab.
+Nothing to do. Whenever `main` gets a new commit, the next scheduled run builds and publishes to [aiverse-beta](https://github.com/yhdmgf/aiverse-beta/releases). To produce a beta immediately, run **每日测试构建** manually from the Actions tab.
 
 ### Retracing a production crash
 

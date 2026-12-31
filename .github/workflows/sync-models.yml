@@ -1,4 +1,4 @@
-name: Sync Models Metadata
+name: 同步模型元数据
 
 on:
   schedule:
