@@ -88,9 +88,9 @@ import compose.icons.feathericons.Clock
 import compose.icons.feathericons.Copy
 import compose.icons.feathericons.Database
 import compose.icons.feathericons.MoreHorizontal
-import compose.icons.feathericons.PlayCircle
 import compose.icons.feathericons.RotateCcw
 import compose.icons.feathericons.Square
+import compose.icons.feathericons.Volume2
 import compose.icons.feathericons.Zap
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -687,7 +687,7 @@ internal fun AgentMessageItem(
                             var emitted = false
                             if (canSpeak) {
                                 MessageActionIconButton(
-                                    icon = if (isThisSpeaking) FeatherIcons.Square else FeatherIcons.PlayCircle,
+                                    icon = if (isThisSpeaking) FeatherIcons.Square else FeatherIcons.Volume2,
                                     contentDescription = stringResource(if (isThisSpeaking) R.string.tts_stop else R.string.tts_play),
                                     tint = if (isThisSpeaking) MaterialTheme.colorScheme.primary else iconTint,
                                     onClick = { ttsController!!.toggle(message.id, message.content) }

@@ -66,7 +66,6 @@ import compose.icons.feathericons.Lock
 import compose.icons.feathericons.MessageSquare
 import compose.icons.feathericons.Monitor
 import compose.icons.feathericons.PieChart
-import compose.icons.feathericons.PlayCircle
 import compose.icons.feathericons.RefreshCw
 import compose.icons.feathericons.Save
 import compose.icons.feathericons.Search
@@ -78,6 +77,7 @@ import compose.icons.feathericons.Terminal
 import compose.icons.feathericons.Clock
 import compose.icons.feathericons.Users
 import compose.icons.feathericons.User
+import compose.icons.feathericons.Volume2
 import compose.icons.feathericons.Zap
 import com.aiverse.feature.onboarding.domain.OnboardingStep
 import com.aiverse.feature.onboarding.presentation.onboardingTarget
@@ -238,7 +238,7 @@ internal fun SettingsMenu(
             if (ttsEnabled == true) {
                 SettingsDivider()
                 SettingsRow(
-                    icon = FeatherIcons.PlayCircle,
+                    icon = FeatherIcons.Volume2,
                     title = stringResource(SettingsSection.Tts.titleRes),
                     onClick = { onOpen(SettingsSection.Tts) }
                 )
