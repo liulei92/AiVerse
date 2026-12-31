@@ -258,15 +258,22 @@ internal fun PluginSettingsSection(
     // 详情/商店详情/开发详情显示时，系统返回应先回插件列表（清选中状态），
     // 而不是冒泡到 SettingsScreen 直接退出插件分区（之前返回会跳设置主菜单，且状态不清导致再点插件卡详情、需重启）。
     val inDetail = selectedPlugin != null || selectedStoreItem != null || selectedDevProject != null
+    // 详情开关同步通知父级：以前放在 LaunchedEffect 里，返回列表要等下一帧才恢复外层顶栏，
+    // 中间会先按「无顶栏」的更高视口量一次列表，靠底时滚动位置被夹偏、上一条插件闪一下；
+    // 同步更新后列表和顶栏同一帧回来。LaunchedEffect 仍保留，用于兜底恢复初始详情页。
+    fun closeDetail() {
+        selectedPluginId = null
+        selectedStoreItem = null
+        selectedDevProject = null
+        onDetailVisibilityChanged(false)
+    }
     // 详情占屏时通知父级把分区顶栏让位，保证整页只有一条顶栏（返回与「更多」都挂在详情那条上）。
     LaunchedEffect(inDetail) { onDetailVisibilityChanged(inDetail) }
     DisposableEffect(Unit) {
         onDispose { onDetailVisibilityChanged(false) }
     }
     BackHandler(enabled = inDetail) {
-        selectedPluginId = null
-        selectedStoreItem = null
-        selectedDevProject = null
+        closeDetail()
     }
 
     // 导入/预览确认弹层宿主：放在所有提前 return 的子页分支之前，确保商店详情页点「安装」
@@ -303,7 +310,7 @@ internal fun PluginSettingsSection(
                 }
         ) {
             PluginBackBar(
-                onBack = { selectedPluginId = null },
+                onBack = { closeDetail() },
                 title = selectedPlugin.displayName(languageTag),
                 trailing = {
                     IconButton(onClick = { onOpenLogs(selectedPlugin.id) }) {
@@ -362,7 +369,7 @@ internal fun PluginSettingsSection(
                         post = post
                     )
                 },
-                onClosePage = { selectedPluginId = null },
+                onClosePage = { closeDetail() },
                 dependencyState = dependencyStates[selectedPlugin.id],
                 onPrepareDependencies = { viewModel.prepareDependencies(selectedPlugin.id) },
                 shizukuGranted = selectedPlugin.id in shizukuGranted,
@@ -389,7 +396,7 @@ internal fun PluginSettingsSection(
     if (storeItem != null) {
         Column(modifier = Modifier.fillMaxSize()) {
             PluginBackBar(
-                onBack = { selectedStoreItem = null },
+                onBack = { closeDetail() },
                 title = storeItem.plugin.name.resolve(languageTag)
             )
             PluginStoreDetailSection(
@@ -404,7 +411,7 @@ internal fun PluginSettingsSection(
     if (devProject != null) {
         Column(modifier = Modifier.fillMaxSize()) {
             PluginBackBar(
-                onBack = { selectedDevProject = null },
+                onBack = { closeDetail() },
                 title = devProject.name?.resolve(languageTag) ?: devProject.dirName
             )
             PluginDevDetailSection(
@@ -431,12 +438,18 @@ internal fun PluginSettingsSection(
                 devRefreshing = devRefreshing,
                 onRefresh = viewModel::refresh,
                 onRefreshDevProjects = viewModel::refreshDevProjects,
-                onOpenDevDetail = { selectedDevProject = it },
+                onOpenDevDetail = {
+                    onDetailVisibilityChanged(true)
+                    selectedDevProject = it
+                },
                 onSetDevEnabled = { project, enabled ->
                     viewModel.setDevProjectEnabled(project, enabled)
                 },
                 onDeleteDevProject = { project -> viewModel.removeDevProject(project) },
-                onOpenDetail = { selectedPluginId = it.id },
+                onOpenDetail = {
+                    onDetailVisibilityChanged(true)
+                    selectedPluginId = it.id
+                },
                 onToggleEnabled = { plugin, enabled -> viewModel.setEnabled(plugin.id, enabled) },
                 pendingToggles = pendingToggles,
                 onToggleBuiltin = { capability, enabled ->
@@ -474,7 +487,10 @@ internal fun PluginSettingsSection(
                 storeAutoRefreshDone = storeAutoRefreshDone,
                 onStoreAutoRefreshDone = { storeAutoRefreshDone = true },
                 onShowStorePreview = viewModel::showPreview,
-                onOpenStoreDetail = { selectedStoreItem = it }
+                onOpenStoreDetail = {
+                    onDetailVisibilityChanged(true)
+                    selectedStoreItem = it
+                }
             )
         }
     }
