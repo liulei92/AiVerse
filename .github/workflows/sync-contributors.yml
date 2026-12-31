@@ -26,11 +26,6 @@ on:
         description: '额外贡献者（JSON 数组，可选，例：[{"name":"某人","login":"gh名","commits":5,"note":"做了什么","areas":["UI"]}]）'
         required: false
         type: string
-  push:
-    branches: [main]
-    paths:
-      - scripts/update-contributors.py
-      - .github/workflows/sync-contributors.yml
 
 permissions:
   contents: write
