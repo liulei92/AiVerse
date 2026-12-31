@@ -446,6 +446,7 @@ internal fun PluginSettingsSection(
                     viewModel.setDevProjectEnabled(project, enabled)
                 },
                 onDeleteDevProject = { project -> viewModel.removeDevProject(project) },
+                onBatchDeleteDevProjects = { projects -> viewModel.removeDevProjects(projects) },
                 onOpenDetail = {
                     onDetailVisibilityChanged(true)
                     selectedPluginId = it.id

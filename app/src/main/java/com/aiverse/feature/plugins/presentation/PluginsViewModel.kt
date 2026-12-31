@@ -1048,16 +1048,25 @@ class PluginsViewModel @Inject constructor(
      * 正式安装的同名插件不受影响。
      */
     fun removeDevProject(project: PluginDevProject) {
+        removeDevProjects(listOf(project))
+    }
+
+    /** 批量删除开发项目：逐个串行清理，最后统一重扫一次开发目录。 */
+    fun removeDevProjects(projects: List<PluginDevProject>) {
+        val targets = projects.distinctBy { it.dirName }
+        if (targets.isEmpty()) return
         viewModelScope.launch(Dispatchers.IO) {
-            devPageServer.stop(project.pluginId)
-            runCatching { manager.uninstall(project.pluginId) }
-                .onFailure { FileLogger.w(TAG, "解除开发插件登记失败: ${project.dirName}", it) }
-            val dir = File(manager.devDir, project.dirName)
-            if (dir.exists()) {
-                runCatching { dir.deleteRecursively() }
-                    .onFailure { FileLogger.w(TAG, "删除开发项目目录失败: ${project.dirName}", it) }
+            targets.forEach { project ->
+                devPageServer.stop(project.pluginId)
+                runCatching { manager.uninstall(project.pluginId) }
+                    .onFailure { FileLogger.w(TAG, "解除开发插件登记失败: ${project.dirName}", it) }
+                val dir = File(manager.devDir, project.dirName)
+                if (dir.exists()) {
+                    runCatching { dir.deleteRecursively() }
+                        .onFailure { FileLogger.w(TAG, "删除开发项目目录失败: ${project.dirName}", it) }
+                }
             }
-            refreshDevProjects()
+            scanDevChanges()
         }
     }
 
