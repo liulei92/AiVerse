@@ -50,7 +50,7 @@ probe m-api "https://api.aivapp.cn/releases" 200 400
 # 下载站（dl）: 带本站 Referer 的目录请求，401/403 也说明服务在线
 probe m-dl "https://dl.aivapp.cn/1.0/" 200 500
 # GitHub 代理（gh）: 根路径按设计返回 404，4xx 即说明代理在线
-probe m-gh "https://gh.aivapp.cn/" 200 500
+probe m-gh "https://v6.gh-proxy.org/" 200 500
 
 # 只保留 30 天，避免库无限增长
 sqlite3 "$DB" "DELETE FROM checks WHERE ts < $NOW - 30*86400;" 2>/dev/null || true
