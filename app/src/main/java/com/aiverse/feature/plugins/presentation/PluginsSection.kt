@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -164,7 +163,12 @@ internal fun PluginsSection(
     onBatchExport: (List<InstalledPlugin>) -> Unit = {},
     onBatchShare: (List<InstalledPlugin>) -> Unit = {},
     initialTabPage: Int = 0,
-    onTabPageChange: (Int) -> Unit = {}
+    onTabPageChange: (Int) -> Unit = {},
+    installedListState: LazyListState,
+    devListState: LazyListState,
+    storeListState: LazyListState,
+    storeAutoRefreshDone: Boolean,
+    onStoreAutoRefreshDone: () -> Unit
 ) {
     if (!loaded) return
 
@@ -176,8 +180,6 @@ internal fun PluginsSection(
     // 已安装列表里不会出现「全部更新」，只能靠用户手动下拉刷新置商店。
     LaunchedEffect(Unit) { storeViewModel.loadIfEmpty() }
     val pageCount = if (devMode) 3 else 2
-    val installedListState = rememberLazyListState()
-    val devListState = rememberLazyListState()
     val selection = rememberListSelectionState()
 
     // 多选集合随数据刷新剔除失效 id；
@@ -234,10 +236,13 @@ internal fun PluginsSection(
             ) { pageCount }
             // 当前 tab 回写宿主，作为下次返回的恢复目标。
             LaunchedEffect(pagerState.currentPage) { onTabPageChange(pagerState.currentPage) }
-            // 进入插件页后第一次看到商店 tab 才静默刷一次索引；之后返回详情、切 tab 不再自动联网，
-            // 需要更新时下拉刷新或点重试（onStoreOpened 内部也做了防重复）。
-            LaunchedEffect(pagerState.currentPage) {
-                if (pagerState.currentPage == pageCount - 1) storeViewModel.onStoreOpened()
+            // 进入插件页后第一次看到商店 tab 才静默补拉过期索引；之后返回详情、切 tab 不再自动联网，
+            // 需要更新时下拉刷新或点重试。标记放在宿主里，详情页返回重建本组件时不会重复触发。
+            LaunchedEffect(pagerState.currentPage, storeAutoRefreshDone) {
+                if (pagerState.currentPage == pageCount - 1 && !storeAutoRefreshDone) {
+                    onStoreAutoRefreshDone()
+                    storeViewModel.onStoreOpened()
+                }
             }
             val listScrolling by remember {
                 derivedStateOf {
@@ -296,6 +301,7 @@ internal fun PluginsSection(
                     else -> PluginStorePage(
                         onShowPreview = onShowStorePreview,
                         onOpenDetail = onOpenStoreDetail,
+                        listState = storeListState,
                         viewModel = storeViewModel
                     )
                 }
@@ -591,11 +597,13 @@ private fun InstalledPluginsPage(
 private fun PluginStorePage(
     onShowPreview: (PluginStorePreview) -> Unit,
     onOpenDetail: (PluginStoreItem) -> Unit,
+    listState: LazyListState,
     viewModel: PluginStoreViewModel
 ) {
     PluginStoreSection(
         onShowPreview = onShowPreview,
         onOpenDetail = onOpenDetail,
+        listState = listState,
         viewModel = viewModel
     )
 }

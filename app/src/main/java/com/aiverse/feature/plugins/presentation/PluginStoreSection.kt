@@ -21,10 +21,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -120,11 +120,11 @@ private enum class StoreListState { Loading, IndexError, Empty, SearchEmpty }
 internal fun PluginStoreSection(
     onShowPreview: (PluginStorePreview) -> Unit,
     onOpenDetail: (PluginStoreItem) -> Unit,
+    listState: LazyListState,
     viewModel: PluginStoreViewModel = hiltViewModel()
 ) {
     val t = LocalUIDensityTokens.current
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val listState = rememberLazyListState()
     val context = LocalContext.current
     val languageTag = currentLanguageTag()
     // 浏览态放在 ViewModel：详情页返回后要停在原来的分类/快捷筛选上，不能被重置成「全部」。
