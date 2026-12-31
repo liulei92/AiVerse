@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -159,6 +160,13 @@ internal fun PluginSettingsSection(
     var selectedDevProject by remember { mutableStateOf<PluginDevProject?>(null) }
     // 记住插件列表当前 tab：从商店详情返回时恢复到商店（page 2）而非已安装（page 0）。
     var pluginsTab by rememberSaveable { mutableIntStateOf(initialTab ?: 0) }
+    // 列表滚动状态提升到宿主：进详情页时列表整段离开组合，留在列表内部的 rememberLazyListState
+    // 会丢失，返回后跳回顶部。这里和 tab 一起保存，返回时恢复原位。
+    val installedListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
+    val devListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
+    val storeListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
+    // 本次停留在插件页时是否已检查过商店索引；详情页返回重建列表时不再重复触发静默刷新。
+    var storeAutoRefreshDone by rememberSaveable { mutableStateOf(false) }
     val zipLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let(viewModel::import)
     }
@@ -460,6 +468,11 @@ internal fun PluginSettingsSection(
                 },
                 initialTabPage = pluginsTab,
                 onTabPageChange = { pluginsTab = it },
+                installedListState = installedListState,
+                devListState = devListState,
+                storeListState = storeListState,
+                storeAutoRefreshDone = storeAutoRefreshDone,
+                onStoreAutoRefreshDone = { storeAutoRefreshDone = true },
                 onShowStorePreview = viewModel::showPreview,
                 onOpenStoreDetail = { selectedStoreItem = it }
             )

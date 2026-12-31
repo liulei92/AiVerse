@@ -420,7 +420,7 @@ class PluginStoreViewModel @Inject constructor(
      *
      * 与商店进入事件的口径一致：详情返回、在已安装/商店之间切 tab 都会重新触发进入，
      * 全都重载会让列表反复闪；只要所有来源都还在一小时有效期内就直接沿用当前列表。
-     * 真要强制联网交给下拉刷新（[refresh]）。
+     * 这里的补拉是静默的，不显示下拉刷新指示器；真要强制联网交给下拉刷新（[refresh]）。
      */
     fun onStoreOpened() {
         if (_state.value.loading) return
@@ -439,11 +439,13 @@ class PluginStoreViewModel @Inject constructor(
     private fun loadAll(force: Boolean) {
         val sources = _state.value.sources.filter { it.enabled }
         if (sources.isEmpty()) return
+        // 只有用户主动下拉刷新才拉起刷新指示器；进入商店/返回列表时的静默补拉不能闪刷新图标。
+        val showRefreshIndicator = force
         loadJob?.cancel()
         _state.update {
             it.copy(
                 loading = true,
-                refreshing = it.items.isNotEmpty(),
+                refreshing = showRefreshIndicator && it.items.isNotEmpty(),
                 trendingLoading = true,
                 error = null
             )
@@ -469,7 +471,10 @@ class PluginStoreViewModel @Inject constructor(
             val cachedTrending =
                 computeTrendingEntries(dedupedCachedItems, cachedRankings, System.currentTimeMillis())
             publishStoreItems(dedupedCachedItems) {
-                it.copy(refreshing = dedupedCachedItems.isNotEmpty(), trendingEntries = cachedTrending)
+                it.copy(
+                    refreshing = showRefreshIndicator && dedupedCachedItems.isNotEmpty(),
+                    trendingEntries = cachedTrending
+                )
             }
             val cachedBySource = cachedItems.groupBy { it.source.id }
             val rankingsRequest = async { fetchStoreRankings(sources, force) }
@@ -527,7 +532,7 @@ class PluginStoreViewModel @Inject constructor(
                 publishStoreItems(merged) {
                     it.copy(
                         loading = false,
-                        refreshing = true,
+                        refreshing = showRefreshIndicator,
                         trendingEntries = trending,
                         error = firstError
                     )
