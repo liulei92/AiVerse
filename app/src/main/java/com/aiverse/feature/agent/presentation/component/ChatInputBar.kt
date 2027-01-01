@@ -1405,7 +1405,7 @@ internal fun ChatInputBar(
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier
-                                        .size(20.dp)
+                                        .size(16.dp)
                                         .graphicsLayer { alpha = (1f - restoreAlpha) * (1f - progressAlpha) }
                                 )
                             }
