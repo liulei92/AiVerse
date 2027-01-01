@@ -88,7 +88,7 @@ AiVerse 是运行在 Android 上的通用 AI Coding Agent，把一套完整的 L
 
 - **插件系统** — 可从本地 `.zip` 或插件商店安装，扩展 AI 工具、技能、子代理、MCP 服务器、AI 供应商与界面入口，统一在「设置 → 插件」管理。
 - **独立隔离运行** — 插件在容器子进程中运行，不进入 App 主进程；商店会做安全审计，Shizuku、悬浮窗、备份等权限可按需授权。
-- **写插件** — 安装应用内的「AiVerse 插件开发」后，让内置 AI 按官方规范完成开发、侧载测试与打包：[打开插件](https://yhdmgf.github.io/aiverse-plugin-skill/open) · [GitHub 仓库](https://github.com/yhdmgf/aiverse-plugin-skill) · [开发文档](https://www.aivapp.cn/advanced/plugin/)
+- **AI 写插件** — 安装官方插件 [「AiVerse 插件开发」](https://yhdmgf.github.io/aiverse-plugin-skill/open)，让内置 AI 按官方规范完成插件开发、侧载测试与打包。[GitHub 仓库](https://github.com/yhdmgf/aiverse-plugin-skill) · [开发文档](https://www.aivapp.cn/advanced/plugin/)
 
 ## 快速开始
 

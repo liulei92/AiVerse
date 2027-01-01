@@ -88,7 +88,7 @@ There is nothing to set up beforehand: install the app, configure a model under 
 
 - **Plugin system** — Install from a local `.zip` or the plugin store to add AI tools, skills, subagents, MCP servers, AI providers, and UI entry points, all managed in "Settings → Plugins".
 - **Isolated runtime** — Plugins run as container subprocesses instead of inside the app process; the store audits plugins and permissions such as Shizuku, overlays, and backup can be granted individually.
-- **Write plugins** — Install "AiVerse Plugin Dev" in the app and let the built-in AI follow the official conventions to develop, sideload-test, and package plugins: [Open plugin](https://yhdmgf.github.io/aiverse-plugin-skill/open) · [GitHub repository](https://github.com/yhdmgf/aiverse-plugin-skill) · [Developer docs](https://www.aivapp.cn/en/advanced/plugin/)
+- **Write plugins with AI** — Install the official [AiVerse Plugin Dev](https://yhdmgf.github.io/aiverse-plugin-skill/open) plugin and let the built-in AI follow the official conventions to develop, sideload-test, and package plugins. [GitHub repository](https://github.com/yhdmgf/aiverse-plugin-skill) · [Developer docs](https://www.aivapp.cn/en/advanced/plugin/)
 
 ## Getting Started
 
