@@ -84,39 +84,11 @@ There is nothing to set up beforehand: install the app, configure a model under 
 - **Network proxy** — Configure a global proxy and per-provider proxies separately
 - **Backup & Restore** — Encrypted export/import of provider configs, credentials, chat history and workspace files
 
-## Plugin System
+## Plugins & Extensions
 
-AiVerse has a powerful plugin system that allows third-party developers to extend the app with new capabilities. A plugin is a packaged zip file that, once installed, can add new tools, skills, and providers to the AI, create new UI entry points in settings, sidebars, and chat menus, or connect new MCP servers. All plugins are managed under "Settings → Plugins".
-
-### What Plugins Can Do
-
-- **New AI Tools**: Register callable tools that appear in the AI's tool list and are invoked like built-in tools
-- **Skills & Sub-agents**: Add standard workflows (skills) or specialized roles (sub-agents) for specific task types
-- **New UI Entry Points**: Add entry points in settings, sidebar bottom, chat menus, file tree long-press menus, etc.
-- **MCP Servers**: Connect external tools via MCP, started/stopped with the plugin
-- **AI Providers**: Add a new provider with a "Plugin" tag in "Settings → AI Providers"
-- **Overlay, Backup Integration, etc.**: Some plugins may request overlay windows, participate in backups, or invoke Shizuku
-
-### Three Installation Methods
-
-1. **From zip Package**: Get the plugin zip, go to "Settings → Plugins", tap "+" in the top right, and select the zip
-2. **From Plugin Store**: Switch to the "Store" tab, browse or search for plugins, and tap Install
-3. **Development Directory (Live Reload)**: Enable developer mode, and plugin directories under `~/.aiverse/plugin-dev/` will automatically appear; file changes are automatically repackaged and replaced
-
-### Plugin Security
-
-Plugins come from third-party developers, so please verify the source is trustworthy before installing. Plugins run as isolated processes (Node or Python) in the container with file read/write, network access, and command execution capabilities. The store performs security audits, and the host provides permission controls (Shizuku commands, overlay windows, and backup read/write can be authorized individually).
-
-### Plugin Development
-
-You can build plugins right inside AiVerse and let the built-in AI follow the official conventions:
-
-1. Open "Settings → Plugins", switch to the "Plugin Store" tab, and search for and install the official "AiVerse Plugin Dev" plugin.
-2. After installation, open the "AiVerse Plugin Dev" configuration page, tap "Detect", then tap "Install / Update development rules"; if it reports that Node.js is missing, tap "Install Node.js" first. This installs the `aiverse-plugin-skill` development skill into `~/.aiverse/skills/`.
-3. Start a new conversation, type `/` in the input box, and select the newly installed `aiverse-plugin-skill` from the slash command list.
-4. Describe the plugin you want directly, for example "build a tool plugin that reads TODOs from the current workspace, with a config page". The AI will develop, sideload-test, and package it using the manifest rules, host APIs, page bridge, and validation tools in the skill.
-
-To update the development rules later, use "Check for updates" or "Update" on the plugin configuration page; the plugin also shows an update prompt at startup when a new version is available. See the [plugin development guide](https://www.aivapp.cn/advanced/plugin/) for more documentation.
+- **Plugin system** — Install from a local `.zip` or the plugin store to add AI tools, skills, subagents, MCP servers, AI providers, and UI entry points, all managed in "Settings → Plugins".
+- **Isolated runtime** — Plugins run as container subprocesses instead of inside the app process; the store audits plugins and permissions such as Shizuku, overlays, and backup can be granted individually.
+- **Write plugins** — Install "AiVerse Plugin Dev" in the app and let the built-in AI follow the official conventions to develop, sideload-test, and package plugins: [Open plugin](https://yhdmgf.github.io/aiverse-plugin-skill/open) · [GitHub repository](https://github.com/yhdmgf/aiverse-plugin-skill) · [Developer docs](https://www.aivapp.cn/en/advanced/plugin/)
 
 ## Getting Started
 
