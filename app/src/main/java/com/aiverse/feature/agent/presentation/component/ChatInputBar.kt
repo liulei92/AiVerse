@@ -127,7 +127,6 @@ import compose.icons.feathericons.Folder
 import compose.icons.feathericons.MoreVertical
 import compose.icons.feathericons.Plus
 import compose.icons.feathericons.Search
-import compose.icons.feathericons.Star
 import compose.icons.feathericons.Zap
 
 /** 输入框高度标准档基准上下限（裸 dp）：超过上限后文本在框内滚动。与 TextField 的 heightIn 一致。
@@ -1402,7 +1401,7 @@ internal fun ChatInputBar(
                             }
                             if (restoreAlpha < 1f) {
                                 Icon(
-                                    FeatherIcons.Star,
+                                    LucideIcons.WandSparkles,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier
@@ -1439,7 +1438,7 @@ internal fun ChatInputBar(
                                                 }
                                             )
                                             RestoreMenuRow(
-                                                icon = FeatherIcons.Star,
+                                                icon = LucideIcons.WandSparkles,
                                                 label = stringResource(R.string.chat_optimize_continue),
                                                 enabled = value.isNotBlank(),
                                                 onClick = {

@@ -90,6 +90,18 @@ object LucideIcons {
         "m8 6 8 8"
     )
 
+    val WandSparkles: ImageVector = strokeIcon(
+        "WandSparkles",
+        "m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.21 1.21 0 0 0 1.72 0L21.64 5.36a1.21 1.21 0 0 0 0-1.72Z",
+        "m14 7 3 3",
+        "M5 6v4",
+        "M19 14v4",
+        "M10 2v2",
+        "M7 8H3",
+        "M21 16h-4",
+        "M11 3H9"
+    )
+
     private fun strokeIcon(name: String, vararg paths: String): ImageVector =
         ImageVector.Builder(
             name = name,
@@ -116,6 +128,7 @@ internal fun lucideIcon(name: String): ImageVector? = when (name) {
     "pin" -> LucideIcons.Pin
     "pin-off" -> LucideIcons.PinOff
     "sparkles" -> LucideIcons.Sparkles
+    "wand-sparkles" -> LucideIcons.WandSparkles
     "badge-check" -> LucideIcons.BadgeCheck
     "atom" -> LucideIcons.Atom
     "clipboard-paste" -> LucideIcons.ClipboardPaste
