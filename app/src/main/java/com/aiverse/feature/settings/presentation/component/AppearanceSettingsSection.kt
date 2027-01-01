@@ -51,6 +51,7 @@ import com.aiverse.core.ui.SegmentedTabs
 import com.aiverse.core.theme.isDynamicColorSupported
 import com.aiverse.core.theme.semanticColors
 import com.aiverse.core.ui.AppSwitch
+import com.aiverse.core.ui.LucideIcons
 import com.aiverse.feature.settings.data.repository.InputBarPrefs
 import com.aiverse.feature.settings.data.repository.AppThemeMode
 import com.aiverse.feature.settings.data.repository.DEFAULT_QUICK_ACTION_ORDER
@@ -667,7 +668,7 @@ private fun inputBarActionRowSpec(
     InputBarQuickAction.MCP ->
         InputBarRowSpec(FeatherIcons.Box, R.string.settings_inputbar_mcp, prefs.showMcp) { onChange(prefs.copy(showMcp = it)) }
     InputBarQuickAction.OPTIMIZE ->
-        InputBarRowSpec(FeatherIcons.Star, R.string.settings_inputbar_optimize, prefs.showOptimize) { onChange(prefs.copy(showOptimize = it)) }
+        InputBarRowSpec(LucideIcons.WandSparkles, R.string.settings_inputbar_optimize, prefs.showOptimize) { onChange(prefs.copy(showOptimize = it)) }
     InputBarQuickAction.PLUS ->
         InputBarRowSpec(FeatherIcons.Plus, R.string.settings_inputbar_plus, prefs.showPlus) { onChange(prefs.copy(showPlus = it)) }
 }
